@@ -1,0 +1,342 @@
+import React, { useState } from 'react';
+import { ArrowRight, Headphones, Play, ShieldCheck, Sliders } from 'lucide-react';
+import { AppPage, Beat, CurrencyCode, Genre } from '../types';
+import { GENRES, formatMoney } from '../data/initialCatalog';
+import { BeatCard } from './BeatCard';
+
+interface HomePageProps {
+  beats: Beat[];
+  currentBeat: Beat | null;
+  isPlaying: boolean;
+  currency: CurrencyCode;
+  onTogglePlay: (beat: Beat) => void;
+  onBuyBeat: (beat: Beat) => void;
+  onNavigate: (page: AppPage) => void;
+  onSelectGenre: (genre: Genre) => void;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({
+  beats,
+  currentBeat,
+  isPlaying,
+  currency,
+  onTogglePlay,
+  onBuyBeat,
+  onNavigate,
+  onSelectGenre,
+}) => {
+  const [showcaseTab, setShowcaseTab] = useState<'featured' | 'trending' | 'new'>('featured');
+
+  const publishedBeats = beats.filter((b) => b.isPublished);
+  const leadBeat = publishedBeats.find((b) => b.featured) || publishedBeats[0];
+
+  const tabBeats = (() => {
+    if (showcaseTab === 'trending') {
+      const list = publishedBeats.filter((b) => b.trending);
+      return (list.length > 0 ? list : publishedBeats).slice(0, 4);
+    }
+    if (showcaseTab === 'new') {
+      const list = publishedBeats.filter((b) => b.isNewRelease);
+      return (list.length > 0 ? list : publishedBeats).slice(0, 4);
+    }
+    const list = publishedBeats.filter((b) => b.featured);
+    return (list.length > 0 ? list : publishedBeats).slice(0, 4);
+  })();
+
+  return (
+    <div className="space-y-20 pb-16">
+      {/* Section 1: Studio Hero Split */}
+      <section className="relative border-b border-white/[0.08] bg-[#09090D]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          {/* Left Hero Editorial Copy */}
+          <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+              TRAPEX BOOMIN · Studio Production Vault
+            </p>
+            <h1
+              className="font-display font-extrabold tracking-tight text-[#F4F4F6] leading-[1.04]"
+              style={{ fontSize: 'clamp(2.35rem, 4.4vw, 3.85rem)', textWrap: 'balance' }}
+            >
+              YOUR NEXT HIT STARTS HERE.
+            </h1>
+            <p className="text-base sm:text-lg text-[#A1A1AA] max-w-xl leading-relaxed">
+              Discover industry-quality beats. Find your sound. Create your next masterpiece.
+            </p>
+
+            {/* Primary CTA Row */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => leadBeat && onTogglePlay(leadBeat)}
+                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>LISTEN NOW</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('store')}
+                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#14141E] hover:bg-[#1C1C2A] text-[#F4F4F6] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+              >
+                <span>EXPLORE BEATS</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('licensing')}
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#A1A1AA] hover:text-white border border-transparent hover:border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+              >
+                <span>BUY BEATS</span>
+              </button>
+            </div>
+
+            {/* Clean Studio Metrics Strip */}
+            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/[0.08] max-w-lg">
+              <div>
+                <p className="font-mono tabular-nums text-xl font-bold text-[#F4F4F6]">24-Bit</p>
+                <p className="text-xs text-[#A1A1AA]">WAV &amp; Stems Ready</p>
+              </div>
+              <div>
+                <p className="font-mono tabular-nums text-xl font-bold text-[#F4F4F6]">Instant</p>
+                <p className="text-xs text-[#A1A1AA]">Verified Delivery</p>
+              </div>
+              <div>
+                <p className="font-mono tabular-nums text-xl font-bold text-[#F4F4F6]">UGX</p>
+                <p className="text-xs text-[#A1A1AA]">MoMo, Bank &amp; Cash</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Hero Studio Console Visual */}
+          <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-white/10 bg-[#111118] min-h-[340px] lg:min-h-[460px]">
+            <img
+              src="/src/assets/images/hero_studio_console_1796939194102.jpg"
+              alt="TRAPEX BOOMIN analog mixing console and synthesizer production studio"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/35 to-transparent" />
+
+            {leadBeat && (
+              <div className="absolute bottom-4 inset-x-4 sm:bottom-6 sm:inset-x-6 bg-[#0E0E15]/90 backdrop-blur-md border border-white/10 rounded-xl p-4 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-mono text-[#8B5CF6] uppercase tracking-wider">
+                    Lead Release · {leadBeat.genre} · {leadBeat.bpm} BPM
+                  </p>
+                  <p className="font-display font-bold text-base sm:text-lg text-[#F4F4F6] truncate">
+                    {leadBeat.title} — {leadBeat.producer}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onTogglePlay(leadBeat)}
+                    className="px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    {currentBeat?.id === leadBeat.id && isPlaying ? 'Pause' : 'Preview'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onBuyBeat(leadBeat)}
+                    className="px-4 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors whitespace-nowrap font-mono tabular-nums"
+                  >
+                    {formatMoney(leadBeat.basePrice, currency)}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Featured / Trending / New Releases Showcase */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#F4F4F6]">
+              Curated Studio Catalog
+            </h2>
+            <p className="text-sm text-[#A1A1AA]">
+              Switch between featured hits, trending rotation, and fresh studio drops.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1 p-1 bg-[#111118] border border-white/[0.08] rounded-lg self-start sm:self-auto">
+            {[
+              { id: 'featured', label: 'Featured Beats' },
+              { id: 'trending', label: 'Trending' },
+              { id: 'new', label: 'New Releases' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setShowcaseTab(tab.id as 'featured' | 'trending' | 'new')}
+                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  showcaseTab === tab.id
+                    ? 'bg-[#7C3AED] text-white'
+                    : 'text-[#A1A1AA] hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {tabBeats.map((beat) => (
+            <BeatCard
+              key={beat.id}
+              beat={beat}
+              isCurrentTrack={currentBeat?.id === beat.id}
+              isPlaying={isPlaying}
+              currency={currency}
+              onTogglePlay={onTogglePlay}
+              onBuyBeat={onBuyBeat}
+            />
+          ))}
+        </div>
+
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('store')}
+            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#111118] hover:bg-[#191924] text-[#F4F4F6] border border-white/10 rounded-lg transition-colors"
+          >
+            <span>View Full Marketplace</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </section>
+
+      {/* Section 3: Popular Genres & Producer Craftsmanship */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-10 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-display font-bold text-2xl text-[#F4F4F6]">
+                Popular Genres
+              </h2>
+              <p className="text-sm text-[#A1A1AA]">
+                Jump straight into the sound tailored for your next record.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('licensing')}
+              className="text-sm font-semibold text-[#8B5CF6] hover:text-[#A78BFA] inline-flex items-center gap-1.5 self-start md:self-auto"
+            >
+              <span>Compare Licensing Tiers</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            {GENRES.map((genre) => {
+              const count = publishedBeats.filter((b) => b.genre === genre).length;
+              return (
+                <button
+                  key={genre}
+                  type="button"
+                  onClick={() => {
+                    onSelectGenre(genre);
+                    onNavigate('store');
+                  }}
+                  className="text-left p-4 rounded-xl bg-[#161621] hover:bg-[#1D1D2C] border border-white/[0.06] hover:border-[#7C3AED]/50 transition-colors group"
+                >
+                  <p className="font-display font-bold text-sm text-[#F4F4F6] group-hover:text-white truncate">
+                    {genre}
+                  </p>
+                  <p className="text-xs font-mono tabular-nums text-[#A1A1AA] mt-1">
+                    {count} {count === 1 ? 'track' : 'tracks'}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 pt-6 border-t border-white/[0.08]">
+            <div className="space-y-2">
+              <Headphones className="w-5 h-5 text-[#8B5CF6]" />
+              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                Mastered for Vocal Headroom
+              </h3>
+              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                Every TRAPEX BOOMIN instrumental leaves clean dynamic space for lead vocals without clipping.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Sliders className="w-5 h-5 text-[#3B82F6]" />
+              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                Full Trackout Stems Available
+              </h3>
+              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                Download separated drums, 808s, and synth stems to give your mix engineer total control.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <ShieldCheck className="w-5 h-5 text-[#8B5CF6]" />
+              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                Cashier-Verified Manual Checkout
+              </h3>
+              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                Pay via Mobile Money, bank transfer, or studio cash—verified by an approved cashier for instant download delivery.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Producer Branding Spotlight */}
+        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+          <div className="w-full md:w-56 h-56 rounded-xl overflow-hidden border border-white/10 shrink-0 bg-[#09090D]">
+            <img
+              src="/assets/aistudio/images_578a0713.jpg"
+              alt="TRAPEX BOOMIN studio producer"
+              className="w-full h-full object-cover object-top"
+            />
+          </div>
+          <div className="flex-1 space-y-3 text-center md:text-left">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+              Behind The Sound · TRAPEX BOOMIN
+            </p>
+            <h2 className="font-display font-bold text-2xl text-[#F4F4F6]">
+              Crafted in the studio for charts, clubs, and street anthems.
+            </h2>
+            <p className="text-sm text-[#A1A1AA] leading-relaxed max-w-2xl">
+              Every beat in the catalog is produced, arranged, and mastered in-house by TRAPEX BOOMIN—combining punchy 808s, crisp melodic layers, and clean headroom ready for your next vocal session.
+            </p>
+            <div className="pt-1 flex flex-wrap justify-center md:justify-start gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigate('about')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-[#222234] text-[#F4F4F6] border border-white/10 rounded-lg transition-colors"
+              >
+                <span>Meet TRAPEX BOOMIN</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('contact')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-[#A1A1AA] hover:text-white border border-transparent hover:border-white/10 rounded-lg transition-colors"
+              >
+                <span>Request Custom Beat</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Brand Statement Banner */}
+        <div className="text-center py-6 space-y-4">
+          <img
+            src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
+            alt="TRAPEX BOOMIN official emblem"
+            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover mx-auto border border-white/15 bg-[#09090D] shadow-2xl"
+          />
+          <p className="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-[#F4F4F6]">
+            TRAPEX BOOMIN — MAKE HITS. MAKE MOVES. MAKE HISTORY.
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+};

@@ -1,0 +1,8 @@
+{
+  "name": "TRAPEX BOOMIN",
+  "description": "Premium urban beat marketplace and music production platform. Discover industry-quality Trap, Drill, Afrobeat, Hip-Hop, and R&B instrumentals with instant licensing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

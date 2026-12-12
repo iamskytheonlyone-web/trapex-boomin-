@@ -1,0 +1,1396 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  BarChart3,
+  Check,
+  Database,
+  DollarSign,
+  Edit3,
+  KeyRound,
+  Lock,
+  Mail,
+  Music,
+  RefreshCw,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import {
+  Beat,
+  CashierApproval,
+  ContactMessage,
+  CustomerProfile,
+  DiscountCode,
+  LicensePackage,
+  Order,
+  ProducerApproval,
+  ProducerRoleType,
+  SafePasswordAccount,
+} from '../types';
+import {
+  formatDuration,
+  formatMoney,
+  INITIAL_BEATS,
+  INITIAL_LICENSES,
+  ugxToUsd,
+  usdToUgx,
+} from '../data/initialCatalog';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { BeatUploadStudio } from './BeatUploadStudio';
+import { BeatArtwork } from './BeatArtwork';
+
+interface AdminDashboardPageProps {
+  user: User | null;
+  isDeveloperAdmin: boolean;
+  producerRole: ProducerRoleType | null;
+  beats: Beat[];
+  licenses: LicensePackage[];
+  orders: Order[];
+  customers: CustomerProfile[];
+  discounts: DiscountCode[];
+  contactMessages: ContactMessage[];
+  cashiers: CashierApproval[];
+  producers: ProducerApproval[];
+  onCashiersChange: (next: CashierApproval[]) => void;
+  onProducersChange: (next: ProducerApproval[]) => void;
+  onBeatSaved: (beat: Beat) => void;
+  onBeatDeleted: (beatId: string) => void;
+  onOpenCashierDesk: () => void;
+}
+
+export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
+  user,
+  isDeveloperAdmin,
+  producerRole,
+  beats,
+  licenses,
+  orders,
+  customers,
+  discounts,
+  contactMessages,
+  cashiers,
+  producers,
+  onCashiersChange,
+  onProducersChange,
+  onBeatSaved,
+  onBeatDeleted,
+  onOpenCashierDesk,
+}) => {
+  const [tab, setTab] = useState<'analytics' | 'beats' | 'licenses' | 'orders' | 'access' | 'accounts' | 'discounts'>('analytics');
+  const [seeding, setSeeding] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [cashierEmail, setCashierEmail] = useState('');
+  const [cashierName, setCashierName] = useState('');
+  const [producerEmail, setProducerEmail] = useState('');
+  const [producerName, setProducerName] = useState('');
+  const [newProducerRole, setNewProducerRole] = useState<ProducerRoleType>('main');
+
+  // Developer Admin Accounts & Verification state
+  const [passwordAccounts, setPasswordAccounts] = useState<SafePasswordAccount[]>([]);
+  const [smtpConfigured, setSmtpConfigured] = useState<boolean | null>(null);
+  const [loadingAccounts, setLoadingAccounts] = useState(false);
+  const [accountActionBusy, setAccountActionBusy] = useState<string | null>(null);
+
+  // Beat Create / Edit State
+  const [editingBeat, setEditingBeat] = useState<Beat | null>(null);
+
+  // Promo Code State
+  const [promoCode, setPromoCode] = useState('');
+  const [promoPercent, setPromoPercent] = useState(20);
+  const [promoDesc, setPromoDesc] = useState('Studio Launch Discount');
+
+  // License Edit State
+  const [editingLic, setEditingLic] = useState<LicensePackage | null>(null);
+  const [editingLicUgx, setEditingLicUgx] = useState(100000);
+
+  const loadDeveloperAccounts = useCallback(async () => {
+    if (!user || !isDeveloperAdmin) return;
+    setLoadingAccounts(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/admin/accounts', {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPasswordAccounts(Array.isArray(data.accounts) ? data.accounts : []);
+        setSmtpConfigured(Boolean(data.smtpConfigured));
+      }
+    } catch {
+      // Ignore network load errors
+    } finally {
+      setLoadingAccounts(false);
+    }
+  }, [user, isDeveloperAdmin]);
+
+  useEffect(() => {
+    if (tab === 'accounts' && isDeveloperAdmin) {
+      loadDeveloperAccounts();
+    }
+  }, [tab, isDeveloperAdmin, loadDeveloperAccounts]);
+
+  const handleDeveloperAccountAction = async (email: string, action: 'send_code' | 'require_reset') => {
+    if (!user || !isDeveloperAdmin) return;
+    setAccountActionBusy(`${email}:${action}`);
+    setStatusMsg('');
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/admin/accounts/action', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ email, action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatusMsg(data.error || 'Action failed.');
+        return;
+      }
+      if (data.account) {
+        setPasswordAccounts((prev) =>
+          prev.map((a) => (a.email === email ? (data.account as SafePasswordAccount) : a))
+        );
+      }
+      setStatusMsg(data.message || 'Account updated.');
+    } catch {
+      setStatusMsg('Network error updating account.');
+    } finally {
+      setAccountActionBusy(null);
+    }
+  };
+
+  const paidOrders = orders.filter((o) => o.status === 'paid');
+  const totalRevenueUsd = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const popularBeats = [...beats].sort((a, b) => b.plays - a.plays).slice(0, 5);
+
+  const handleSeedFirestore = async () => {
+    setSeeding(true);
+    setStatusMsg('');
+    try {
+      for (const beat of INITIAL_BEATS) {
+        await setDoc(doc(db, 'beats', beat.id), {
+          ...beat,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      for (const lic of INITIAL_LICENSES) {
+        await setDoc(doc(db, 'licenses', lic.id), {
+          ...lic,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await setDoc(doc(db, 'discounts', 'BOOMIN20'), {
+        id: 'BOOMIN20',
+        code: 'BOOMIN20',
+        percentOff: 20,
+        description: '20% off any beat lease',
+        isActive: true,
+        createdAt: serverTimestamp(),
+      });
+      setStatusMsg('Initial beats, 5 license packages, and BOOMIN20 promo synced to Firestore.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'beats');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const loadBeatForEdit = (b: Beat) => {
+    setEditingBeat(b);
+    setTab('beats');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleToggleExclusive = async (beat: Beat) => {
+    try {
+      const nextExclusive = !beat.isExclusiveSold;
+      await updateDoc(doc(db, 'beats', beat.id), {
+        isExclusiveSold: nextExclusive,
+        updatedAt: serverTimestamp(),
+      });
+      onBeatSaved({ ...beat, isExclusiveSold: nextExclusive });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `beats/${beat.id}`);
+    }
+  };
+
+  const handleDeleteBeat = async (beatId: string) => {
+    try {
+      await deleteDoc(doc(db, 'beats', beatId));
+      onBeatDeleted(beatId);
+      setStatusMsg('Beat removed from Firestore catalog.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `beats/${beatId}`);
+    }
+  };
+
+  const handleSaveLicense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingLic) return;
+    try {
+      const normalizedPrice = Math.max(1, Math.min(50000, ugxToUsd(editingLicUgx || 100000)));
+      await setDoc(doc(db, 'licenses', editingLic.id), {
+        ...editingLic,
+        price: normalizedPrice,
+        updatedAt: serverTimestamp(),
+      });
+      setStatusMsg(`Saved "${editingLic.name}" pricing and terms.`);
+      setEditingLic(null);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `licenses/${editingLic.id}`);
+    }
+  };
+
+  const handleCreateDiscount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = promoCode.trim().toUpperCase().replace(/[^A-Z0-9_\-]/g, '');
+    if (code.length < 2) return;
+    try {
+      await setDoc(doc(db, 'discounts', code), {
+        id: code,
+        code,
+        percentOff: Number(promoPercent),
+        description: promoDesc.trim(),
+        isActive: true,
+        createdAt: serverTimestamp(),
+      });
+      setPromoCode('');
+      setStatusMsg(`Created promo code ${code} (${promoPercent}% off).`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `discounts/${code}`);
+    }
+  };
+
+  const handleToggleDiscount = async (d: DiscountCode) => {
+    try {
+      await updateDoc(doc(db, 'discounts', d.id), { isActive: !d.isActive });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `discounts/${d.id}`);
+    }
+  };
+
+  const syncCashiersToServer = async (list: CashierApproval[]) => {
+    if (!user) return;
+    const idToken = await user.getIdToken();
+    await fetch('/api/admin/cashiers', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ action: 'sync', cashiers: list }),
+    });
+  };
+
+  const handleApproveCashier = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    const email = cashierEmail.toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setStatusMsg('Enter a valid Google email address for the cashier.');
+      return;
+    }
+    const newCashier: CashierApproval = {
+      email,
+      displayName: cashierName.trim() || email.split('@')[0],
+      isActive: true,
+      approvedBy: user.email || '',
+    };
+    try {
+      await setDoc(doc(db, 'cashierEmails', email), {
+        ...newCashier,
+        createdAt: serverTimestamp(),
+      });
+      const next = [...cashiers.filter((c) => c.email !== email), newCashier];
+      onCashiersChange(next);
+      await syncCashiersToServer(next);
+      setCashierEmail('');
+      setCashierName('');
+      setStatusMsg(`Approved cashier account for ${email}.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `cashierEmails/${email}`);
+    }
+  };
+
+  const handleToggleCashierActive = async (c: CashierApproval) => {
+    if (!user) return;
+    try {
+      const nextActive = !c.isActive;
+      await updateDoc(doc(db, 'cashierEmails', c.email), {
+        isActive: nextActive,
+        approvedBy: user.email || c.approvedBy,
+      });
+      const next = cashiers.map((item) =>
+        item.email === c.email ? { ...item, isActive: nextActive } : item
+      );
+      onCashiersChange(next);
+      await syncCashiersToServer(next);
+      setStatusMsg(`${c.email} is now ${nextActive ? 'active' : 'suspended'}.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `cashierEmails/${c.email}`);
+    }
+  };
+
+  const handleRemoveCashier = async (email: string) => {
+    try {
+      await deleteDoc(doc(db, 'cashierEmails', email));
+      const next = cashiers.filter((c) => c.email !== email);
+      onCashiersChange(next);
+      await syncCashiersToServer(next);
+      setStatusMsg(`Revoked cashier access for ${email}.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `cashierEmails/${email}`);
+    }
+  };
+
+  const syncProducersToServer = async (list: ProducerApproval[]) => {
+    if (!user) return;
+    const idToken = await user.getIdToken();
+    await fetch('/api/admin/producers', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ action: 'sync', producers: list }),
+    });
+  };
+
+  const handleGrantProducer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !isDeveloperAdmin) return;
+    const email = producerEmail.toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setStatusMsg('Enter a valid Google email address for the producer.');
+      return;
+    }
+    const newProducer: ProducerApproval = {
+      email,
+      displayName: producerName.trim() || email.split('@')[0],
+      roleType: newProducerRole,
+      isActive: true,
+      approvedBy: user.email || '',
+    };
+    try {
+      await setDoc(doc(db, 'producerEmails', email), {
+        ...newProducer,
+        createdAt: serverTimestamp(),
+      });
+      const next = [...producers.filter((p) => p.email !== email), newProducer];
+      onProducersChange(next);
+      await syncProducersToServer(next);
+      setProducerEmail('');
+      setProducerName('');
+      setStatusMsg(
+        `Granted ${newProducerRole === 'main' ? 'Main Producer' : 'Backup Producer'} access to ${email}.`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `producerEmails/${email}`);
+    }
+  };
+
+  const handleToggleProducerActive = async (p: ProducerApproval) => {
+    if (!user || !isDeveloperAdmin) return;
+    try {
+      const nextActive = !p.isActive;
+      await updateDoc(doc(db, 'producerEmails', p.email), {
+        isActive: nextActive,
+        approvedBy: user.email || p.approvedBy,
+      });
+      const next = producers.map((item) =>
+        item.email === p.email ? { ...item, isActive: nextActive } : item
+      );
+      onProducersChange(next);
+      await syncProducersToServer(next);
+      setStatusMsg(`${p.email} producer access is now ${nextActive ? 'active' : 'suspended'}.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `producerEmails/${p.email}`);
+    }
+  };
+
+  const handleToggleProducerRole = async (p: ProducerApproval) => {
+    if (!user || !isDeveloperAdmin) return;
+    try {
+      const nextRole: ProducerRoleType = p.roleType === 'main' ? 'backup' : 'main';
+      await updateDoc(doc(db, 'producerEmails', p.email), {
+        roleType: nextRole,
+        approvedBy: user.email || p.approvedBy,
+      });
+      const next = producers.map((item) =>
+        item.email === p.email ? { ...item, roleType: nextRole } : item
+      );
+      onProducersChange(next);
+      await syncProducersToServer(next);
+      setStatusMsg(
+        `${p.email} switched to ${nextRole === 'main' ? 'Main Producer' : 'Backup Producer'}.`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `producerEmails/${p.email}`);
+    }
+  };
+
+  const handleRemoveProducer = async (email: string) => {
+    if (!isDeveloperAdmin) return;
+    try {
+      await deleteDoc(doc(db, 'producerEmails', email));
+      const next = producers.filter((p) => p.email !== email);
+      onProducersChange(next);
+      await syncProducersToServer(next);
+      setStatusMsg(`Revoked producer access for ${email}.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `producerEmails/${email}`);
+    }
+  };
+
+  const operatorRoleLabel = isDeveloperAdmin
+    ? 'Developer Admin'
+    : producerRole === 'backup'
+    ? 'Backup Producer'
+    : 'Main Producer';
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8 pb-20">
+      {/* Admin Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+        <div className="space-y-1">
+          <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#3B82F6]">
+            {operatorRoleLabel} Studio
+          </p>
+          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F4F6]">
+            TRAPEX BOOMIN Control Center
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          disabled={seeding}
+          onClick={handleSeedFirestore}
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111118] hover:bg-[#191924] text-[#F4F4F6] border border-white/15 rounded-lg self-start md:self-auto"
+        >
+          <Database className="w-4 h-4 text-[#8B5CF6]" />
+          <span>{seeding ? 'Syncing Catalog...' : 'Sync Default Catalog to Database'}</span>
+        </button>
+      </div>
+
+      {statusMsg && (
+        <div className="p-3.5 rounded-xl bg-[#7C3AED]/15 border border-[#7C3AED]/40 text-xs text-[#E4E4E7] flex items-center gap-2">
+          <Check className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+          <span>{statusMsg}</span>
+        </div>
+      )}
+
+      {/* Admin Navigation Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {[
+          { id: 'analytics', label: 'Analytics & Revenue', icon: BarChart3 },
+          { id: 'beats', label: 'Beats & Audio Uploads', icon: Music },
+          { id: 'licenses', label: 'Licenses & Pricing', icon: DollarSign },
+          { id: 'orders', label: 'Orders & Customers', icon: Users },
+          ...(isDeveloperAdmin
+            ? [
+                {
+                  id: 'access',
+                  label: `Producers & Cashiers (${producers.filter((p) => p.isActive).length + cashiers.filter((c) => c.isActive).length})`,
+                  icon: ShieldCheck,
+                },
+                {
+                  id: 'accounts',
+                  label: 'Accounts & Passwords',
+                  icon: KeyRound,
+                },
+              ]
+            : []),
+          { id: 'discounts', label: 'Promo Discounts', icon: Tag },
+        ].map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id as typeof tab)}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
+                tab === t.id
+                  ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
+                  : 'bg-[#111118] border-white/10 text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 1. ANALYTICS TAB */}
+      {tab === 'analytics' && (
+        <div className="space-y-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Verified Revenue</p>
+              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+                {formatMoney(totalRevenueUsd, 'UGX')}
+              </p>
+            </div>
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Total Verified Sales</p>
+              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+                {paidOrders.length}
+              </p>
+            </div>
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Published Beats</p>
+              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+                {beats.filter((b) => b.isPublished).length}
+              </p>
+            </div>
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Registered Customers</p>
+              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+                {customers.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4">
+              <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Popular Beats</h2>
+              <div className="space-y-3">
+                {popularBeats.map((b, idx) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between py-2 border-b border-white/[0.06] last:border-none"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-mono text-xs text-[#8B5CF6] w-5">0{idx + 1}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#F4F4F6] truncate">{b.title}</p>
+                        <p className="text-xs text-[#A1A1AA]">{b.genre} · {b.bpm} BPM</p>
+                      </div>
+                    </div>
+                    <span className="font-mono tabular-nums text-xs text-[#D4D4D8]">
+                      {b.plays.toLocaleString()} plays
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4">
+              <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Recent Orders</h2>
+              {orders.length === 0 ? (
+                <p className="text-sm text-[#A1A1AA]">No customer orders yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {orders.slice(0, 5).map((o) => (
+                    <div
+                      key={o.id}
+                      className="flex items-center justify-between py-2 border-b border-white/[0.06] last:border-none text-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#F4F4F6] truncate">{o.customerName}</p>
+                        <p className="text-xs text-[#A1A1AA] font-mono">
+                          {o.paymentProvider} · {o.status}
+                        </p>
+                      </div>
+                      <span className="font-mono tabular-nums font-semibold text-[#F4F4F6]">
+                        {formatMoney(o.total, o.currency)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. BEATS & UPLOAD TAB */}
+      {tab === 'beats' && (
+        <div className="space-y-10">
+          <BeatUploadStudio
+            user={user}
+            beats={beats}
+            editingBeat={editingBeat}
+            onCancelEdit={() => setEditingBeat(null)}
+            onSaved={(savedBeat, msg) => {
+              onBeatSaved(savedBeat);
+              setStatusMsg(msg);
+            }}
+          />
+
+          {/* Existing Beats Catalog Table */}
+          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl overflow-x-auto">
+            <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4">
+              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                Published &amp; Draft Beats ({beats.length})
+              </h3>
+              <p className="text-xs text-[#A1A1AA]">
+                Click Edit on any beat to modify details, cover art, or uploaded masters.
+              </p>
+            </div>
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                <tr>
+                  <th className="px-4 py-3.5">Beat &amp; Producer</th>
+                  <th className="px-4 py-3.5">Specs</th>
+                  <th className="px-4 py-3.5">Deliverables</th>
+                  <th className="px-4 py-3.5">Base</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {beats.map((b) => (
+                  <tr key={b.id} className="hover:bg-white/[0.02]">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#181824] border border-white/10 shrink-0">
+                          <BeatArtwork beat={b} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#F4F4F6] truncate">{b.title}</p>
+                          <p className="text-xs text-[#A1A1AA] truncate">
+                            {b.producer} · {b.genre}
+                            {b.mood ? ` · ${b.mood}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8] whitespace-nowrap">
+                      {b.bpm} BPM · {b.musicalKey} · {formatDuration(b.durationSec)}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#8B5CF6] whitespace-nowrap">
+                      {[
+                        b.mp3FileName ? 'MP3' : 'Synth',
+                        b.hasWav ? 'WAV' : '',
+                        b.hasStems ? 'Stems' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </td>
+                    <td className="px-4 py-3 font-mono tabular-nums text-[#F4F4F6] whitespace-nowrap">
+                      {formatMoney(b.basePrice, 'UGX')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleExclusive(b)}
+                        className={`text-xs font-mono px-2.5 py-1 rounded border whitespace-nowrap ${
+                          b.isExclusiveSold
+                            ? 'border-amber-500/40 text-amber-300 bg-amber-500/10'
+                            : b.isPublished
+                            ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
+                            : 'border-white/10 text-[#A1A1AA] hover:text-white'
+                        }`}
+                      >
+                        {b.isExclusiveSold ? 'Exclusive Sold' : b.isPublished ? 'Live' : 'Draft'}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => loadBeatForEdit(b)}
+                          aria-label={`Edit ${b.title}`}
+                          className="p-1.5 text-[#A1A1AA] hover:text-white"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBeat(b.id)}
+                          aria-label={`Delete ${b.title}`}
+                          className="p-1.5 text-[#A1A1AA] hover:text-red-400"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* 3. LICENSES TAB */}
+      {tab === 'licenses' && (
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 space-y-3">
+            {licenses.map((lic) => (
+              <div
+                key={lic.id}
+                className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 flex items-center justify-between gap-4"
+              >
+                <div className="space-y-1 min-w-0">
+                  <h3 className="font-display font-bold text-base text-[#F4F4F6]">{lic.name}</h3>
+                  <p className="text-xs text-[#A1A1AA] truncate">{lic.tagline}</p>
+                </div>
+                <div className="flex items-center gap-4 shrink-0">
+                  <span className="font-mono tabular-nums font-bold text-base text-[#F4F4F6]">
+                    {formatMoney(lic.price, 'UGX')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingLic({ ...lic });
+                      setEditingLicUgx(usdToUgx(lic.price));
+                    }}
+                    className="px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg"
+                  >
+                    Edit Tier
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {editingLic && (
+            <form
+              onSubmit={handleSaveLicense}
+              className="lg:col-span-5 bg-[#111118] border border-[#7C3AED]/40 rounded-xl p-6 space-y-4"
+            >
+              <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
+                Edit {editingLic.name}
+              </h2>
+              <div className="space-y-1.5">
+                <label className="text-xs text-[#A1A1AA]">Price (UGX)</label>
+                <input
+                  type="number"
+                  min={3700}
+                  max={185000000}
+                  step={1000}
+                  required
+                  value={editingLicUgx}
+                  onChange={(e) => setEditingLicUgx(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono"
+                />
+                <p className="text-[11px] font-mono text-[#8B5CF6]">
+                  ≈ {formatMoney(ugxToUsd(editingLicUgx || 0), 'USD')}
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs text-[#A1A1AA]">Tagline</label>
+                <input
+                  type="text"
+                  required
+                  value={editingLic.tagline}
+                  onChange={(e) => setEditingLic({ ...editingLic, tagline: e.target.value })}
+                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs text-[#A1A1AA]">Features (one per line)</label>
+                <textarea
+                  rows={4}
+                  value={editingLic.features.join('\n')}
+                  onChange={(e) =>
+                    setEditingLic({
+                      ...editingLic,
+                      features: e.target.value.split('\n').filter(Boolean),
+                    })
+                  }
+                  className="w-full px-3 py-2 text-xs bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs text-[#A1A1AA]">License Agreement Text</label>
+                <textarea
+                  rows={5}
+                  required
+                  value={editingLic.agreementText}
+                  onChange={(e) => setEditingLic({ ...editingLic, agreementText: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2.5 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg"
+                >
+                  Save License
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingLic(null)}
+                  className="px-4 py-2.5 text-sm bg-white/5 text-[#A1A1AA] rounded-lg"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* 4. ORDERS & CUSTOMERS TAB */}
+      {tab === 'orders' && (
+        <div className="space-y-8">
+          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-x-auto">
+            <div className="px-5 py-4 border-b border-white/[0.08]">
+              <h2 className="font-display font-bold text-base text-[#F4F4F6]">All Orders ({orders.length})</h2>
+            </div>
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                <tr>
+                  <th className="px-4 py-3">Order</th>
+                  <th className="px-4 py-3">Customer</th>
+                  <th className="px-4 py-3">Provider</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {orders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="px-4 py-3 font-mono text-xs">{o.id}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-[#F4F4F6]">{o.customerName}</p>
+                      <p className="text-xs text-[#A1A1AA]">{o.customerEmail}</p>
+                    </td>
+                    <td className="px-4 py-3 capitalize text-[#A1A1AA]">{o.paymentProvider}</td>
+                    <td className="px-4 py-3 capitalize text-xs font-mono text-[#D4D4D8]">{o.status}</td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums">
+                      {formatMoney(o.total, o.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-3">
+              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                Registered Customers ({customers.length})
+              </h3>
+              {customers.length === 0 ? (
+                <p className="text-xs text-[#A1A1AA]">No customer profiles saved yet.</p>
+              ) : (
+                customers.map((c) => (
+                  <div key={c.uid} className="py-2 border-b border-white/[0.06] last:border-none text-xs">
+                    <p className="font-semibold text-[#F4F4F6]">
+                      {c.artistName || c.displayName || c.email}
+                    </p>
+                    <p className="text-[#A1A1AA]">
+                      {c.email} · {c.country || 'Global'}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-3">
+              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                Contact Inquiries ({contactMessages.length})
+              </h3>
+              {contactMessages.length === 0 ? (
+                <p className="text-xs text-[#A1A1AA]">No support inquiries yet.</p>
+              ) : (
+                contactMessages.map((m) => (
+                  <div key={m.id} className="py-2 border-b border-white/[0.06] last:border-none text-xs space-y-1">
+                    <p className="font-semibold text-[#F4F4F6]">
+                      {m.subject} — <span className="text-[#8B5CF6]">{m.name}</span>
+                    </p>
+                    <p className="text-[#A1A1AA]">{m.message}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4B. DEVELOPER ADMIN ACCOUNTS & PASSWORDS TAB */}
+      {tab === 'accounts' && isDeveloperAdmin && (
+        <div className="space-y-6">
+          <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#8B5CF6]" />
+                <h2 className="font-display font-bold text-base text-[#F4F4F6]">
+                  Sky Admin — Accounts, Passwords &amp; Gmail Verification
+                </h2>
+              </div>
+              <p className="text-xs text-[#A1A1AA]">
+                User passwords are protected with salted scrypt encryption on the server (never exposed in plaintext). Send Gmail verification codes or require password resets below.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span
+                className={`px-3 py-1.5 text-xs font-mono rounded-lg border ${
+                  smtpConfigured
+                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                    : 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                }`}
+              >
+                {smtpConfigured ? 'Gmail Mailer Active' : 'SMTP Secrets Needed'}
+              </span>
+              <button
+                type="button"
+                onClick={loadDeveloperAccounts}
+                disabled={loadingAccounts}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingAccounts ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-x-auto">
+            <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+              <h3 className="font-display font-bold text-sm text-[#F4F4F6]">
+                Password Accounts ({passwordAccounts.length})
+              </h3>
+              <span className="text-[11px] font-mono text-[#A1A1AA]">
+                Protected Credentials · Admin: iamskytheonlyone@gmail.com
+              </span>
+            </div>
+
+            {passwordAccounts.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#A1A1AA]">
+                No Email + Password accounts registered yet. Users can sign up using &quot;Password + Gmail Code&quot; on the login screen.
+              </div>
+            ) : (
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                  <tr>
+                    <th className="px-4 py-3">User / Artist</th>
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Password Status</th>
+                    <th className="px-4 py-3">Gmail Verification</th>
+                    <th className="px-4 py-3 text-right">Admin Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {passwordAccounts.map((acc) => (
+                    <tr key={acc.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-[#F4F4F6]">{acc.displayName}</p>
+                        <p className="text-xs text-[#A1A1AA]">
+                          {acc.artistName || 'Artist'} · {acc.country || 'Worldwide'}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8]">{acc.email}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono rounded-lg border ${
+                            acc.resetRequired
+                              ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                              : 'bg-[#7C3AED]/15 border-[#7C3AED]/40 text-[#DDD6FE]'
+                          }`}
+                        >
+                          <Lock className="w-3 h-3" />
+                          <span>{acc.passwordStatus}</span>
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`text-xs font-semibold ${
+                            acc.emailVerified ? 'text-emerald-400' : 'text-amber-300'
+                          }`}
+                        >
+                          {acc.emailVerified ? 'Code Verified' : 'Pending'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={accountActionBusy === `${acc.email}:send_code`}
+                            onClick={() => handleDeveloperAccountAction(acc.email, 'send_code')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/15 rounded-lg"
+                          >
+                            <Mail className="w-3 h-3 text-[#8B5CF6]" />
+                            <span>Send Gmail Code</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={accountActionBusy === `${acc.email}:require_reset`}
+                            onClick={() => handleDeveloperAccountAction(acc.email, 'require_reset')}
+                            className="px-2.5 py-1.5 text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 rounded-lg"
+                          >
+                            Require Reset
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-x-auto">
+            <div className="px-5 py-4 border-b border-white/[0.08]">
+              <h3 className="font-display font-bold text-sm text-[#F4F4F6]">
+                Google-Authenticated Customer Profiles ({customers.length})
+              </h3>
+            </div>
+            {customers.length === 0 ? (
+              <div className="p-6 text-xs text-[#A1A1AA]">No Google customer profiles stored yet.</div>
+            ) : (
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                  <tr>
+                    <th className="px-4 py-3">Name / Stage Name</th>
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Country &amp; Phone</th>
+                    <th className="px-4 py-3">Auth Method</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {customers.map((c) => (
+                    <tr key={c.uid}>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-[#F4F4F6]">{c.displayName || 'Artist'}</p>
+                        {c.artistName && <p className="text-xs text-[#8B5CF6]">{c.artistName}</p>}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8]">{c.email}</td>
+                      <td className="px-4 py-3 text-xs text-[#A1A1AA]">
+                        {c.country || 'Worldwide'} {c.phone ? `· ${c.phone}` : ''}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-emerald-400 font-medium">
+                        Google Verified
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 5. DISCOUNTS TAB */}
+      {tab === 'discounts' && (
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleCreateDiscount}
+            className="lg:col-span-5 bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4"
+          >
+            <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
+              Create Promotional Discount
+            </h2>
+            <div className="space-y-1.5">
+              <label className="text-xs text-[#A1A1AA]">Promo Code (Uppercase)</label>
+              <input
+                type="text"
+                required
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                placeholder="BOOMIN25"
+                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono uppercase"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-[#A1A1AA]">Discount Percentage (%)</label>
+              <input
+                type="number"
+                min={1}
+                max={90}
+                required
+                value={promoPercent}
+                onChange={(e) => setPromoPercent(Number(e.target.value))}
+                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-[#A1A1AA]">Description</label>
+              <input
+                type="text"
+                value={promoDesc}
+                onChange={(e) => setPromoDesc(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full px-5 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[44px]"
+            >
+              Add Promo Code
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            {discounts.map((d) => (
+              <div
+                key={d.id}
+                className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 flex items-center justify-between"
+              >
+                <div>
+                  <p className="font-mono font-bold text-base text-[#F4F4F6]">
+                    {d.code} · {d.percentOff}% OFF
+                  </p>
+                  <p className="text-xs text-[#A1A1AA]">{d.description}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleDiscount(d)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${
+                    d.isActive
+                      ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10'
+                      : 'border-white/10 text-[#A1A1AA]'
+                  }`}
+                >
+                  {d.isActive ? 'Active' : 'Paused'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6. DEVELOPER ACCESS CONTROL TAB (PRODUCERS MAIN/BACKUP & CASHIERS) */}
+      {tab === 'access' && isDeveloperAdmin && (
+        <div className="space-y-10">
+          {/* Producer Accounts (Main & Backup) */}
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            <form
+              onSubmit={handleGrantProducer}
+              className="lg:col-span-5 bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4"
+            >
+              <div className="space-y-1">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-[#3B82F6]">
+                  Producer Access Control
+                </p>
+                <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
+                  Grant Producer Account (Main / Backup)
+                </h2>
+                <p className="text-xs text-[#A1A1AA]">
+                  Grant studio upload, beat management, licensing, and catalog control to your Main and Backup producer Google accounts.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="producer-email" className="text-xs text-[#A1A1AA]">
+                  Producer Google Email
+                </label>
+                <input
+                  id="producer-email"
+                  type="email"
+                  required
+                  value={producerEmail}
+                  onChange={(e) => setProducerEmail(e.target.value)}
+                  placeholder="producer@gmail.com"
+                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="producer-name" className="text-xs text-[#A1A1AA]">
+                    Producer Name
+                  </label>
+                  <input
+                    id="producer-name"
+                    type="text"
+                    required
+                    value={producerName}
+                    onChange={(e) => setProducerName(e.target.value)}
+                    placeholder="e.g. TRAPEX Main"
+                    className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="producer-role" className="text-xs text-[#A1A1AA]">
+                    Account Tier
+                  </label>
+                  <select
+                    id="producer-role"
+                    value={newProducerRole}
+                    onChange={(e) => setNewProducerRole(e.target.value as ProducerRoleType)}
+                    className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  >
+                    <option value="main">Main Producer</option>
+                    <option value="backup">Backup Producer</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full px-5 py-3 text-sm font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white rounded-lg min-h-[44px]"
+              >
+                Grant Producer Access
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              {producers.length === 0 ? (
+                <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
+                  No separate Main or Backup producer accounts granted yet. Add their Google emails on the left to unlock Producer Studio access.
+                </div>
+              ) : (
+                producers.map((p) => (
+                  <div
+                    key={p.email}
+                    className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-display font-bold text-base text-[#F4F4F6] truncate">
+                        {p.displayName} ·{' '}
+                        <span className={p.roleType === 'main' ? 'text-[#3B82F6]' : 'text-[#8B5CF6]'}>
+                          {p.roleType === 'main' ? 'Main Producer' : 'Backup Producer'}
+                        </span>
+                      </p>
+                      <p className="font-mono text-xs text-[#A1A1AA] truncate">
+                        {p.email} · Granted by {p.approvedBy}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleProducerRole(p)}
+                        className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-white/15 bg-[#181824] text-[#D4D4D8] hover:text-white"
+                      >
+                        Switch to {p.roleType === 'main' ? 'Backup' : 'Main'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleProducerActive(p)}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${
+                          p.isActive
+                            ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10'
+                            : 'border-amber-500/40 text-amber-300 bg-amber-500/10'
+                        }`}
+                      >
+                        {p.isActive ? 'Active' : 'Suspended'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveProducer(p.email)}
+                        aria-label={`Revoke producer ${p.email}`}
+                        className="p-2 text-[#A1A1AA] hover:text-red-400"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Cashier Accounts */}
+          <div className="grid lg:grid-cols-12 gap-6 items-start border-t border-white/[0.08] pt-8">
+            <form
+              onSubmit={handleApproveCashier}
+              className="lg:col-span-5 bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4"
+            >
+              <div className="space-y-1">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
+                  Payment Verification Desk
+                </p>
+                <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
+                  Approve Cashier Account
+                </h2>
+                <p className="text-xs text-[#A1A1AA]">
+                  Approved cashiers can verify manual Mobile Money, bank transfer, and studio cash payments and unlock customer downloads.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="cashier-email" className="text-xs text-[#A1A1AA]">
+                  Cashier Google Email
+                </label>
+                <input
+                  id="cashier-email"
+                  type="email"
+                  required
+                  value={cashierEmail}
+                  onChange={(e) => setCashierEmail(e.target.value)}
+                  placeholder="cashier@gmail.com"
+                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="cashier-name" className="text-xs text-[#A1A1AA]">
+                  Cashier Display Name
+                </label>
+                <input
+                  id="cashier-name"
+                  type="text"
+                  required
+                  value={cashierName}
+                  onChange={(e) => setCashierName(e.target.value)}
+                  placeholder="e.g. Kampala Studio Desk"
+                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full px-5 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[44px]"
+              >
+                Approve Cashier Access
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenCashierDesk}
+                className="w-full px-5 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-[#D4D4D8] border border-white/10 rounded-lg"
+              >
+                Open Cashier Verification Desk
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              {cashiers.length === 0 ? (
+                <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
+                  No separate cashier accounts added yet. Developer Admin and active Producers can also verify orders directly in the Cashier Desk.
+                </div>
+              ) : (
+                cashiers.map((c) => (
+                  <div
+                    key={c.email}
+                    className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-display font-bold text-base text-[#F4F4F6] truncate">
+                        {c.displayName}
+                      </p>
+                      <p className="font-mono text-xs text-[#A1A1AA] truncate">
+                        {c.email} · Approved by {c.approvedBy}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCashierActive(c)}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${
+                          c.isActive
+                            ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10'
+                            : 'border-amber-500/40 text-amber-300 bg-amber-500/10'
+                        }`}
+                      >
+                        {c.isActive ? 'Approved' : 'Suspended'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCashier(c.email)}
+                        aria-label={`Remove cashier ${c.email}`}
+                        className="p-2 text-[#A1A1AA] hover:text-red-400"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};

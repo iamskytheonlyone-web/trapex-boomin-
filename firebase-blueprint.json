@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "Beat": {
+      "title": "Beat",
+      "description": "An instrumental track available for preview and licensing in the TRAPEX BOOMIN marketplace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "producer": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "genre": { "type": "string", "enum": ["Trap", "Drill", "Hip-Hop", "Afrobeat", "R&B", "Boom Bap", "Melodic Trap"] },
+        "bpm": { "type": "number" },
+        "musicalKey": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "durationSec": { "type": "number" },
+        "basePrice": { "type": "number" },
+        "artworkUrl": { "type": "string", "maxLength": 500 },
+        "previewUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "mood": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 400 },
+        "hasWav": { "type": "boolean" },
+        "hasStems": { "type": "boolean" },
+        "mp3FileName": { "type": "string", "maxLength": 200 },
+        "wavFileName": { "type": "string", "maxLength": 200 },
+        "stemFileName": { "type": "string", "maxLength": 200 },
+        "tags": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "trending": { "type": "boolean" },
+        "isNewRelease": { "type": "boolean" },
+        "isExclusiveSold": { "type": "boolean" },
+        "exclusiveOrderId": { "type": "string", "maxLength": 128 },
+        "isPublished": { "type": "boolean" },
+        "plays": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "producer", "genre", "bpm", "musicalKey", "durationSec",
+        "basePrice", "artworkUrl", "previewUrl", "hasWav", "hasStems",
+        "mp3FileName", "wavFileName", "stemFileName", "tags",
+        "featured", "trending", "isNewRelease", "isExclusiveSold", "exclusiveOrderId",
+        "isPublished", "plays", "createdAt", "updatedAt"
+      ]
+    },
+    "LicensePackage": {
+      "title": "LicensePackage",
+      "description": "A beat licensing package defining pricing, audio formats, and legal usage terms.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tierKey": { "type": "string", "enum": ["mp3", "wav", "trackout", "unlimited", "exclusive"] },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "price": { "type": "number" },
+        "formats": { "type": "array" },
+        "features": { "type": "array" },
+        "agreementText": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "tierKey", "tagline", "price", "formats", "features", "agreementText", "sortOrder", "isActive", "updatedAt"]
+    },
+    "DiscountCode": {
+      "title": "DiscountCode",
+      "description": "Promotional discount code managed by the administrator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "percentOff": { "type": "number" },
+        "description": { "type": "string", "maxLength": 200 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "percentOff", "description", "isActive", "createdAt"]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Authenticated customer profile stored privately per user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "artistName": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "artistName", "country", "phone", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer beat licensing order; remains pending until manually verified and marked paid by an approved cashier or developer admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "payerPhone": { "type": "string", "maxLength": 40 },
+        "paymentNote": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountCode": { "type": "string", "maxLength": 32 },
+        "discountAmount": { "type": "number" },
+        "total": { "type": "number" },
+        "currency": { "type": "string", "enum": ["USD", "UGX"] },
+        "paymentProvider": { "type": "string", "enum": ["mobile_money", "bank_transfer", "cash_studio"] },
+        "status": { "type": "string", "enum": ["requested", "pending", "awaiting_payment", "payment_sent", "paid", "failed"] },
+        "paymentNumber": { "type": "string", "maxLength": 160 },
+        "paymentInstructions": { "type": "string", "maxLength": 300 },
+        "paymentReference": { "type": "string", "maxLength": 200 },
+        "verificationToken": { "type": "string", "maxLength": 512 },
+        "approvedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "customerEmail", "customerName", "payerPhone", "paymentNote", "items",
+        "subtotal", "discountCode", "discountAmount", "total",
+        "currency", "paymentProvider", "status", "paymentReference",
+        "verificationToken", "approvedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Customer support or licensing inquiry submitted via the Contact page.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "replied"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrator registry for developer/owner access control.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "CashierApproval": {
+      "title": "CashierApproval",
+      "description": "Developer-approved cashier account authorized to verify manual payments and unlock beat orders.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isActive": { "type": "boolean" },
+        "approvedBy": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "isActive", "approvedBy", "createdAt"]
+    },
+    "ProducerApproval": {
+      "title": "ProducerApproval",
+      "description": "Main or Backup producer account granted studio catalog, upload, and management access by the developer admin.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "roleType": { "type": "string", "enum": ["main", "backup"] },
+        "isActive": { "type": "boolean" },
+        "approvedBy": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "roleType", "isActive", "approvedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/beats/{beatId}": {
+      "schema": { "$ref": "#/entities/Beat" },
+      "description": "Published beat catalog readable by storefront visitors; managed by administrators."
+    },
+    "/licenses/{licenseId}": {
+      "schema": { "$ref": "#/entities/LicensePackage" },
+      "description": "Licensing tiers and terms readable by visitors; managed by administrators."
+    },
+    "/discounts/{discountId}": {
+      "schema": { "$ref": "#/entities/DiscountCode" },
+      "description": "Promo codes lookup by exact ID for checkout; list and writes restricted to administrators."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Private customer account profile isolated to owner and administrators."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer licensing orders created as pending by owner and verified/marked paid only by approved cashiers or administrators."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Support inquiries writable by visitors and readable only by administrators."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator role registry editable only by existing administrators."
+    },
+    "/cashierEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/CashierApproval" },
+      "description": "Cashier accounts approved exclusively by the developer/administrator."
+    },
+    "/producerEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/ProducerApproval" },
+      "description": "Main and Backup producer accounts granted access exclusively by the developer admin."
+    }
+  }
+}

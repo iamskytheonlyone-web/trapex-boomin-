@@ -1,0 +1,1190 @@
+import 'dotenv/config';
+import express, { type Request, type Response, type NextFunction } from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
+import nodemailer from 'nodemailer';
+import { getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
+import { createServer as createViteServer } from 'vite';
+import { createZipArchive, synthesizeBeatWav, type BeatAudioSpec } from './server/audioSynth.ts';
+
+const ROOT_DIR = process.cwd();
+const STORAGE_DIR = path.resolve(ROOT_DIR, 'storage');
+const PREVIEW_DIR = path.join(STORAGE_DIR, 'previews');
+const MASTERS_DIR = path.join(STORAGE_DIR, 'masters');
+const STEMS_DIR = path.join(STORAGE_DIR, 'stems');
+const ARTWORK_DIR = path.join(STORAGE_DIR, 'artworks');
+const DATA_DIR = path.resolve(ROOT_DIR, '.data');
+
+for (const dir of [STORAGE_DIR, PREVIEW_DIR, MASTERS_DIR, STEMS_DIR, ARTWORK_DIR, DATA_DIR]) {
+  fs.mkdirSync(dir, { recursive: true });
+}
+
+const firebaseConfigPath = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
+const firebaseConfig = fs.existsSync(firebaseConfigPath)
+  ? JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'))
+  : { projectId: '' };
+
+const adminApp = firebaseConfig.projectId
+  ? getApps().length
+    ? getApp()
+    : initializeApp({ projectId: firebaseConfig.projectId })
+  : null;
+
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'iamskytheonlyone@gmail.com').toLowerCase().trim();
+const SIGNING_SECRET = process.env.PAYMENT_SIGNING_SECRET || crypto.randomBytes(32).toString('hex');
+
+const DEFAULT_AUDIO_CATALOG: Record<string, BeatAudioSpec> = {
+  'beat-midnight-kampala': { id: 'beat-midnight-kampala', title: 'Midnight Kampala', genre: 'Drill', bpm: 142, musicalKey: 'C# Minor', durationSec: 22 },
+  'beat-obsidian-crown': { id: 'beat-obsidian-crown', title: 'Obsidian Crown', genre: 'Trap', bpm: 148, musicalKey: 'F Minor', durationSec: 22 },
+  'beat-kampala-gold': { id: 'beat-kampala-gold', title: 'Kampala Gold', genre: 'Afrobeat', bpm: 108, musicalKey: 'A Minor', durationSec: 22 },
+  'beat-velvet-horizon': { id: 'beat-velvet-horizon', title: 'Velvet Horizon', genre: 'R&B', bpm: 94, musicalKey: 'D# Minor', durationSec: 24 },
+  'beat-neon-echoes': { id: 'beat-neon-echoes', title: 'Neon Echoes', genre: 'Melodic Trap', bpm: 136, musicalKey: 'G Minor', durationSec: 22 },
+  'beat-concrete-cipher': { id: 'beat-concrete-cipher', title: 'Concrete Cipher', genre: 'Boom Bap', bpm: 90, musicalKey: 'E Minor', durationSec: 24 },
+  'beat-skyline-anthem': { id: 'beat-skyline-anthem', title: 'Skyline Anthem', genre: 'Hip-Hop', bpm: 98, musicalKey: 'Bb Minor', durationSec: 22 },
+  'beat-phantom-808': { id: 'beat-phantom-808', title: 'Phantom 808', genre: 'Trap', bpm: 154, musicalKey: 'D Minor', durationSec: 20 },
+};
+
+const audioCache = new Map<string, Buffer>();
+
+function getCachedAudio(spec: BeatAudioSpec): Buffer {
+  const cacheKey = `${spec.id}-${spec.genre}-${spec.bpm}-${spec.musicalKey}`;
+  const cached = audioCache.get(cacheKey);
+  if (cached) return cached;
+  const generated = synthesizeBeatWav(spec, 'full', spec.durationSec || 22);
+  audioCache.set(cacheKey, generated);
+  return generated;
+}
+
+interface VerifiedOrderReceipt {
+  orderId: string;
+  userId: string;
+  provider: string;
+  paymentReference: string;
+  amount: number;
+  currency: string;
+  items: { beatId: string; tierKey: string; beatTitle?: string }[];
+  approvedBy?: string;
+  verifiedAt: string;
+}
+
+interface ApprovedCashierRecord {
+  email: string;
+  displayName: string;
+  isActive: boolean;
+}
+
+interface ApprovedProducerRecord {
+  email: string;
+  displayName: string;
+  roleType: 'main' | 'backup';
+  isActive: boolean;
+}
+
+const VERIFIED_ORDERS_FILE = path.join(DATA_DIR, 'verified-orders.json');
+const APPROVED_CASHIERS_FILE = path.join(DATA_DIR, 'approved-cashiers.json');
+const APPROVED_PRODUCERS_FILE = path.join(DATA_DIR, 'approved-producers.json');
+const PASSWORD_ACCOUNTS_FILE = path.join(DATA_DIR, 'password-accounts.json');
+const VERIFICATION_CODES_FILE = path.join(DATA_DIR, 'email-verifications.json');
+
+interface PasswordAccountRecord {
+  id: string;
+  email: string;
+  displayName: string;
+  artistName: string;
+  country: string;
+  phone: string;
+  avatarUrl?: string;
+  passwordHash: string;
+  emailVerified: boolean;
+  verifiedAt?: string;
+  resetRequired: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt?: string;
+}
+
+interface EmailVerificationRecord {
+  email: string;
+  codeHash: string;
+  purpose: 'signup' | 'reset' | 'admin_verify';
+  expiresAt: number;
+  attempts: number;
+  lastSentAt: number;
+}
+
+function loadPasswordAccounts(): PasswordAccountRecord[] {
+  try {
+    if (!fs.existsSync(PASSWORD_ACCOUNTS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(PASSWORD_ACCOUNTS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePasswordAccounts(list: PasswordAccountRecord[]): void {
+  fs.writeFileSync(PASSWORD_ACCOUNTS_FILE, JSON.stringify(list, null, 2), 'utf8');
+}
+
+function loadVerificationRecords(): Record<string, EmailVerificationRecord> {
+  try {
+    if (!fs.existsSync(VERIFICATION_CODES_FILE)) return {};
+    return JSON.parse(fs.readFileSync(VERIFICATION_CODES_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function saveVerificationRecords(map: Record<string, EmailVerificationRecord>): void {
+  fs.writeFileSync(VERIFICATION_CODES_FILE, JSON.stringify(map, null, 2), 'utf8');
+}
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, keyHex] = stored.split(':');
+  if (!salt || !keyHex) return false;
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const keyBuf = Buffer.from(keyHex, 'hex');
+    if (derived.length !== keyBuf.length) return false;
+    return crypto.timingSafeEqual(derived, keyBuf);
+  } catch {
+    return false;
+  }
+}
+
+function hashVerificationCode(email: string, code: string): string {
+  return crypto
+    .createHmac('sha256', SIGNING_SECRET)
+    .update(`${email.toLowerCase().trim()}:${code}`)
+    .digest('hex');
+}
+
+function verifyStoredCode(email: string, code: string, expectedHash: string): boolean {
+  const actual = hashVerificationCode(email, code);
+  const actualBuf = Buffer.from(actual, 'hex');
+  const expBuf = Buffer.from(expectedHash, 'hex');
+  if (actualBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(actualBuf, expBuf);
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isSmtpConfigured(): boolean {
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+async function sendVerificationEmail(
+  toEmail: string,
+  code: string,
+  purpose: 'signup' | 'reset' | 'admin_verify'
+): Promise<void> {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  if (!smtpUser || !smtpPass) {
+    throw new Error('SMTP_NOT_CONFIGURED');
+  }
+  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const port = Number(process.env.SMTP_PORT || 465);
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+
+  const actionText =
+    purpose === 'reset'
+      ? 'reset your password on TRAPEX BOOMIN'
+      : purpose === 'admin_verify'
+        ? 'verify your email address on TRAPEX BOOMIN'
+        : 'complete your account registration on TRAPEX BOOMIN';
+
+  const safeCode = escapeHtml(code);
+  const safeAction = escapeHtml(actionText);
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || `"TRAPEX BOOMIN" <${smtpUser}>`,
+    to: toEmail,
+    subject: `TRAPEX BOOMIN Verification Code: ${code}`,
+    text: `Your TRAPEX BOOMIN verification code is: ${code}\n\nUse this 6-digit code to ${actionText}. It expires in 10 minutes.\n\nIf you did not request this code, you can ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#09090D;color:#F4F4F6;border-radius:12px;">
+      <h2 style="margin:0 0 12px;color:#8B5CF6;">TRAPEX BOOMIN</h2>
+      <p style="margin:0 0 16px;font-size:14px;color:#D4D4D8;">Enter the 6-digit verification code below to ${safeAction}:</p>
+      <div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;text-align:center;background:#111118;border:1px solid #7C3AED;border-radius:10px;color:#FFFFFF;">${safeCode}</div>
+      <p style="margin:16px 0 0;font-size:12px;color:#A1A1AA;">This code expires in 10 minutes. Never share it with anyone.</p>
+    </div>`,
+  });
+}
+
+function toSafeAccountSummary(acc: PasswordAccountRecord) {
+  return {
+    id: acc.id,
+    email: acc.email,
+    displayName: acc.displayName,
+    artistName: acc.artistName,
+    country: acc.country,
+    phone: acc.phone,
+    avatarUrl: acc.avatarUrl || '',
+    hasPassword: Boolean(acc.passwordHash),
+    passwordStatus: acc.resetRequired
+      ? 'Reset Required'
+      : acc.passwordHash
+        ? 'Encrypted (scrypt)'
+        : 'Not Set',
+    emailVerified: acc.emailVerified,
+    verifiedAt: acc.verifiedAt || null,
+    resetRequired: acc.resetRequired,
+    createdAt: acc.createdAt,
+    updatedAt: acc.updatedAt,
+    lastLoginAt: acc.lastLoginAt || null,
+  };
+}
+
+function signAccountSessionToken(acc: PasswordAccountRecord): string {
+  const payloadObj = {
+    id: acc.id,
+    email: acc.email,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+  };
+  const payload = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SIGNING_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAccountSessionToken(token: string): { id: string; email: string } | null {
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', SIGNING_SECRET).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      id: string;
+      email: string;
+      exp: number;
+    };
+    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    return { id: parsed.id, email: parsed.email };
+  } catch {
+    return null;
+  }
+}
+
+function loadVerifiedReceipts(): Record<string, VerifiedOrderReceipt> {
+  try {
+    if (!fs.existsSync(VERIFIED_ORDERS_FILE)) return {};
+    return JSON.parse(fs.readFileSync(VERIFIED_ORDERS_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function saveVerifiedReceipt(receipt: VerifiedOrderReceipt): void {
+  const existing = loadVerifiedReceipts();
+  existing[receipt.orderId] = receipt;
+  fs.writeFileSync(VERIFIED_ORDERS_FILE, JSON.stringify(existing, null, 2), 'utf8');
+}
+
+function loadApprovedCashiers(): ApprovedCashierRecord[] {
+  try {
+    if (!fs.existsSync(APPROVED_CASHIERS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(APPROVED_CASHIERS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveApprovedCashiers(list: ApprovedCashierRecord[]): void {
+  fs.writeFileSync(APPROVED_CASHIERS_FILE, JSON.stringify(list, null, 2), 'utf8');
+}
+
+function loadApprovedProducers(): ApprovedProducerRecord[] {
+  try {
+    if (!fs.existsSync(APPROVED_PRODUCERS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(APPROVED_PRODUCERS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveApprovedProducers(list: ApprovedProducerRecord[]): void {
+  fs.writeFileSync(APPROVED_PRODUCERS_FILE, JSON.stringify(list, null, 2), 'utf8');
+}
+
+function isProducerOrAdminEmail(email?: string): boolean {
+  const normalized = (email || '').toLowerCase().trim();
+  if (!normalized) return false;
+  if (normalized === ADMIN_EMAIL) return true;
+  return loadApprovedProducers().some(
+    (p) => p.email.toLowerCase().trim() === normalized && p.isActive === true
+  );
+}
+
+function isCashierOrAdminEmail(email?: string): boolean {
+  const normalized = (email || '').toLowerCase().trim();
+  if (!normalized) return false;
+  if (isProducerOrAdminEmail(normalized)) return true;
+  return loadApprovedCashiers().some(
+    (c) => c.email.toLowerCase().trim() === normalized && c.isActive === true
+  );
+}
+
+function signVerificationToken(receipt: VerifiedOrderReceipt): string {
+  const payload = Buffer.from(JSON.stringify(receipt), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SIGNING_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyVerificationToken(token: string): VerifiedOrderReceipt | null {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', SIGNING_SECRET).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as VerifiedOrderReceipt;
+  } catch {
+    return null;
+  }
+}
+
+interface AuthedRequest extends Request {
+  user?: DecodedIdToken;
+}
+
+async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
+  try {
+    if (!adminApp) {
+      res.status(503).json({ error: 'Firebase project configuration unavailable.' });
+      return;
+    }
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const token = header.slice('Bearer '.length).trim();
+    const decoded = await getAuth(adminApp).verifyIdToken(token);
+    if (!decoded.email_verified) {
+      res.status(403).json({ error: 'Verified email required.' });
+      return;
+    }
+    req.user = decoded;
+    next();
+  } catch {
+    res.status(401).json({ error: 'Invalid or expired authentication token.' });
+  }
+}
+
+function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  requireAuth(req, res, () => {
+    const email = (req.user?.email || '').toLowerCase().trim();
+    if (!email || email !== ADMIN_EMAIL || !req.user?.email_verified) {
+      res.status(403).json({ error: 'Developer administrator permission required.' });
+      return;
+    }
+    next();
+  });
+}
+
+function requireProducerOrAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  requireAuth(req, res, () => {
+    const email = (req.user?.email || '').toLowerCase().trim();
+    if (!req.user?.email_verified || !isProducerOrAdminEmail(email)) {
+      res.status(403).json({ error: 'Approved producer or developer admin permission required.' });
+      return;
+    }
+    next();
+  });
+}
+
+function requireCashierOrAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  requireAuth(req, res, () => {
+    const email = (req.user?.email || '').toLowerCase().trim();
+    if (!req.user?.email_verified || !isCashierOrAdminEmail(email)) {
+      res.status(403).json({ error: 'Approved cashier or administrator permission required.' });
+      return;
+    }
+    next();
+  });
+}
+
+function resolveSafePath(baseDir: string, fileName: string): string | null {
+  if (!fileName || typeof fileName !== 'string') return null;
+  const sanitized = path.basename(fileName);
+  if (!/^[a-zA-Z0-9._\-]+$/.test(sanitized)) return null;
+  const resolved = path.resolve(baseDir, sanitized);
+  if (!resolved.startsWith(baseDir + path.sep)) return null;
+  return resolved;
+}
+
+function sendRangeBuffer(req: Request, res: Response, buf: Buffer, mimeType: string) {
+  const total = buf.length;
+  const range = req.headers.range;
+  if (range) {
+    const match = /bytes=(\d+)-(\d*)/.exec(range);
+    if (match) {
+      const start = Math.min(parseInt(match[1], 10), total - 1);
+      const end = match[2] ? Math.min(parseInt(match[2], 10), total - 1) : total - 1;
+      const chunk = buf.subarray(start, end + 1);
+      res.status(206).set({
+        'Content-Range': `bytes ${start}-${end}/${total}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(chunk.length),
+        'Content-Type': mimeType,
+        'Cache-Control': 'public, max-age=3600',
+      });
+      res.send(chunk);
+      return;
+    }
+  }
+  res.status(200).set({
+    'Accept-Ranges': 'bytes',
+    'Content-Length': String(total),
+    'Content-Type': mimeType,
+    'Cache-Control': 'public, max-age=3600',
+  });
+  res.send(buf);
+}
+
+const uploadStorage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 45 * 1024 * 1024 },
+});
+
+const TIER_FORMATS: Record<string, string[]> = {
+  mp3: ['mp3'],
+  wav: ['mp3', 'wav'],
+  trackout: ['mp3', 'wav', 'stems'],
+  unlimited: ['mp3', 'wav', 'stems'],
+  exclusive: ['mp3', 'wav', 'stems'],
+};
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '2mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'TRAPEX BOOMIN API' });
+  });
+
+  // Public SMTP readiness status (never reveals credentials)
+  app.get('/api/auth/email-config', (_req, res) => {
+    res.json({ smtpConfigured: isSmtpConfigured() });
+  });
+
+  // Request a 6-digit Gmail verification code for signup or password reset
+  app.post('/api/auth/request-code', async (req, res) => {
+    const { email, purpose } = req.body || {};
+    const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 160) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    const resolvedPurpose: 'signup' | 'reset' = purpose === 'reset' ? 'reset' : 'signup';
+
+    if (resolvedPurpose === 'reset') {
+      const existingAcc = loadPasswordAccounts().find((a) => a.email === normalizedEmail);
+      if (!existingAcc) {
+        res.status(404).json({ error: 'No password account found for that email address.' });
+        return;
+      }
+    }
+
+    if (!isSmtpConfigured()) {
+      res.status(503).json({
+        smtpConfigured: false,
+        error: 'Gmail verification mailer is not configured yet. Set SMTP_USER and SMTP_PASS in app Secrets.',
+      });
+      return;
+    }
+
+    const records = loadVerificationRecords();
+    const existingRec = records[normalizedEmail];
+    const now = Date.now();
+    if (existingRec && now - existingRec.lastSentAt < 30_000) {
+      const waitSec = Math.ceil((30_000 - (now - existingRec.lastSentAt)) / 1000);
+      res.status(429).json({ error: `Please wait ${waitSec}s before requesting another code.` });
+      return;
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    try {
+      await sendVerificationEmail(normalizedEmail, code, resolvedPurpose);
+      records[normalizedEmail] = {
+        email: normalizedEmail,
+        codeHash: hashVerificationCode(normalizedEmail, code),
+        purpose: resolvedPurpose,
+        expiresAt: now + 10 * 60 * 1000,
+        attempts: 0,
+        lastSentAt: now,
+      };
+      saveVerificationRecords(records);
+      res.json({ ok: true, message: `6-digit verification code sent to ${normalizedEmail}.` });
+    } catch (err) {
+      console.error('SMTP delivery error:', err instanceof Error ? err.message : 'Send failed');
+      res.status(502).json({ error: 'Failed to deliver verification email. Check SMTP settings.' });
+    }
+  });
+
+  // Register a password account after verifying the 6-digit code sent to Gmail
+  app.post('/api/auth/register-password', (req, res) => {
+    const { email, password, code, displayName, artistName, country, phone } = req.body || {};
+    const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+    const cleanCode = typeof code === 'string' ? code.trim() : '';
+    const cleanPass = typeof password === 'string' ? password : '';
+    const cleanName = typeof displayName === 'string' ? displayName.trim().slice(0, 100) : '';
+
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      res.status(400).json({ error: 'Valid email address is required.' });
+      return;
+    }
+    if (!cleanName) {
+      res.status(400).json({ error: 'Full Name is required.' });
+      return;
+    }
+    if (cleanPass.length < 8 || cleanPass.length > 128) {
+      res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanCode)) {
+      res.status(400).json({ error: 'Enter the 6-digit verification code from your email.' });
+      return;
+    }
+
+    const records = loadVerificationRecords();
+    const rec = records[normalizedEmail];
+    if (!rec || rec.purpose !== 'signup') {
+      res.status(400).json({ error: 'Request a verification code to your email first.' });
+      return;
+    }
+    if (Date.now() > rec.expiresAt) {
+      delete records[normalizedEmail];
+      saveVerificationRecords(records);
+      res.status(400).json({ error: 'Verification code expired. Request a new 6-digit code.' });
+      return;
+    }
+    if (rec.attempts >= 5) {
+      delete records[normalizedEmail];
+      saveVerificationRecords(records);
+      res.status(429).json({ error: 'Too many failed code attempts. Request a fresh code.' });
+      return;
+    }
+    if (!verifyStoredCode(normalizedEmail, cleanCode, rec.codeHash)) {
+      rec.attempts += 1;
+      saveVerificationRecords(records);
+      res.status(400).json({ error: 'Incorrect 6-digit verification code.' });
+      return;
+    }
+
+    const accounts = loadPasswordAccounts();
+    if (accounts.some((a) => a.email === normalizedEmail)) {
+      res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+      return;
+    }
+
+    delete records[normalizedEmail];
+    saveVerificationRecords(records);
+
+    const nowIso = new Date().toISOString();
+    const created: PasswordAccountRecord = {
+      id: `acc_${crypto.randomUUID().slice(0, 12)}`,
+      email: normalizedEmail,
+      displayName: cleanName,
+      artistName: typeof artistName === 'string' ? artistName.trim().slice(0, 100) : '',
+      country: typeof country === 'string' ? country.trim().slice(0, 80) : '',
+      phone: typeof phone === 'string' ? phone.trim().slice(0, 40) : '',
+      passwordHash: hashPassword(cleanPass),
+      emailVerified: true,
+      verifiedAt: nowIso,
+      resetRequired: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+    accounts.unshift(created);
+    savePasswordAccounts(accounts);
+
+    const sessionToken = signAccountSessionToken(created);
+    res.json({ ok: true, sessionToken, account: toSafeAccountSummary(created) });
+  });
+
+  // Sign in with Email + Password
+  app.post('/api/auth/login-password', (req, res) => {
+    const { email, password } = req.body || {};
+    const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+    const cleanPass = typeof password === 'string' ? password : '';
+    if (!normalizedEmail || !cleanPass) {
+      res.status(400).json({ error: 'Email and password are required.' });
+      return;
+    }
+
+    const accounts = loadPasswordAccounts();
+    const acc = accounts.find((a) => a.email === normalizedEmail);
+    if (!acc || !verifyPassword(cleanPass, acc.passwordHash)) {
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+    if (acc.resetRequired) {
+      res.status(403).json({ error: 'Password reset required by Administrator. Verify with a Gmail code to set a new password.' });
+      return;
+    }
+    if (!acc.emailVerified) {
+      res.status(403).json({ error: 'Please verify your email via the 6-digit code first.' });
+      return;
+    }
+
+    acc.lastLoginAt = new Date().toISOString();
+    acc.updatedAt = acc.lastLoginAt;
+    savePasswordAccounts(accounts);
+    const sessionToken = signAccountSessionToken(acc);
+    res.json({ ok: true, sessionToken, account: toSafeAccountSummary(acc) });
+  });
+
+  // Reset password using 6-digit Gmail verification code
+  app.post('/api/auth/reset-password', (req, res) => {
+    const { email, code, newPassword } = req.body || {};
+    const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+    const cleanCode = typeof code === 'string' ? code.trim() : '';
+    const cleanPass = typeof newPassword === 'string' ? newPassword : '';
+
+    if (!normalizedEmail || !/^\d{6}$/.test(cleanCode)) {
+      res.status(400).json({ error: 'Valid email and 6-digit verification code are required.' });
+      return;
+    }
+    if (cleanPass.length < 8 || cleanPass.length > 128) {
+      res.status(400).json({ error: 'New password must be between 8 and 128 characters.' });
+      return;
+    }
+
+    const records = loadVerificationRecords();
+    const rec = records[normalizedEmail];
+    if (!rec || Date.now() > rec.expiresAt || rec.attempts >= 5) {
+      delete records[normalizedEmail];
+      saveVerificationRecords(records);
+      res.status(400).json({ error: 'Verification code missing or expired. Request a new code.' });
+      return;
+    }
+    if (!verifyStoredCode(normalizedEmail, cleanCode, rec.codeHash)) {
+      rec.attempts += 1;
+      saveVerificationRecords(records);
+      res.status(400).json({ error: 'Incorrect 6-digit verification code.' });
+      return;
+    }
+
+    const accounts = loadPasswordAccounts();
+    const acc = accounts.find((a) => a.email === normalizedEmail);
+    if (!acc) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+
+    delete records[normalizedEmail];
+    saveVerificationRecords(records);
+
+    acc.passwordHash = hashPassword(cleanPass);
+    acc.emailVerified = true;
+    acc.verifiedAt = acc.verifiedAt || new Date().toISOString();
+    acc.resetRequired = false;
+    acc.updatedAt = new Date().toISOString();
+    savePasswordAccounts(accounts);
+    res.json({ ok: true, message: 'Password updated successfully. You can now sign in.' });
+  });
+
+  // Verify custom Bearer session token
+  app.get('/api/auth/session', (req, res) => {
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Missing session token.' });
+      return;
+    }
+    const verified = verifyAccountSessionToken(header.slice('Bearer '.length).trim());
+    if (!verified) {
+      res.status(401).json({ error: 'Session expired or invalid.' });
+      return;
+    }
+    const acc = loadPasswordAccounts().find((a) => a.id === verified.id && a.email === verified.email);
+    if (!acc) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+    res.json({ account: toSafeAccountSummary(acc) });
+  });
+
+  // Developer Admin (iamskytheonlyone@gmail.com) account & password status overview (never returns plaintext/hashes)
+  app.get('/api/admin/accounts', requireAdmin, (_req: AuthedRequest, res) => {
+    res.json({
+      accounts: loadPasswordAccounts().map(toSafeAccountSummary),
+      smtpConfigured: isSmtpConfigured(),
+    });
+  });
+
+  // Developer Admin actions: trigger Gmail verification code or require password reset
+  app.post('/api/admin/accounts/action', requireAdmin, async (req: AuthedRequest, res) => {
+    const { email, action } = req.body || {};
+    const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      res.status(400).json({ error: 'Valid account email is required.' });
+      return;
+    }
+
+    if (action === 'require_reset') {
+      const accounts = loadPasswordAccounts();
+      const acc = accounts.find((a) => a.email === normalizedEmail);
+      if (!acc) {
+        res.status(404).json({ error: 'No password credential found for this account.' });
+        return;
+      }
+      acc.resetRequired = true;
+      acc.updatedAt = new Date().toISOString();
+      savePasswordAccounts(accounts);
+      res.json({ ok: true, account: toSafeAccountSummary(acc), message: `Password reset required for ${normalizedEmail}.` });
+      return;
+    }
+
+    if (action === 'send_code') {
+      if (!isSmtpConfigured()) {
+        res.status(503).json({
+          error: 'Gmail verification mailer is not configured yet. Add SMTP_USER and SMTP_PASS in Secrets.',
+        });
+        return;
+      }
+      const code = String(crypto.randomInt(100000, 1000000));
+      try {
+        await sendVerificationEmail(normalizedEmail, code, 'admin_verify');
+        const records = loadVerificationRecords();
+        records[normalizedEmail] = {
+          email: normalizedEmail,
+          codeHash: hashVerificationCode(normalizedEmail, code),
+          purpose: 'reset',
+          expiresAt: Date.now() + 10 * 60 * 1000,
+          attempts: 0,
+          lastSentAt: Date.now(),
+        };
+        saveVerificationRecords(records);
+        res.json({ ok: true, message: `Verification code emailed to ${normalizedEmail}.` });
+      } catch (err) {
+        console.error('Admin SMTP error:', err instanceof Error ? err.message : 'Send failed');
+        res.status(502).json({ error: 'Failed to send verification email via SMTP.' });
+      }
+      return;
+    }
+
+    res.status(400).json({ error: 'Unsupported account action.' });
+  });
+
+  // Public audio preview endpoint (supports uploaded MP3/WAV or procedural studio synthesis with HTTP Range)
+  app.get('/api/audio/preview/:beatId', (req, res) => {
+    const beatId = String(req.params.beatId || '').replace(/[^a-zA-Z0-9_\-]/g, '');
+    const uploadedFile = typeof req.query.file === 'string' ? req.query.file : '';
+    if (uploadedFile) {
+      const safeFile = resolveSafePath(PREVIEW_DIR, uploadedFile);
+      if (safeFile && fs.existsSync(safeFile)) {
+        const buf = fs.readFileSync(safeFile);
+        const ext = path.extname(safeFile).toLowerCase();
+        const mime = ext === '.wav' ? 'audio/wav' : 'audio/mpeg';
+        sendRangeBuffer(req, res, buf, mime);
+        return;
+      }
+    }
+
+    const baseSpec = DEFAULT_AUDIO_CATALOG[beatId];
+    const genre = typeof req.query.genre === 'string' ? req.query.genre : baseSpec?.genre || 'Trap';
+    const bpmNum = Number(req.query.bpm) || baseSpec?.bpm || 140;
+    const keyStr = typeof req.query.key === 'string' ? req.query.key : baseSpec?.musicalKey || 'C# Minor';
+    const spec: BeatAudioSpec = {
+      id: beatId || 'custom-beat',
+      title: baseSpec?.title || 'TRAPEX BOOMIN Instrumental',
+      genre,
+      bpm: Math.max(60, Math.min(200, bpmNum)),
+      musicalKey: keyStr,
+      durationSec: baseSpec?.durationSec || 22,
+    };
+    const wavBuffer = getCachedAudio(spec);
+    sendRangeBuffer(req, res, wavBuffer, 'audio/wav');
+  });
+
+  // Public media serving for uploaded artwork & preview files
+  app.get('/api/media/artwork/:fileName', (req, res) => {
+    const safePath = resolveSafePath(ARTWORK_DIR, String(req.params.fileName || ''));
+    if (!safePath || !fs.existsSync(safePath)) {
+      res.status(404).json({ error: 'Artwork not found.' });
+      return;
+    }
+    res.sendFile(safePath);
+  });
+
+  app.get('/api/media/preview/:fileName', (req, res) => {
+    const safePath = resolveSafePath(PREVIEW_DIR, String(req.params.fileName || ''));
+    if (!safePath || !fs.existsSync(safePath)) {
+      res.status(404).json({ error: 'Preview file not found.' });
+      return;
+    }
+    const buf = fs.readFileSync(safePath);
+    const ext = path.extname(safePath).toLowerCase();
+    sendRangeBuffer(req, res, buf, ext === '.wav' ? 'audio/wav' : 'audio/mpeg');
+  });
+
+  // Upload user Display Picture (DP) during login or profile update
+  app.post('/api/media/dp', uploadStorage.single('file'), (req, res) => {
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ error: 'Please select an image file.' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      res.status(400).json({ error: 'Display picture must be under 5 MB.' });
+      return;
+    }
+    const ext = path.extname(file.originalname).toLowerCase();
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+    if (!allowedExts.includes(ext)) {
+      res.status(400).json({ error: 'Only JPG, PNG, or WEBP images are supported.' });
+      return;
+    }
+    const safeName = `dp-${crypto.randomUUID()}${ext}`;
+    const dest = resolveSafePath(ARTWORK_DIR, safeName);
+    if (!dest) {
+      res.status(400).json({ error: 'Invalid file destination.' });
+      return;
+    }
+    fs.writeFileSync(dest, file.buffer);
+    res.json({
+      fileName: safeName,
+      url: `/api/media/artwork/${safeName}`,
+      sizeBytes: file.size,
+    });
+  });
+
+  // Producer & Developer Admin file upload (MP3 preview, WAV master, STEM archive, Cover artwork)
+  app.post('/api/admin/upload', requireProducerOrAdmin, uploadStorage.single('file'), (req: AuthedRequest, res) => {
+    const file = req.file;
+    const assetType = String(req.body?.assetType || '');
+    if (!file) {
+      res.status(400).json({ error: 'No file attached.' });
+      return;
+    }
+    const ext = path.extname(file.originalname).toLowerCase();
+    const targetConfig: Record<string, { dir: string; exts: string[]; publicPrefix?: string }> = {
+      preview: { dir: PREVIEW_DIR, exts: ['.mp3', '.wav'], publicPrefix: '/api/media/preview/' },
+      wav: { dir: MASTERS_DIR, exts: ['.wav'] },
+      stems: { dir: STEMS_DIR, exts: ['.zip', '.wav'] },
+      artwork: { dir: ARTWORK_DIR, exts: ['.jpg', '.jpeg', '.png', '.webp'], publicPrefix: '/api/media/artwork/' },
+    };
+    const cfg = targetConfig[assetType];
+    if (!cfg || !cfg.exts.includes(ext)) {
+      res.status(400).json({ error: `Invalid asset type or extension (${ext}) for ${assetType}.` });
+      return;
+    }
+    const safeName = `${assetType}-${crypto.randomUUID()}${ext}`;
+    const dest = resolveSafePath(cfg.dir, safeName);
+    if (!dest) {
+      res.status(400).json({ error: 'Invalid destination path.' });
+      return;
+    }
+    fs.writeFileSync(dest, file.buffer);
+    res.json({
+      fileName: safeName,
+      url: cfg.publicPrefix ? `${cfg.publicPrefix}${safeName}` : '',
+      sizeBytes: file.size,
+    });
+  });
+
+  // Contact form submission endpoint (accepts guest and authenticated inquiries safely)
+  app.post('/api/contact', (req, res) => {
+    const { name, email, subject, message } = req.body || {};
+    if (
+      typeof name !== 'string' || name.trim().length < 1 || name.trim().length > 120 ||
+      typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof subject !== 'string' || subject.trim().length < 1 || subject.trim().length > 160 ||
+      typeof message !== 'string' || message.trim().length < 5 || message.trim().length > 2500
+    ) {
+      res.status(400).json({ error: 'Please complete all required contact fields accurately.' });
+      return;
+    }
+    const messagesFile = path.join(DATA_DIR, 'contact-messages.json');
+    const entry = {
+      id: `msg-${crypto.randomUUID().slice(0, 8)}`,
+      name: name.trim(),
+      email: email.trim(),
+      subject: subject.trim(),
+      message: message.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    let existing: unknown[] = [];
+    try {
+      if (fs.existsSync(messagesFile)) existing = JSON.parse(fs.readFileSync(messagesFile, 'utf8'));
+    } catch {
+      existing = [];
+    }
+    existing.unshift(entry);
+    fs.writeFileSync(messagesFile, JSON.stringify(existing.slice(0, 200), null, 2), 'utf8');
+    res.json({ ok: true, id: entry.id });
+  });
+
+  // Developer/Admin cashier registry synchronization
+  app.post('/api/admin/cashiers', requireAdmin, (req: AuthedRequest, res) => {
+    const { action, email, displayName, isActive, cashiers } = req.body || {};
+    if (action === 'sync' && Array.isArray(cashiers)) {
+      const cleaned: ApprovedCashierRecord[] = cashiers
+        .filter((c: { email?: unknown }) => typeof c?.email === 'string' && c.email.includes('@'))
+        .map((c: { email: string; displayName?: string; isActive?: boolean }) => ({
+          email: c.email.toLowerCase().trim(),
+          displayName: String(c.displayName || c.email).trim().slice(0, 120),
+          isActive: Boolean(c.isActive),
+        }));
+      saveApprovedCashiers(cleaned);
+      res.json({ ok: true, count: cleaned.length });
+      return;
+    }
+
+    const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      res.status(400).json({ error: 'Valid cashier email address is required.' });
+      return;
+    }
+
+    const current = loadApprovedCashiers();
+    if (action === 'remove') {
+      const updated = current.filter((c) => c.email !== normalizedEmail);
+      saveApprovedCashiers(updated);
+      res.json({ ok: true, cashiers: updated });
+      return;
+    }
+
+    const nextList = current.filter((c) => c.email !== normalizedEmail);
+    nextList.push({
+      email: normalizedEmail,
+      displayName: typeof displayName === 'string' && displayName.trim() ? displayName.trim().slice(0, 120) : normalizedEmail,
+      isActive: isActive !== false,
+    });
+    saveApprovedCashiers(nextList);
+    res.json({ ok: true, cashiers: nextList });
+  });
+
+  // Developer/Admin Main & Backup Producer registry synchronization
+  app.post('/api/admin/producers', requireAdmin, (req: AuthedRequest, res) => {
+    const { action, email, displayName, roleType, isActive, producers } = req.body || {};
+    if (action === 'sync' && Array.isArray(producers)) {
+      const cleaned: ApprovedProducerRecord[] = producers
+        .filter((p: { email?: unknown }) => typeof p?.email === 'string' && p.email.includes('@'))
+        .map((p: { email: string; displayName?: string; roleType?: string; isActive?: boolean }) => ({
+          email: p.email.toLowerCase().trim(),
+          displayName: String(p.displayName || p.email).trim().slice(0, 120),
+          roleType: p.roleType === 'backup' ? 'backup' : 'main',
+          isActive: Boolean(p.isActive),
+        }));
+      saveApprovedProducers(cleaned);
+      res.json({ ok: true, count: cleaned.length });
+      return;
+    }
+
+    const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      res.status(400).json({ error: 'Valid producer email address is required.' });
+      return;
+    }
+
+    const current = loadApprovedProducers();
+    if (action === 'remove') {
+      const updated = current.filter((p) => p.email !== normalizedEmail);
+      saveApprovedProducers(updated);
+      res.json({ ok: true, producers: updated });
+      return;
+    }
+
+    const nextList = current.filter((p) => p.email !== normalizedEmail);
+    nextList.push({
+      email: normalizedEmail,
+      displayName: typeof displayName === 'string' && displayName.trim() ? displayName.trim().slice(0, 120) : normalizedEmail,
+      roleType: roleType === 'backup' ? 'backup' : 'main',
+      isActive: isActive !== false,
+    });
+    saveApprovedProducers(nextList);
+    res.json({ ok: true, producers: nextList });
+  });
+
+  // Manual payment verification by an approved Cashier or Developer Admin
+  app.post('/api/cashier/verify-order', requireCashierOrAdmin, (req: AuthedRequest, res) => {
+    const { orderId, userId, paymentProvider, paymentReference, amount, currency, items } = req.body || {};
+    if (
+      typeof orderId !== 'string' || !orderId.trim() ||
+      typeof userId !== 'string' || !userId.trim() ||
+      typeof paymentReference !== 'string' || paymentReference.trim().length < 3 ||
+      !Array.isArray(items) || items.length === 0
+    ) {
+      res.status(400).json({ error: 'Order ID, customer ID, items, and a valid payment receipt reference are required.' });
+      return;
+    }
+
+    const receipt: VerifiedOrderReceipt = {
+      orderId: orderId.trim(),
+      userId: userId.trim(),
+      provider: String(paymentProvider || 'mobile_money'),
+      paymentReference: paymentReference.trim().slice(0, 200),
+      amount: Number(amount) || 0,
+      currency: currency === 'UGX' ? 'UGX' : 'USD',
+      items: items.map((i: { beatId: string; tierKey: string; beatTitle?: string }) => ({
+        beatId: String(i.beatId),
+        tierKey: String(i.tierKey),
+        beatTitle: String(i.beatTitle || ''),
+      })),
+      approvedBy: req.user?.email || ADMIN_EMAIL,
+      verifiedAt: new Date().toISOString(),
+    };
+
+    saveVerifiedReceipt(receipt);
+    const verificationToken = signVerificationToken(receipt);
+    res.json({
+      verified: true,
+      paymentReference: receipt.paymentReference,
+      verificationToken,
+      approvedBy: receipt.approvedBy,
+    });
+  });
+
+  // Secure verified beat download vault (enforces Firebase Auth + cryptographic payment verification receipt)
+  app.post('/api/downloads/file', requireAuth, (req: AuthedRequest, res) => {
+    const { orderId, beatId, format, verificationToken, beatMeta } = req.body || {};
+    if (typeof orderId !== 'string' || typeof beatId !== 'string' || !['mp3', 'wav', 'stems'].includes(format)) {
+      res.status(400).json({ error: 'Invalid download request.' });
+      return;
+    }
+
+    const tokenReceipt = verifyVerificationToken(String(verificationToken || ''));
+    const storedReceipt = loadVerifiedReceipts()[orderId];
+    const receipt = tokenReceipt || storedReceipt;
+
+    if (!receipt || receipt.orderId !== orderId || receipt.userId !== req.user!.uid) {
+      res.status(403).json({ error: 'Payment verification proof required before downloading purchased masters.' });
+      return;
+    }
+
+    const purchasedItem = receipt.items.find((item) => item.beatId === beatId);
+    if (!purchasedItem) {
+      res.status(403).json({ error: 'This beat was not included in the verified order.' });
+      return;
+    }
+    const allowedFormats = TIER_FORMATS[purchasedItem.tierKey] || ['mp3'];
+    if (!allowedFormats.includes(format)) {
+      res.status(403).json({ error: `Your license tier (${purchasedItem.tierKey}) does not include ${format.toUpperCase()} files.` });
+      return;
+    }
+
+    const safeTitle = String(beatMeta?.title || purchasedItem.beatTitle || beatId)
+      .replace(/[^a-zA-Z0-9_\- ]/g, '')
+      .trim()
+      .replace(/\s+/g, '_');
+
+    // Check if Admin uploaded a custom master or stem file
+    if (format === 'wav' && typeof beatMeta?.wavFileName === 'string' && beatMeta.wavFileName) {
+      const customWav = resolveSafePath(MASTERS_DIR, beatMeta.wavFileName);
+      if (customWav && fs.existsSync(customWav)) {
+        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN_MASTER.wav"`);
+        res.setHeader('Content-Type', 'audio/wav');
+        res.sendFile(customWav);
+        return;
+      }
+    }
+    if (format === 'stems' && typeof beatMeta?.stemFileName === 'string' && beatMeta.stemFileName) {
+      const customStem = resolveSafePath(STEMS_DIR, beatMeta.stemFileName);
+      if (customStem && fs.existsSync(customStem)) {
+        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN_STEMS${path.extname(customStem)}"`);
+        res.sendFile(customStem);
+        return;
+      }
+    }
+    if (format === 'mp3' && typeof beatMeta?.mp3FileName === 'string' && beatMeta.mp3FileName) {
+      const customMp3 = resolveSafePath(PREVIEW_DIR, beatMeta.mp3FileName);
+      if (customMp3 && fs.existsSync(customMp3)) {
+        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN.mp3"`);
+        res.sendFile(customMp3);
+        return;
+      }
+    }
+
+    const baseSpec = DEFAULT_AUDIO_CATALOG[beatId] || {
+      id: beatId,
+      title: String(beatMeta?.title || 'TRAPEX BOOMIN Beat'),
+      genre: String(beatMeta?.genre || 'Trap'),
+      bpm: Number(beatMeta?.bpm) || 140,
+      musicalKey: String(beatMeta?.musicalKey || 'C# Minor'),
+      durationSec: 24,
+    };
+
+    if (format === 'stems') {
+      const drums = synthesizeBeatWav(baseSpec, 'drums', 20);
+      const bass = synthesizeBeatWav(baseSpec, 'bass808', 20);
+      const melody = synthesizeBeatWav(baseSpec, 'melody', 20);
+      const fullMix = synthesizeBeatWav(baseSpec, 'full', 20);
+      const readme = Buffer.from(
+        `TRAPEX BOOMIN — TRACKOUT STEMS\nTrack: ${baseSpec.title}\nBPM: ${baseSpec.bpm} | Key: ${baseSpec.musicalKey}\nOrder ID: ${orderId}\nPayment Ref: ${receipt.paymentReference}\n`,
+        'utf8'
+      );
+      const zipBuf = createZipArchive([
+        { name: `${safeTitle}_01_Drums_Stem.wav`, data: drums },
+        { name: `${safeTitle}_02_808_Bass_Stem.wav`, data: bass },
+        { name: `${safeTitle}_03_Melody_Synths_Stem.wav`, data: melody },
+        { name: `${safeTitle}_04_Full_Master_Ref.wav`, data: fullMix },
+        { name: 'TRAPEX_BOOMIN_README.txt', data: readme },
+      ]);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN_STEMS.zip"`);
+      res.setHeader('Content-Type', 'application/zip');
+      res.send(zipBuf);
+      return;
+    }
+
+    const wavMaster = synthesizeBeatWav(baseSpec, 'full', 24);
+    const ext = format === 'wav' ? 'wav' : 'wav';
+    res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN_${format.toUpperCase()}.${ext}"`);
+    res.setHeader('Content-Type', 'audio/wav');
+    res.send(wavMaster);
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(ROOT_DIR, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(3000, '0.0.0.0', () => {
+    console.log('TRAPEX BOOMIN server running on http://0.0.0.0:3000');
+  });
+}
+
+startServer();

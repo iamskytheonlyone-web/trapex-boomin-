@@ -1,0 +1,423 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 160 && id.matches('^[^/\\s]+@[^/\\s]+\\.[^/\\s]+$');
+    }
+
+    function isValidDiscountId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 32 && id.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isDeveloperAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'iamskytheonlyone@gmail.com';
+    }
+
+    function isApprovedProducer() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/producerEmails/$(request.auth.token.email.lower())) &&
+        get(/databases/$(database)/documents/producerEmails/$(request.auth.token.email.lower())).data.isActive == true;
+    }
+
+    function isAdmin() {
+      return isDeveloperAdmin() ||
+        isApprovedProducer() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isCashier() {
+      return isVerifiedUser() && (
+        isAdmin() ||
+        (
+          request.auth.token.email is string &&
+          exists(/databases/$(database)/documents/cashierEmails/$(request.auth.token.email.lower())) &&
+          get(/databases/$(database)/documents/cashierEmails/$(request.auth.token.email.lower())).data.isActive == true
+        )
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidBeat(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'producer', 'genre', 'bpm', 'musicalKey', 'durationSec',
+        'basePrice', 'artworkUrl', 'previewUrl', 'hasWav', 'hasStems',
+        'mp3FileName', 'wavFileName', 'stemFileName', 'tags',
+        'featured', 'trending', 'isNewRelease', 'isExclusiveSold', 'exclusiveOrderId',
+        'isPublished', 'plays', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'title', 'producer', 'genre', 'bpm', 'musicalKey', 'durationSec',
+        'basePrice', 'artworkUrl', 'previewUrl', 'mood', 'description', 'hasWav', 'hasStems',
+        'mp3FileName', 'wavFileName', 'stemFileName', 'tags',
+        'featured', 'trending', 'isNewRelease', 'isExclusiveSold', 'exclusiveOrderId',
+        'isPublished', 'plays', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.producer is string && data.producer.size() >= 1 && data.producer.size() <= 80 &&
+      data.genre in ['Trap', 'Drill', 'Hip-Hop', 'Afrobeat', 'R&B', 'Boom Bap', 'Melodic Trap'] &&
+      data.bpm is number && data.bpm >= 40 && data.bpm <= 240 &&
+      data.musicalKey is string && data.musicalKey.size() >= 1 && data.musicalKey.size() <= 24 &&
+      data.durationSec is number && data.durationSec >= 10 && data.durationSec <= 900 &&
+      data.basePrice is number && data.basePrice >= 1 && data.basePrice <= 50000 &&
+      data.artworkUrl is string && data.artworkUrl.size() <= 500 &&
+      data.previewUrl is string && data.previewUrl.size() >= 1 && data.previewUrl.size() <= 500 &&
+      (!('mood' in data) || (data.mood is string && data.mood.size() <= 60)) &&
+      (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+      data.hasWav is bool &&
+      data.hasStems is bool &&
+      data.mp3FileName is string && data.mp3FileName.size() <= 200 &&
+      data.wavFileName is string && data.wavFileName.size() <= 200 &&
+      data.stemFileName is string && data.stemFileName.size() <= 200 &&
+      data.tags is list && data.tags.size() <= 8 &&
+      (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 32)) &&
+      data.featured is bool &&
+      data.trending is bool &&
+      data.isNewRelease is bool &&
+      data.isExclusiveSold is bool &&
+      data.exclusiveOrderId is string && data.exclusiveOrderId.size() <= 128 &&
+      data.isPublished is bool &&
+      data.plays is number && data.plays >= 0 && data.plays <= 100000000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLicense(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'tierKey', 'tagline', 'price', 'formats', 'features',
+        'agreementText', 'sortOrder', 'isActive', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'name', 'tierKey', 'tagline', 'price', 'formats', 'features',
+        'agreementText', 'sortOrder', 'isActive', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.tierKey in ['mp3', 'wav', 'trackout', 'unlimited', 'exclusive'] &&
+      data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160 &&
+      data.price is number && data.price >= 1 && data.price <= 50000 &&
+      data.formats is list && data.formats.size() >= 1 && data.formats.size() <= 5 &&
+      data.formats[0] is string && data.formats[0].size() <= 16 &&
+      data.features is list && data.features.size() >= 1 && data.features.size() <= 12 &&
+      data.features[0] is string && data.features[0].size() <= 200 &&
+      data.agreementText is string && data.agreementText.size() >= 10 && data.agreementText.size() <= 4000 &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+      data.isActive is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDiscount(data) {
+      return data.keys().hasAll(['id', 'code', 'percentOff', 'description', 'isActive', 'createdAt']) &&
+      data.keys().hasOnly(['id', 'code', 'percentOff', 'description', 'isActive', 'createdAt']) &&
+      isValidDiscountId(data.id) &&
+      data.code is string && data.code.size() >= 2 && data.code.size() <= 32 &&
+      data.percentOff is number && data.percentOff >= 1 && data.percentOff <= 90 &&
+      data.description is string && data.description.size() <= 200 &&
+      data.isActive is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'artistName', 'country', 'phone', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'artistName', 'country', 'phone', 'avatarUrl', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.displayName is string && data.displayName.size() <= 100 &&
+      data.artistName is string && data.artistName.size() <= 100 &&
+      data.country is string && data.country.size() <= 80 &&
+      data.phone is string && data.phone.size() <= 40 &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'customerEmail', 'customerName', 'payerPhone', 'paymentNote', 'items',
+        'subtotal', 'discountCode', 'discountAmount', 'total',
+        'currency', 'paymentProvider', 'status', 'paymentReference',
+        'verificationToken', 'approvedBy', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'userId', 'customerEmail', 'customerName', 'payerPhone', 'paymentNote', 'items',
+        'subtotal', 'discountCode', 'discountAmount', 'total',
+        'currency', 'paymentProvider', 'status', 'paymentNumber', 'paymentInstructions',
+        'paymentReference', 'verificationToken', 'approvedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userId) &&
+      data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160 &&
+      data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+      data.payerPhone is string && data.payerPhone.size() <= 40 &&
+      data.paymentNote is string && data.paymentNote.size() <= 300 &&
+      data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+      data.items[0] is map &&
+      data.items[0].keys().hasAll(['beatId', 'beatTitle', 'licenseId', 'licenseName', 'tierKey', 'price']) &&
+      data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000 &&
+      data.discountCode is string && data.discountCode.size() <= 32 &&
+      data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 100000 &&
+      data.total is number && data.total >= 0 && data.total <= 100000 &&
+      data.currency in ['USD', 'UGX'] &&
+      data.paymentProvider in ['mobile_money', 'bank_transfer', 'cash_studio'] &&
+      data.status in ['requested', 'pending', 'awaiting_payment', 'payment_sent', 'paid', 'failed'] &&
+      (!('paymentNumber' in data) || (data.paymentNumber is string && data.paymentNumber.size() <= 160)) &&
+      (!('paymentInstructions' in data) || (data.paymentInstructions is string && data.paymentInstructions.size() <= 300)) &&
+      data.paymentReference is string && data.paymentReference.size() <= 200 &&
+      data.verificationToken is string && data.verificationToken.size() <= 512 &&
+      data.approvedBy is string && data.approvedBy.size() <= 160 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'subject', 'message', 'status', 'createdAt']) &&
+      data.keys().hasOnly(['id', 'name', 'email', 'subject', 'message', 'status', 'createdAt']) &&
+      isValidId(data.id) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160 &&
+      data.message is string && data.message.size() >= 5 && data.message.size() <= 2500 &&
+      data.status in ['new', 'replied'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'grantedAt']) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.grantedAt is timestamp;
+    }
+
+    function isValidCashierApproval(data) {
+      return data.keys().hasAll(['email', 'displayName', 'isActive', 'approvedBy', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'displayName', 'isActive', 'approvedBy', 'createdAt']) &&
+      isValidEmailId(data.email) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.isActive is bool &&
+      data.approvedBy is string && data.approvedBy.size() >= 3 && data.approvedBy.size() <= 160 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidProducerApproval(data) {
+      return data.keys().hasAll(['email', 'displayName', 'roleType', 'isActive', 'approvedBy', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'displayName', 'roleType', 'isActive', 'approvedBy', 'createdAt']) &&
+      isValidEmailId(data.email) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.roleType in ['main', 'backup'] &&
+      data.isActive is bool &&
+      data.approvedBy is string && data.approvedBy.size() >= 3 && data.approvedBy.size() <= 160 &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /beats/{beatId} {
+      allow get: if isValidId(beatId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidId(beatId) && isValidBeat(incoming()) &&
+        incoming().id == beatId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(beatId) && isValidBeat(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isCashier() &&
+            existing().isExclusiveSold == false &&
+            incoming().isExclusiveSold == true &&
+            isValidId(incoming().exclusiveOrderId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['isExclusiveSold', 'exclusiveOrderId', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(beatId);
+    }
+
+    match /licenses/{licenseId} {
+      allow get: if isValidId(licenseId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isAdmin() && isValidId(licenseId) && isValidLicense(incoming()) &&
+        incoming().id == licenseId &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(licenseId) && isValidLicense(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(licenseId);
+    }
+
+    match /discounts/{discountId} {
+      allow get: if isValidDiscountId(discountId) && (existing().isActive == true || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidDiscountId(discountId) && isValidDiscount(incoming()) &&
+        incoming().id == discountId &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidDiscountId(discountId) && isValidDiscount(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidDiscountId(discountId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'artistName', 'country', 'phone', 'avatarUrl', 'email', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        (isVerifiedUser() && existing().userId == request.auth.uid) ||
+        isCashier() ||
+        isAdmin()
+      );
+      allow list: if (isVerifiedUser() && existing().userId == request.auth.uid) || isCashier() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().id == orderId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status in ['requested', 'pending'] &&
+        (!('paymentNumber' in incoming()) || incoming().paymentNumber == '') &&
+        (!('paymentInstructions' in incoming()) || incoming().paymentInstructions == '') &&
+        incoming().paymentReference == '' &&
+        incoming().verificationToken == '' &&
+        incoming().approvedBy == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            existing().userId == request.auth.uid &&
+            existing().status == 'awaiting_payment' &&
+            incoming().status == 'payment_sent' &&
+            incoming().paymentReference.size() >= 3 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentReference', 'payerPhone', 'paymentNote', 'updatedAt'])
+          ) ||
+          (
+            isCashier() &&
+            existing().status in ['requested', 'pending'] &&
+            incoming().status == 'awaiting_payment' &&
+            'paymentNumber' in incoming() &&
+            incoming().paymentNumber.size() >= 3 &&
+            incoming().approvedBy == request.auth.token.email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentNumber', 'paymentInstructions', 'approvedBy', 'updatedAt'])
+          ) ||
+          (
+            isCashier() &&
+            existing().status in ['requested', 'pending', 'awaiting_payment', 'payment_sent'] &&
+            incoming().status in ['paid', 'failed'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentReference', 'verificationToken', 'approvedBy', 'updatedAt']) &&
+            incoming().approvedBy == request.auth.token.email &&
+            (incoming().status != 'paid' || (incoming().paymentReference.size() >= 3 && incoming().verificationToken.size() >= 16))
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow get, list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().id == messageId &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isDeveloperAdmin());
+      allow list: if isDeveloperAdmin();
+      allow create: if isDeveloperAdmin() && isValidId(userId) && isValidAdminUser(incoming()) &&
+        incoming().uid == userId &&
+        incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isDeveloperAdmin() && isValidId(userId);
+    }
+
+    match /cashierEmails/{emailId} {
+      allow get: if isValidEmailId(emailId) && (
+        (isVerifiedUser() && request.auth.token.email is string && request.auth.token.email.lower() == emailId) ||
+        isDeveloperAdmin()
+      );
+      allow list: if isDeveloperAdmin();
+      allow create: if isDeveloperAdmin() && isValidEmailId(emailId) && isValidCashierApproval(incoming()) &&
+        incoming().email == emailId &&
+        incoming().createdAt == request.time;
+      allow update: if isDeveloperAdmin() && isValidEmailId(emailId) && isValidCashierApproval(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isActive', 'approvedBy']);
+      allow delete: if isDeveloperAdmin() && isValidEmailId(emailId);
+    }
+
+    match /producerEmails/{emailId} {
+      allow get: if isValidEmailId(emailId) && (
+        (isVerifiedUser() && request.auth.token.email is string && request.auth.token.email.lower() == emailId) ||
+        isDeveloperAdmin()
+      );
+      allow list: if isDeveloperAdmin();
+      allow create: if isDeveloperAdmin() && isValidEmailId(emailId) && isValidProducerApproval(incoming()) &&
+        incoming().email == emailId &&
+        incoming().createdAt == request.time;
+      allow update: if isDeveloperAdmin() && isValidEmailId(emailId) && isValidProducerApproval(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleType', 'isActive', 'approvedBy']);
+      allow delete: if isDeveloperAdmin() && isValidEmailId(emailId);
+    }
+  }
+}

@@ -1,0 +1,974 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+} from 'firebase/firestore';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import {
+  AppPage,
+  Beat,
+  CashierApproval,
+  CartItem,
+  ContactMessage,
+  CurrencyCode,
+  CustomerProfile,
+  DiscountCode,
+  Genre,
+  LicensePackage,
+  Order,
+  ProducerApproval,
+  ProducerRoleType,
+  SafePasswordAccount,
+  SavedDpAccount,
+} from './types';
+import {
+  ADMIN_PRIMARY_EMAIL,
+  INITIAL_BEATS,
+  INITIAL_LICENSES,
+} from './data/initialCatalog';
+import {
+  auth,
+  AuthErrorDetails,
+  consumeGoogleRedirectResult,
+  db,
+  formatAuthError,
+  handleFirestoreError,
+  OperationType,
+  signInWithGoogleAccount,
+  signInWithGoogleRedirect,
+} from './lib/firebase';
+import { Header } from './components/Header';
+import {
+  GatewayAuthOptions,
+  LoginGatewayPage,
+  PENDING_SIGNUP_STORAGE_KEY,
+  STUDIO_DP_OPTIONS,
+} from './components/LoginGatewayPage';
+import { HomePage } from './components/HomePage';
+import { BeatStorePage } from './components/BeatStorePage';
+import { LicensingPage } from './components/LicensingPage';
+import { AboutPage } from './components/AboutPage';
+import { ContactPage } from './components/ContactPage';
+import { AccountPage } from './components/AccountPage';
+import { CashierDashboardPage } from './components/CashierDashboardPage';
+import { AdminDashboardPage } from './components/AdminDashboardPage';
+import { AudioPlayerBar } from './components/AudioPlayerBar';
+import { LicenseModal } from './components/LicenseModal';
+import { CartDrawer } from './components/CartDrawer';
+
+const SAVED_DP_STORAGE_KEY = 'trapex_saved_dp_accounts_v1';
+
+function loadSavedDpAccounts(): SavedDpAccount[] {
+  try {
+    const raw = localStorage.getItem(SAVED_DP_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadPendingSignupDraft(): GatewayAuthOptions | null {
+  try {
+    const raw = localStorage.getItem(PENDING_SIGNUP_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as GatewayAuthOptions;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingSignupDraft(): void {
+  try {
+    localStorage.removeItem(PENDING_SIGNUP_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export default function App() {
+  const [activePage, setActivePage] = useState<AppPage>('login');
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [customAccount, setCustomAccount] = useState<SafePasswordAccount | null>(null);
+  const [, setCustomSessionToken] = useState<string | null>(null);
+  const [userAvatarUrl, setUserAvatarUrl] = useState<string>('');
+  const [savedDpAccounts, setSavedDpAccounts] = useState<SavedDpAccount[]>(() =>
+    loadSavedDpAccounts()
+  );
+  const [isDeveloperAdmin, setIsDeveloperAdmin] = useState(false);
+  const [producerRole, setProducerRole] = useState<ProducerRoleType | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isCashier, setIsCashier] = useState(false);
+
+  const [beats, setBeats] = useState<Beat[]>(INITIAL_BEATS);
+  const [licenses, setLicenses] = useState<LicensePackage[]>(INITIAL_LICENSES);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [allOrders, setAllOrders] = useState<Order[]>([]);
+  const [customers, setCustomers] = useState<CustomerProfile[]>([]);
+  const [discounts, setDiscounts] = useState<DiscountCode[]>([]);
+  const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
+  const [cashiers, setCashiers] = useState<CashierApproval[]>([]);
+  const [producers, setProducers] = useState<ProducerApproval[]>([]);
+
+  const [currency, setCurrency] = useState<CurrencyCode>('UGX');
+  const [selectedGenre, setSelectedGenre] = useState<Genre | 'All'>('All');
+
+  // Audio Player State
+  const [currentBeat, setCurrentBeat] = useState<Beat | null>(INITIAL_BEATS[0]);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  // Cart & Licensing Modal State
+  const [licenseModalBeat, setLicenseModalBeat] = useState<Beat | null>(null);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? '' : prev));
+    }, 3500);
+  }, []);
+
+  const upsertSavedDpAccount = useCallback((entry: SavedDpAccount) => {
+    setSavedDpAccounts((prev) => {
+      const lower = entry.email.toLowerCase();
+      const filtered = prev.filter((item) => item.email.toLowerCase() !== lower);
+      const next = [entry, ...filtered].slice(0, 6);
+      try {
+        localStorage.setItem(SAVED_DP_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleRemoveSavedAccount = useCallback((email: string) => {
+    setSavedDpAccounts((prev) => {
+      const next = prev.filter((item) => item.email.toLowerCase() !== email.toLowerCase());
+      try {
+        localStorage.setItem(SAVED_DP_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Auth listener: detect Developer Admin, Main/Backup Producer, Cashier status, and saved DP
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      setUser(u);
+      if (u && u.emailVerified) {
+        const lowerEmail = (u.email || '').toLowerCase().trim();
+        const devAdmin = lowerEmail === ADMIN_PRIMARY_EMAIL;
+        setIsDeveloperAdmin(devAdmin);
+
+        let detectedProducerRole: ProducerRoleType | null = null;
+        if (lowerEmail && !devAdmin) {
+          try {
+            const prodDoc = await getDoc(doc(db, 'producerEmails', lowerEmail));
+            if (prodDoc.exists() && Boolean(prodDoc.data()?.isActive)) {
+              detectedProducerRole = prodDoc.data()?.roleType === 'backup' ? 'backup' : 'main';
+            }
+          } catch {
+            detectedProducerRole = null;
+          }
+        }
+        setProducerRole(detectedProducerRole);
+
+        let adminFound = devAdmin || detectedProducerRole !== null;
+        if (!adminFound) {
+          try {
+            const adminDoc = await getDoc(doc(db, 'admins', u.uid));
+            adminFound = adminDoc.exists();
+          } catch {
+            adminFound = false;
+          }
+        }
+        setIsAdmin(adminFound);
+
+        let cashierDetected = adminFound;
+        if (!adminFound && lowerEmail) {
+          try {
+            const cashierDoc = await getDoc(doc(db, 'cashierEmails', lowerEmail));
+            cashierDetected = cashierDoc.exists() && Boolean(cashierDoc.data()?.isActive);
+          } catch {
+            cashierDetected = false;
+          }
+        }
+        setIsCashier(cashierDetected);
+
+        let resolvedAvatar = u.photoURL || STUDIO_DP_OPTIONS[0].url;
+        let resolvedName = u.displayName || lowerEmail || 'Artist';
+        try {
+          const profSnap = await getDoc(doc(db, 'users', u.uid));
+          if (profSnap.exists()) {
+            const pdata = profSnap.data() as CustomerProfile;
+            if (pdata.avatarUrl) resolvedAvatar = pdata.avatarUrl;
+            if (pdata.artistName || pdata.displayName) {
+              resolvedName = pdata.artistName || pdata.displayName;
+            }
+          }
+        } catch {
+          // Use auth profile fallback
+        }
+        setUserAvatarUrl(resolvedAvatar);
+
+        if (lowerEmail) {
+          const roleLabel = devAdmin
+            ? 'Developer Admin'
+            : detectedProducerRole === 'main'
+              ? 'Main Producer'
+              : detectedProducerRole === 'backup'
+                ? 'Backup Producer'
+                : cashierDetected
+                  ? 'Cashier'
+                  : 'Artist';
+          upsertSavedDpAccount({
+            email: lowerEmail,
+            displayName: resolvedName,
+            avatarUrl: resolvedAvatar,
+            roleLabel,
+          });
+        }
+
+        setActivePage((prev) => (prev === 'login' ? 'home' : prev));
+      } else {
+        setIsDeveloperAdmin(false);
+        setProducerRole(null);
+        setIsAdmin(false);
+        setIsCashier(false);
+        setUserAvatarUrl('');
+      }
+      setAuthReady(true);
+    });
+    return unsub;
+  }, [upsertSavedDpAccount]);
+
+  const syncUserProfileToFirestore = useCallback(
+    async (signedInUser: User, options: GatewayAuthOptions): Promise<string> => {
+      const cleanName = (options.displayName || '').trim().slice(0, 100);
+      const cleanArtist = (options.artistName || '').trim().slice(0, 100);
+      const cleanCountry = (options.country || '').trim().slice(0, 80);
+      const cleanPhone = (options.phone || '').trim().slice(0, 40);
+      let resolvedAvatar = (signedInUser.photoURL || STUDIO_DP_OPTIONS[0].url).slice(0, 500);
+
+      try {
+        const userRef = doc(db, 'users', signedInUser.uid);
+        const existingSnap = await getDoc(userRef);
+        if (existingSnap.exists()) {
+          const existingData = existingSnap.data() as CustomerProfile;
+          resolvedAvatar = (
+            existingData.avatarUrl ||
+            signedInUser.photoURL ||
+            STUDIO_DP_OPTIONS[0].url
+          ).slice(0, 500);
+
+          if (options.mode === 'signup') {
+            await setDoc(
+              userRef,
+              {
+                uid: signedInUser.uid,
+                email: (signedInUser.email || existingData.email || '').slice(0, 160),
+                displayName: (
+                  cleanName ||
+                  existingData.displayName ||
+                  signedInUser.displayName ||
+                  ''
+                ).slice(0, 100),
+                artistName: (cleanArtist || existingData.artistName || '').slice(0, 100),
+                country: (cleanCountry || existingData.country || '').slice(0, 80),
+                phone: (cleanPhone || existingData.phone || '').slice(0, 40),
+                avatarUrl: resolvedAvatar,
+                createdAt: existingData.createdAt || serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              },
+              { merge: true }
+            );
+          }
+        } else {
+          await setDoc(userRef, {
+            uid: signedInUser.uid,
+            email: (signedInUser.email || '').slice(0, 160),
+            displayName: (
+              cleanName ||
+              signedInUser.displayName ||
+              cleanArtist ||
+              ''
+            ).slice(0, 100),
+            artistName: cleanArtist,
+            country: cleanCountry,
+            phone: cleanPhone,
+            avatarUrl: resolvedAvatar,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.error('Profile sync warning:', err);
+      }
+
+      return resolvedAvatar;
+    },
+    []
+  );
+
+  // Consume Google redirect sign-in result if user returned from full-page redirect fallback
+  useEffect(() => {
+    let active = true;
+    consumeGoogleRedirectResult()
+      .then(async (redirectUser) => {
+        if (!active || !redirectUser) return;
+        const draft = loadPendingSignupDraft() || { mode: 'signin' as const };
+        const resolvedAvatar = await syncUserProfileToFirestore(redirectUser, draft);
+        clearPendingSignupDraft();
+        if (!active) return;
+        setUserAvatarUrl(resolvedAvatar);
+        setActivePage('home');
+        showToast(
+          draft.mode === 'signup'
+            ? 'Account created! Upload your profile picture anytime in Edit Profile.'
+            : `Welcome back to TRAPEX BOOMIN, ${
+                draft.artistName || redirectUser.displayName || 'Artist'
+              }!`
+        );
+      })
+      .catch((err) => {
+        if (!active) return;
+        const details = formatAuthError(err);
+        showToast(details.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [syncUserProfileToFirestore, showToast]);
+
+  // Load public catalog (beats & licenses)
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+    async function loadCatalog() {
+      try {
+        const beatsQuery = isAdmin
+          ? query(collection(db, 'beats'), limit(60))
+          : query(collection(db, 'beats'), where('isPublished', '==', true), limit(60));
+        const beatsSnap = await getDocs(beatsQuery);
+        if (active && !beatsSnap.empty) {
+          const loaded = beatsSnap.docs.map((d) => d.data() as Beat);
+          setBeats(loaded);
+          setCurrentBeat((prev) => loaded.find((b) => b.id === prev?.id) || loaded[0]);
+        }
+      } catch (err) {
+        console.error('Catalog beats load fallback:', err);
+      }
+
+      try {
+        const licQuery = isAdmin
+          ? query(collection(db, 'licenses'), limit(20))
+          : query(collection(db, 'licenses'), where('isActive', '==', true), limit(20));
+        const licSnap = await getDocs(licQuery);
+        if (active && !licSnap.empty) {
+          setLicenses(licSnap.docs.map((d) => d.data() as LicensePackage));
+        }
+      } catch (err) {
+        console.error('Catalog licenses load fallback:', err);
+      }
+    }
+    loadCatalog();
+    return () => {
+      active = false;
+    };
+  }, [authReady, isAdmin]);
+
+  const prevBuyerStatusesRef = useRef<Record<string, string> | null>(null);
+  const prevStaffStatusesRef = useRef<Record<string, string> | null>(null);
+
+  // Live customer orders listener when signed in (notifies buyer when cashier sends payment number or unlocks beat)
+  useEffect(() => {
+    if (!authReady || !user) {
+      setOrders([]);
+      prevBuyerStatusesRef.current = null;
+      return;
+    }
+    const q = query(
+      collection(db, 'orders'),
+      where('userId', '==', user.uid),
+      limit(50)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as Order)
+          .sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+
+        const prevMap = prevBuyerStatusesRef.current;
+        const nextMap: Record<string, string> = {};
+        for (const ord of list) {
+          nextMap[ord.id] = ord.status;
+          if (prevMap && prevMap[ord.id] !== ord.status) {
+            if (ord.status === 'awaiting_payment') {
+              showToast(
+                `Cashier approved your beat request! Send money to: ${ord.paymentNumber || 'see Account'}`
+              );
+            } else if (ord.status === 'paid') {
+              showToast('Cashier confirmed your payment! Your beat downloads are now unlocked.');
+            }
+          }
+        }
+        prevBuyerStatusesRef.current = nextMap;
+        setOrders(list);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'orders');
+      }
+    );
+    return () => unsub();
+  }, [authReady, user, showToast]);
+
+  // Live Cashier / Admin orders listener (notifies cashier when buyer requests a beat or sends money)
+  useEffect(() => {
+    if (!authReady || !user || (!isAdmin && !isCashier)) {
+      setAllOrders([]);
+      prevStaffStatusesRef.current = null;
+      return;
+    }
+    const q = query(collection(db, 'orders'), limit(100));
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as Order)
+          .sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+
+        const prevMap = prevStaffStatusesRef.current;
+        const nextMap: Record<string, string> = {};
+        for (const ord of list) {
+          nextMap[ord.id] = ord.status;
+          if (prevMap && prevMap[ord.id] !== ord.status) {
+            if (ord.status === 'requested' || ord.status === 'pending') {
+              showToast(
+                `New beat request from ${ord.customerName}! Open Cashier Desk to send payment number.`
+              );
+            } else if (ord.status === 'payment_sent') {
+              showToast(
+                `${ord.customerName} sent money (Ref: ${ord.paymentReference})! Verify in Cashier Desk.`
+              );
+            }
+          }
+        }
+        prevStaffStatusesRef.current = nextMap;
+        setAllOrders(list);
+      },
+      (err) => {
+        console.error('Staff orders listener error:', err);
+      }
+    );
+    return () => unsub();
+  }, [authReady, user, isAdmin, isCashier, showToast]);
+
+  // Load Admin datasets when signed in as Admin
+  useEffect(() => {
+    if (!authReady || !user || !isAdmin) return;
+    let active = true;
+    async function loadStaffData() {
+      if (isAdmin && user) {
+        try {
+          const [custSnap, discSnap, msgSnap] = await Promise.all([
+            getDocs(query(collection(db, 'users'), limit(100))),
+            getDocs(query(collection(db, 'discounts'), limit(50))),
+            getDocs(query(collection(db, 'contactMessages'), limit(50))),
+          ]);
+          if (!active) return;
+          setCustomers(custSnap.docs.map((d) => d.data() as CustomerProfile));
+          setDiscounts(discSnap.docs.map((d) => d.data() as DiscountCode));
+          setContactMessages(msgSnap.docs.map((d) => d.data() as ContactMessage));
+        } catch (err) {
+          console.error('Admin collections load error:', err);
+        }
+      }
+
+      if (isDeveloperAdmin && user) {
+        try {
+          const [cashierSnap, producerSnap] = await Promise.all([
+            getDocs(query(collection(db, 'cashierEmails'), limit(50))),
+            getDocs(query(collection(db, 'producerEmails'), limit(50))),
+          ]);
+          if (!active) return;
+          const cashierList = cashierSnap.docs.map((d) => d.data() as CashierApproval);
+          const producerList = producerSnap.docs.map((d) => d.data() as ProducerApproval);
+          setCashiers(cashierList);
+          setProducers(producerList);
+
+          const idToken = await user.getIdToken();
+          fetch('/api/admin/cashiers', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ action: 'sync', cashiers: cashierList }),
+          }).catch(() => {});
+
+          fetch('/api/admin/producers', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ action: 'sync', producers: producerList }),
+          }).catch(() => {});
+        } catch (err) {
+          console.error('Developer access registries load error:', err);
+        }
+      }
+    }
+    loadStaffData();
+    return () => {
+      active = false;
+    };
+  }, [authReady, user, isAdmin, isDeveloperAdmin, isCashier, activePage]);
+
+  const handleSignIn = async (): Promise<User | null> => {
+    try {
+      return await signInWithGoogleAccount();
+    } catch (err) {
+      const details = formatAuthError(err);
+      showToast(details.message);
+      return null;
+    }
+  };
+
+  const handleGatewayLogin = async (
+    options: GatewayAuthOptions
+  ): Promise<{ ok: boolean; error?: AuthErrorDetails }> => {
+    try {
+      const signedInUser = await signInWithGoogleAccount(options.loginHint);
+      const resolvedAvatar = await syncUserProfileToFirestore(signedInUser, options);
+      clearPendingSignupDraft();
+      setUserAvatarUrl(resolvedAvatar);
+      setActivePage('home');
+      showToast(
+        options.mode === 'signup'
+          ? 'Account created! Upload your profile picture anytime in Edit Profile.'
+          : `Welcome back to TRAPEX BOOMIN, ${
+              options.artistName?.trim() || signedInUser.displayName || 'Artist'
+            }!`
+      );
+      return { ok: true };
+    } catch (err) {
+      const details = formatAuthError(err);
+      showToast(details.message);
+      return { ok: false, error: details };
+    }
+  };
+
+  const handleGatewayRedirectLogin = async (
+    options: GatewayAuthOptions
+  ): Promise<AuthErrorDetails | null> => {
+    try {
+      try {
+        localStorage.setItem(PENDING_SIGNUP_STORAGE_KEY, JSON.stringify(options));
+      } catch {
+        // Ignore storage errors
+      }
+      await signInWithGoogleRedirect(options.loginHint);
+      return null;
+    } catch (err) {
+      const details = formatAuthError(err);
+      showToast(details.message);
+      return details;
+    }
+  };
+
+  const handlePasswordAuthSuccess = (
+    sessionToken: string,
+    account: SafePasswordAccount,
+    isNewSignup: boolean
+  ) => {
+    setCustomSessionToken(sessionToken);
+    setCustomAccount(account);
+    clearPendingSignupDraft();
+    setUserAvatarUrl(account.avatarUrl || STUDIO_DP_OPTIONS[0].url);
+    setActivePage('home');
+    showToast(
+      isNewSignup
+        ? `Gmail verified & account created! Welcome, ${account.artistName || account.displayName}.`
+        : `Welcome back to TRAPEX BOOMIN, ${account.artistName || account.displayName}!`
+    );
+  };
+
+  const handleSignOut = async () => {
+    if (user) {
+      await signOut(auth);
+    }
+    setCustomSessionToken(null);
+    setCustomAccount(null);
+    setUserAvatarUrl('');
+    setActivePage('login');
+    showToast('Signed out of TRAPEX BOOMIN.');
+  };
+
+  const handleTogglePlay = (beat: Beat) => {
+    if (currentBeat?.id === beat.id) {
+      setIsPlaying((p) => !p);
+    } else {
+      setCurrentBeat(beat);
+      setIsPlaying(true);
+    }
+  };
+
+  const handlePrevNext = (dir: -1 | 1) => {
+    const published = beats.filter((b) => b.isPublished);
+    if (published.length === 0) return;
+    const idx = published.findIndex((b) => b.id === currentBeat?.id);
+    const nextIdx = (idx + dir + published.length) % published.length;
+    setCurrentBeat(published[nextIdx]);
+    setIsPlaying(true);
+  };
+
+  const handleAddToCart = (beat: Beat, license: LicensePackage) => {
+    const price = license.tierKey === 'mp3' ? beat.basePrice : license.price;
+    setCartItems((prev) => {
+      const filtered = prev.filter((i) => i.beat.id !== beat.id);
+      return [...filtered, { beat, license, price }];
+    });
+    showToast(`Added "${beat.title}" (${license.name}) to cart.`);
+    setCartOpen(true);
+  };
+
+  const handleOrderSubmitted = (order: Order) => {
+    setOrders((prev) => [order, ...prev]);
+    if (isAdmin || isCashier) {
+      setAllOrders((prev) => [order, ...prev]);
+    }
+  };
+
+  const handleCashierOrderUpdated = (updated: Order) => {
+    setAllOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+    setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+  };
+
+  const handleDownloadFile = async (
+    order: Order,
+    beatId: string,
+    format: 'mp3' | 'wav' | 'stems'
+  ) => {
+    if (!user) {
+      showToast('Please sign in to download purchased files.');
+      return;
+    }
+    try {
+      const idToken = await user.getIdToken();
+      const beatInfo = beats.find((b) => b.id === beatId);
+      const itemInfo = order.items.find((i) => i.beatId === beatId);
+      const res = await fetch('/api/downloads/file', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          orderId: order.id,
+          beatId,
+          format,
+          verificationToken: order.verificationToken,
+          beatMeta: {
+            title: itemInfo?.beatTitle || beatInfo?.title,
+            genre: itemInfo?.genre || beatInfo?.genre,
+            bpm: itemInfo?.bpm || beatInfo?.bpm,
+            musicalKey: itemInfo?.musicalKey || beatInfo?.musicalKey,
+            mp3FileName: itemInfo?.mp3FileName || beatInfo?.mp3FileName,
+            wavFileName: itemInfo?.wavFileName || beatInfo?.wavFileName,
+            stemFileName: itemInfo?.stemFileName || beatInfo?.stemFileName,
+          },
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Download denied.' }));
+        showToast(err.error || 'Download failed.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const disp = res.headers.get('Content-Disposition') || '';
+      const nameMatch = /filename="([^"]+)"/.exec(disp);
+      a.href = url;
+      a.download = nameMatch ? nameMatch[1] : `${beatId}_${format}.${format === 'stems' ? 'zip' : 'wav'}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Downloading ${a.download}`);
+    } catch {
+      showToast('Unable to download file right now.');
+    }
+  };
+
+  const navigateTo = (page: AppPage) => {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cashierAlertCount = allOrders.filter((o) =>
+    ['requested', 'pending', 'payment_sent'].includes(o.status)
+  ).length;
+  const buyerAlertCount = orders.filter((o) => o.status === 'awaiting_payment').length;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#09090D] text-[#F4F4F6]">
+      {activePage !== 'login' && (
+        <Header
+          activePage={activePage}
+          onNavigate={navigateTo}
+          cartCount={cartItems.length}
+          onOpenCart={() => setCartOpen(true)}
+          userEmail={user?.email || customAccount?.email || null}
+          userAvatarUrl={userAvatarUrl || user?.photoURL || customAccount?.avatarUrl || undefined}
+          isAdmin={isAdmin}
+          isDeveloperAdmin={isDeveloperAdmin}
+          isCashier={isCashier}
+          cashierAlertCount={cashierAlertCount}
+          buyerAlertCount={buyerAlertCount}
+        />
+      )}
+
+      {toastMessage && (
+        <div
+          role="status"
+          className="fixed top-20 right-4 z-50 bg-[#171724] border border-[#7C3AED]/60 text-[#F4F4F6] text-xs font-medium px-4 py-3 rounded-lg shadow-xl max-w-sm"
+        >
+          {toastMessage}
+        </div>
+      )}
+
+      <main className="flex-1">
+        {activePage === 'login' && (
+          <LoginGatewayPage
+            savedAccounts={savedDpAccounts}
+            onLogin={handleGatewayLogin}
+            onRedirectLogin={handleGatewayRedirectLogin}
+            onPasswordAuthSuccess={handlePasswordAuthSuccess}
+            onRemoveSavedAccount={handleRemoveSavedAccount}
+            onContinueAsGuest={() => navigateTo('home')}
+          />
+        )}
+
+        {activePage === 'home' && (
+          <HomePage
+            beats={beats}
+            currentBeat={currentBeat}
+            isPlaying={isPlaying}
+            currency={currency}
+            onTogglePlay={handleTogglePlay}
+            onBuyBeat={(b) => setLicenseModalBeat(b)}
+            onNavigate={navigateTo}
+            onSelectGenre={(g) => setSelectedGenre(g)}
+          />
+        )}
+
+        {activePage === 'store' && (
+          <BeatStorePage
+            beats={beats}
+            currentBeat={currentBeat}
+            isPlaying={isPlaying}
+            currency={currency}
+            onChangeCurrency={setCurrency}
+            selectedGenre={selectedGenre}
+            onSelectGenre={setSelectedGenre}
+            onTogglePlay={handleTogglePlay}
+            onBuyBeat={(b) => setLicenseModalBeat(b)}
+          />
+        )}
+
+        {activePage === 'licensing' && (
+          <LicensingPage
+            licenses={licenses}
+            beats={beats}
+            currency={currency}
+            onAddBeatWithLicense={handleAddToCart}
+            onGoToStore={() => navigateTo('store')}
+          />
+        )}
+
+        {activePage === 'about' && <AboutPage onNavigate={navigateTo} />}
+
+        {activePage === 'contact' && <ContactPage user={user} />}
+
+        {activePage === 'account' && (
+          <AccountPage
+            user={user}
+            customAccount={customAccount}
+            orders={orders}
+            licenses={licenses}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onDownloadFile={handleDownloadFile}
+            onAvatarUpdated={(url) => {
+              setUserAvatarUrl(url);
+              if (user?.email) {
+                const lowerEmail = user.email.toLowerCase();
+                const existingAcc = savedDpAccounts.find(
+                  (a) => a.email.toLowerCase() === lowerEmail
+                );
+                upsertSavedDpAccount({
+                  email: lowerEmail,
+                  displayName: existingAcc?.displayName || user.displayName || lowerEmail,
+                  avatarUrl: url,
+                  roleLabel: existingAcc?.roleLabel,
+                });
+              }
+            }}
+          />
+        )}
+
+        {activePage === 'cashier' && user && (isCashier || isAdmin) && (
+          <CashierDashboardPage
+            user={user}
+            orders={allOrders}
+            onOrderUpdated={handleCashierOrderUpdated}
+            onBeatExclusiveSold={(beatId, orderId) => {
+              setBeats((prev) =>
+                prev.map((b) =>
+                  b.id === beatId ? { ...b, isExclusiveSold: true, exclusiveOrderId: orderId } : b
+                )
+              );
+            }}
+          />
+        )}
+
+        {activePage === 'admin' && isAdmin && (
+          <AdminDashboardPage
+            user={user}
+            isDeveloperAdmin={isDeveloperAdmin}
+            producerRole={producerRole}
+            beats={beats}
+            licenses={licenses}
+            orders={allOrders}
+            customers={customers}
+            discounts={discounts}
+            contactMessages={contactMessages}
+            cashiers={cashiers}
+            producers={producers}
+            onCashiersChange={setCashiers}
+            onProducersChange={setProducers}
+            onBeatSaved={(saved) => {
+              setBeats((prev) => {
+                const exists = prev.some((b) => b.id === saved.id);
+                return exists
+                  ? prev.map((b) => (b.id === saved.id ? saved : b))
+                  : [saved, ...prev];
+              });
+            }}
+            onBeatDeleted={(beatId) => {
+              setBeats((prev) => prev.filter((b) => b.id !== beatId));
+            }}
+            onOpenCashierDesk={() => navigateTo('cashier')}
+          />
+        )}
+      </main>
+
+      {/* Studio Footer */}
+      {activePage !== 'login' && (
+        <footer className="border-t border-white/[0.08] bg-[#09090D] pb-24">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex items-center gap-3.5">
+              <img
+                src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
+                alt="TRAPEX BOOMIN official emblem"
+                className="w-12 h-12 rounded-xl object-cover border border-white/15 shrink-0 bg-[#09090D]"
+              />
+              <div className="space-y-1">
+                <p className="font-display font-extrabold text-base tracking-tight text-[#F4F4F6]">
+                  TRAPEX <span className="text-[#8B5CF6]">BOOMIN</span>
+                </p>
+                <p className="text-xs text-[#A1A1AA]">
+                  MAKE HITS. MAKE MOVES. MAKE HISTORY.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 text-xs text-[#A1A1AA]">
+              <button type="button" onClick={() => navigateTo('store')} className="hover:text-white">
+                Beat Store
+              </button>
+              <button type="button" onClick={() => navigateTo('licensing')} className="hover:text-white">
+                Licensing
+              </button>
+              <button type="button" onClick={() => navigateTo('about')} className="hover:text-white">
+                About
+              </button>
+              <button type="button" onClick={() => navigateTo('contact')} className="hover:text-white">
+                Contact
+              </button>
+              <button type="button" onClick={() => navigateTo('account')} className="hover:text-white">
+                Customer Vault
+              </button>
+            </div>
+
+            <p className="text-xs text-[#71717A] font-mono">
+              © {new Date().getFullYear()} TRAPEX BOOMIN
+            </p>
+          </div>
+        </footer>
+      )}
+
+      {/* Persistent Audio Preview Player */}
+      <AudioPlayerBar
+        currentBeat={currentBeat}
+        isPlaying={isPlaying}
+        currency={currency}
+        onTogglePlay={() => setIsPlaying((p) => !p)}
+        onPrev={() => handlePrevNext(-1)}
+        onNext={() => handlePrevNext(1)}
+        onBuyCurrent={(b) => setLicenseModalBeat(b)}
+        onPlayCountIncrement={(beatId) => {
+          setBeats((prev) =>
+            prev.map((b) => (b.id === beatId ? { ...b, plays: b.plays + 1 } : b))
+          );
+        }}
+        hiddenUi={activePage === 'login'}
+      />
+
+      {/* License Picker Modal */}
+      <LicenseModal
+        beat={licenseModalBeat}
+        licenses={licenses}
+        currency={currency}
+        onClose={() => setLicenseModalBeat(null)}
+        onAddToCart={handleAddToCart}
+      />
+
+      {/* Cart & Manual Checkout Drawer */}
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        items={cartItems}
+        orders={orders}
+        currency={currency}
+        onChangeCurrency={setCurrency}
+        onRemoveItem={(beatId) =>
+          setCartItems((prev) => prev.filter((i) => i.beat.id !== beatId))
+        }
+        onClearCart={() => setCartItems([])}
+        user={user}
+        onRequestSignIn={handleSignIn}
+        onOrderSubmitted={handleOrderSubmitted}
+        onGoToAccount={() => navigateTo('account')}
+      />
+    </div>
+  );
+}
