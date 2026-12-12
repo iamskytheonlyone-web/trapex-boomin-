@@ -48,22 +48,22 @@ export const HomePage: React.FC<HomePageProps> = ({
   })();
 
   return (
-    <div className="space-y-20 pb-16">
+    <div className="w-full overflow-x-clip space-y-14 sm:space-y-20 pb-16">
       {/* Section 1: Studio Hero Split */}
       <section className="relative border-b border-white/[0.08] bg-[#09090D]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-16 grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Left Hero Editorial Copy */}
-          <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+          <div className="lg:col-span-6 min-w-0 flex flex-col justify-center space-y-5 sm:space-y-6">
             <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
               TRAPEX BOOMIN · Studio Production Vault
             </p>
             <h1
-              className="font-display font-extrabold tracking-tight text-[#F4F4F6] leading-[1.04]"
-              style={{ fontSize: 'clamp(2.35rem, 4.4vw, 3.85rem)', textWrap: 'balance' }}
+              className="font-display font-extrabold tracking-tight text-[#F4F4F6] leading-[1.06] break-words"
+              style={{ fontSize: 'clamp(1.85rem, 5vw, 3.85rem)', textWrap: 'balance' }}
             >
               YOUR NEXT HIT STARTS HERE.
             </h1>
-            <p className="text-base sm:text-lg text-[#A1A1AA] max-w-xl leading-relaxed">
+            <p className="text-sm sm:text-lg text-[#A1A1AA] max-w-xl leading-relaxed">
               Discover industry-quality beats. Find your sound. Create your next masterpiece.
             </p>
 
@@ -72,23 +72,23 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => leadBeat && onTogglePlay(leadBeat)}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
               >
-                <Play className="w-4 h-4 fill-current" />
+                <Play className="w-4 h-4 fill-current shrink-0" />
                 <span>LISTEN NOW</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('store')}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 text-sm font-semibold bg-[#14141E] hover:bg-[#1C1C2A] text-[#F4F4F6] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold bg-[#14141E] hover:bg-[#1C1C2A] text-[#F4F4F6] border border-white/15 rounded-lg transition-colors min-h-[44px]"
               >
                 <span>EXPLORE BEATS</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('licensing')}
-                className="inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-[#A1A1AA] hover:text-white border border-transparent hover:border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold text-[#A1A1AA] hover:text-white border border-white/10 sm:border-transparent hover:border-white/15 rounded-lg transition-colors min-h-[44px]"
               >
                 <span>BUY BEATS</span>
               </button>
@@ -112,7 +112,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           {/* Right Hero Studio Console Visual */}
-          <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-white/10 bg-[#111118] min-h-[340px] lg:min-h-[460px]">
+          <div className="lg:col-span-6 min-w-0 relative rounded-2xl overflow-hidden border border-white/10 bg-[#111118] min-h-[300px] sm:min-h-[340px] lg:min-h-[460px]">
             <img
               src="/src/assets/images/hero_studio_console_1796939194102.jpg"
               alt="TRAPEX BOOMIN analog mixing console and synthesizer production studio"
@@ -291,51 +291,51 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Producer Branding Spotlight */}
-        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
-          <div className="w-full md:w-56 h-56 rounded-xl overflow-hidden border border-white/10 shrink-0 bg-[#09090D]">
+        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 flex flex-col md:flex-row items-center gap-5 sm:gap-8 overflow-hidden">
+          <div className="w-full md:w-56 h-52 sm:h-56 rounded-xl overflow-hidden border border-white/10 shrink-0 bg-[#09090D]">
             <img
               src="/assets/aistudio/images_578a0713.jpg"
               alt="TRAPEX BOOMIN studio producer"
               className="w-full h-full object-cover object-top"
             />
           </div>
-          <div className="flex-1 space-y-3 text-center md:text-left">
+          <div className="flex-1 min-w-0 w-full space-y-3 text-center md:text-left">
             <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
               Behind The Sound · TRAPEX BOOMIN
             </p>
-            <h2 className="font-display font-bold text-2xl text-[#F4F4F6]">
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#F4F4F6]">
               Crafted in the studio for charts, clubs, and street anthems.
             </h2>
             <p className="text-sm text-[#A1A1AA] leading-relaxed max-w-2xl">
               Every beat in the catalog is produced, arranged, and mastered in-house by TRAPEX BOOMIN—combining punchy 808s, crisp melodic layers, and clean headroom ready for your next vocal session.
             </p>
-            <div className="p-3.5 rounded-xl bg-[#09090D] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left">
+            <div className="p-3.5 rounded-xl bg-[#09090D] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left min-w-0">
               <div className="flex items-start gap-2.5 min-w-0">
                 <MapPin className="w-4 h-4 text-[#8B5CF6] shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#F4F4F6] truncate">
+                  <p className="text-xs font-semibold text-[#F4F4F6] break-words">
                     {studioInfo.studioName} — {studioInfo.streetAddress}
                   </p>
-                  <p className="text-[11px] text-[#A1A1AA] truncate">
+                  <p className="text-[11px] text-[#A1A1AA] break-words">
                     {studioInfo.cityCountry} · {studioInfo.studioHours}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-1 flex flex-wrap justify-center md:justify-start gap-2.5">
+            <div className="pt-1 flex flex-col sm:flex-row flex-wrap justify-center md:justify-start gap-2.5">
               <button
                 type="button"
                 onClick={() => onNavigate('about')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px] text-center"
               >
                 <span>Meet TRAPEX BOOMIN · Address &amp; Socials</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('contact')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-[#222234] text-[#D4D4D8] hover:text-white border border-white/10 rounded-lg transition-colors min-h-[44px]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-[#222234] text-[#D4D4D8] hover:text-white border border-white/10 rounded-lg transition-colors min-h-[44px]"
               >
                 <span>Request Custom Beat</span>
               </button>

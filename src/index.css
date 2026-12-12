@@ -12,7 +12,9 @@
     color: #f4f4f6;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
 

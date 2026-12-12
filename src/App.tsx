@@ -825,7 +825,7 @@ export default function App() {
   const buyerAlertCount = orders.filter((o) => o.status === 'awaiting_payment').length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#09090D] text-[#F4F4F6]">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#09090D] text-[#F4F4F6]">
       {activePage !== 'login' && (
         <Header
           activePage={activePage}
@@ -845,13 +845,13 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className="fixed top-20 right-4 z-50 bg-[#171724] border border-[#7C3AED]/60 text-[#F4F4F6] text-xs font-medium px-4 py-3 rounded-lg shadow-xl max-w-sm"
+          className="fixed top-20 inset-x-4 sm:left-auto sm:right-4 z-50 bg-[#171724] border border-[#7C3AED]/60 text-[#F4F4F6] text-xs font-medium px-4 py-3 rounded-lg shadow-xl sm:max-w-sm break-words"
         >
           {toastMessage}
         </div>
       )}
 
-      <main className="flex-1">
+      <main className="flex-1 w-full min-w-0">
         {activePage === 'login' && (
           <LoginGatewayPage
             savedAccounts={savedDpAccounts}
@@ -1040,10 +1040,10 @@ export default function App() {
               </p>
             </div>
 
-            <div className="pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-2 text-xs text-[#A1A1AA]">
+            <div className="pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
+              <div className="flex items-start sm:items-center gap-2 text-xs text-[#A1A1AA] min-w-0">
                 <MapPin className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0 mt-0.5 sm:mt-0" />
-                <span>
+                <span className="break-words">
                   {studioInfo.studioName} · {studioInfo.streetAddress}, {studioInfo.cityCountry}
                 </span>
               </div>

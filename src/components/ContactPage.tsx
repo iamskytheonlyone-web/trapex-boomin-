@@ -64,12 +64,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-12 pb-20">
+    <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-12 pb-24 overflow-x-clip">
       <div className="space-y-2 border-b border-white/[0.08] pb-6 max-w-2xl">
         <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
           Contact &amp; Licensing Support
         </p>
-        <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#F4F4F6]">
+        <h1 className="font-display font-extrabold text-2xl sm:text-4xl text-[#F4F4F6]">
           Connect With TRAPEX BOOMIN
         </h1>
         <p className="text-sm sm:text-base text-[#A1A1AA]">
@@ -81,7 +81,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
         {/* Contact Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-7 bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5"
+          className="lg:col-span-7 min-w-0 bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-5"
         >
           <h2 className="font-display font-bold text-xl text-[#F4F4F6]">Send a Message</h2>
 
@@ -176,8 +176,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
         </form>
 
         {/* Direct Channels, Address, WhatsApp, Socials & Support */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 space-y-5">
+        <div className="lg:col-span-5 min-w-0 space-y-6">
+          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-6 space-y-5">
             <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Direct Channels &amp; Studio Address</h2>
 
             <div className="space-y-4 text-sm">

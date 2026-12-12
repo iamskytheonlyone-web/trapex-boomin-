@@ -230,7 +230,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   if (!user && customAccount) {
     return (
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-14 space-y-6">
+      <section className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6 overflow-x-clip">
         <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
             <div className="flex items-center gap-4">
@@ -288,7 +288,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   if (!user) {
     return (
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+      <section className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 overflow-x-clip">
         <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-8 sm:p-12 text-center space-y-5">
           <UserIcon className="w-10 h-10 text-[#8B5CF6] mx-auto" />
           <div className="space-y-2">
@@ -335,7 +335,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         : 'bg-white/5 border-white/10 text-[#A1A1AA]';
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 pb-24">
+    <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 pb-24 overflow-x-clip">
       {/* Account Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="flex items-center gap-4 min-w-0">

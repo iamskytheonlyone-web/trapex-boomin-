@@ -54,10 +54,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12 sm:space-y-16 pb-24">
+    <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12 sm:space-y-16 pb-24 overflow-x-clip">
       {/* Split Intro */}
       <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-        <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+        <div className="lg:col-span-6 min-w-0 flex flex-col justify-center space-y-6">
           <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
             Meet TRAPEX BOOMIN
           </p>
@@ -93,7 +93,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-white/10 bg-[#111118] min-h-[280px] sm:min-h-[340px] max-h-[500px]">
+        <div className="lg:col-span-6 min-w-0 rounded-2xl overflow-hidden border border-white/10 bg-[#111118] min-h-[260px] sm:min-h-[340px] max-h-[500px]">
           <img
             src="/assets/aistudio/images_578a0713.jpg"
             alt="TRAPEX BOOMIN producer in studio with KRK Rokit monitors and audio interface"
@@ -108,7 +108,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         className="grid lg:grid-cols-12 gap-6 items-stretch border-t border-white/[0.08] pt-10 sm:pt-12"
       >
         {/* Physical Studio Address Card */}
-        <div className="lg:col-span-5 bg-[#111118] border border-[#7C3AED]/35 rounded-2xl p-5 sm:p-7 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 min-w-0 bg-[#111118] border border-[#7C3AED]/35 rounded-2xl p-4 sm:p-7 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
@@ -207,7 +207,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         </div>
 
         {/* Social Media Platforms Directory */}
-        <div className="lg:col-span-7 bg-[#111118] border border-white/[0.08] rounded-2xl p-5 sm:p-7 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-7 min-w-0 bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-7 flex flex-col justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div className="space-y-1">
@@ -299,10 +299,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       {/* Developer Credits */}
       <div
         id="developer-credits"
-        className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5"
+        className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-5 min-w-0 overflow-hidden"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-          <div className="space-y-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4 min-w-0">
+          <div className="space-y-1 min-w-0">
             <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6] flex items-center gap-1.5">
               <Code2 className="w-3.5 h-3.5" />
               <span>Developer Credits</span>

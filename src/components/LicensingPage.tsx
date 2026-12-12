@@ -29,7 +29,7 @@ export const LicensingPage: React.FC<LicensingPageProps> = ({
   const chosenBeat = availableBeats.find((b) => b.id === selectedBeatId) || availableBeats[0];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 sm:space-y-10 pb-24">
+    <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 sm:space-y-10 pb-24 overflow-x-clip">
       {/* Header + Quick Beat Selector */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/[0.08] pb-8">
         <div className="space-y-2 max-w-2xl">

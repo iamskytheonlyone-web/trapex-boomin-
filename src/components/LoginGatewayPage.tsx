@@ -308,7 +308,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#09090D] text-[#F4F4F6] flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#09090D] text-[#F4F4F6] flex flex-col">
       {/* Compact Top Bar */}
       <header className="border-b border-white/[0.08] bg-[#09090D]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
@@ -337,14 +337,14 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
       {/* Main Sign In / Sign Up Gateway */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 lg:py-12 grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
         {/* Left Column: Worldwide Brand Intro */}
-        <div className="lg:col-span-6 space-y-4 sm:space-y-6 text-center lg:text-left">
+        <div className="lg:col-span-6 min-w-0 space-y-4 sm:space-y-6 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111118] border border-white/10">
             <Globe className="w-4 h-4 text-[#8B5CF6]" />
             <span className="text-xs font-mono text-[#D4D4D8]">Worldwide Beat Marketplace</span>
           </div>
 
           <div className="space-y-3">
-            <h1 className="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.08] text-[#F4F4F6]">
+            <h1 className="font-display font-extrabold text-2xl sm:text-5xl tracking-tight leading-[1.08] text-[#F4F4F6]">
               YOUR NEXT HIT <span className="text-[#8B5CF6]">STARTS HERE.</span>
             </h1>
             <p className="text-sm sm:text-base text-[#A1A1AA] max-w-lg mx-auto lg:mx-0 leading-relaxed">
@@ -354,8 +354,8 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
         </div>
 
         {/* Right Column: Sign In / Sign Up Card */}
-        <div className="lg:col-span-6 w-full max-w-md mx-auto">
-          <div className="bg-[#111118] border border-white/[0.1] rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div className="lg:col-span-6 min-w-0 w-full max-w-md mx-auto">
+          <div className="bg-[#111118] border border-white/[0.1] rounded-2xl p-4 sm:p-8 shadow-2xl space-y-5 sm:space-y-6">
             {/* Brand Emblem & Title */}
             <div className="text-center space-y-2">
               <img

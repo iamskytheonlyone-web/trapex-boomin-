@@ -398,7 +398,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       {/* Left 8 Columns: Full Producer Release Form */}
       <form
         onSubmit={handleSubmit}
-        className="lg:col-span-8 bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-8"
+        className="lg:col-span-8 min-w-0 bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-8"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
           <div>
@@ -974,7 +974,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       </form>
 
       {/* Right 4 Columns: Live Buyer Card & License Sheet Preview */}
-      <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+      <aside className="lg:col-span-4 min-w-0 space-y-4 lg:sticky lg:top-24">
         <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>

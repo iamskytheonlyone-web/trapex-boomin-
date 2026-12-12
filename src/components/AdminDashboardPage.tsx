@@ -513,7 +513,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     : 'Main Producer';
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 pb-24">
+    <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 pb-24 overflow-x-clip">
       {/* Admin Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="space-y-1">
@@ -841,17 +841,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {/* 3. LICENSES TAB */}
       {tab === 'licenses' && (
         <div className="grid lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 space-y-3">
+          <div className="lg:col-span-7 min-w-0 space-y-3">
             {licenses.map((lic) => (
               <div
                 key={lic.id}
-                className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 flex items-center justify-between gap-4"
+                className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
               >
                 <div className="space-y-1 min-w-0">
                   <h3 className="font-display font-bold text-base text-[#F4F4F6]">{lic.name}</h3>
-                  <p className="text-xs text-[#A1A1AA] truncate">{lic.tagline}</p>
+                  <p className="text-xs text-[#A1A1AA] break-words">{lic.tagline}</p>
                 </div>
-                <div className="flex items-center gap-4 shrink-0">
+                <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                   <span className="font-mono tabular-nums font-bold text-base text-[#F4F4F6]">
                     {formatMoney(lic.price, 'UGX')}
                   </span>
@@ -861,7 +861,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       setEditingLic({ ...lic });
                       setEditingLicUgx(usdToUgx(lic.price));
                     }}
-                    className="px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg"
+                    className="px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg min-h-[40px]"
                   >
                     Edit Tier
                   </button>
@@ -873,7 +873,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           {editingLic && (
             <form
               onSubmit={handleSaveLicense}
-              className="lg:col-span-5 bg-[#111118] border border-[#7C3AED]/40 rounded-xl p-6 space-y-4"
+              className="lg:col-span-5 min-w-0 bg-[#111118] border border-[#7C3AED]/40 rounded-xl p-4 sm:p-6 space-y-4"
             >
               <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
                 Edit {editingLic.name}
@@ -1297,7 +1297,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={handleCreateDiscount}
-            className="lg:col-span-5 bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4"
+            className="lg:col-span-5 min-w-0 bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
           >
             <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
               Create Promotional Discount
@@ -1342,7 +1342,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
           </form>
 
-          <div className="lg:col-span-7 space-y-3">
+          <div className="lg:col-span-7 min-w-0 space-y-3">
             {discounts.map((d) => (
               <div
                 key={d.id}
@@ -1378,7 +1378,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <div className="grid lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={handleGrantProducer}
-              className="lg:col-span-5 bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4"
+              className="lg:col-span-5 min-w-0 bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
             >
               <div className="space-y-1">
                 <p className="text-[11px] font-mono uppercase tracking-wider text-[#3B82F6]">
@@ -1446,7 +1446,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </button>
             </form>
 
-            <div className="lg:col-span-7 space-y-3">
+            <div className="lg:col-span-7 min-w-0 space-y-3">
               {producers.length === 0 ? (
                 <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
                   No separate Main or Backup producer accounts granted yet. Add their Google emails on the left to unlock Producer Studio access.
@@ -1506,7 +1506,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <div className="grid lg:grid-cols-12 gap-6 items-start border-t border-white/[0.08] pt-8">
             <form
               onSubmit={handleApproveCashier}
-              className="lg:col-span-5 bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4"
+              className="lg:col-span-5 min-w-0 bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
             >
               <div className="space-y-1">
                 <p className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
@@ -1566,7 +1566,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </button>
             </form>
 
-            <div className="lg:col-span-7 space-y-3">
+            <div className="lg:col-span-7 min-w-0 space-y-3">
               {cashiers.length === 0 ? (
                 <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
                   No separate cashier accounts added yet. Developer Admin and active Producers can also verify orders directly in the Cashier Desk.

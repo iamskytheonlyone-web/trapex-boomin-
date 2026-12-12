@@ -51,7 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-[#7C3AED] rounded min-w-0"
+          className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 sm:flex-initial group focus-visible:outline-2 focus-visible:outline-[#7C3AED] rounded text-left"
         >
           <img
             src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
@@ -85,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Zone 3: Primary action controls */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {(isCashier || isAdmin) && (
             <button
               type="button"
