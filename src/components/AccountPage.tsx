@@ -9,21 +9,35 @@ import {
   LogIn,
   LogOut,
   Send,
+  ShieldCheck,
   Upload,
   User as UserIcon,
 } from 'lucide-react';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { CustomerProfile, LicensePackage, Order, SafePasswordAccount } from '../types';
+import {
+  AppPage,
+  CustomerProfile,
+  LicensePackage,
+  Order,
+  ProducerRoleType,
+  SafePasswordAccount,
+} from '../types';
 import { formatMoney } from '../data/initialCatalog';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { STUDIO_DP_OPTIONS } from './LoginGatewayPage';
+import { OrderChatPanel } from './OrderChatPanel';
 
 interface AccountPageProps {
   user: User | null;
   customAccount?: SafePasswordAccount | null;
   orders: Order[];
   licenses: LicensePackage[];
+  isAdmin?: boolean;
+  isDeveloperAdmin?: boolean;
+  isCashier?: boolean;
+  producerRole?: ProducerRoleType | null;
+  onNavigate?: (page: AppPage) => void;
   onSignIn: () => Promise<User | null>;
   onSignOut: () => Promise<void>;
   onDownloadFile: (order: Order, beatId: string, format: 'mp3' | 'wav' | 'stems') => Promise<void>;
@@ -35,6 +49,11 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   customAccount = null,
   orders,
   licenses,
+  isAdmin = false,
+  isDeveloperAdmin = false,
+  isCashier = false,
+  producerRole = null,
+  onNavigate,
   onSignIn,
   onSignOut,
   onDownloadFile,
@@ -110,16 +129,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   const handleBuyerConfirmMoneySent = async (order: Order) => {
     setPaymentActionError('');
-    const refText = (txInputs[order.id] ?? '').trim();
-    if (refText.length < 3) {
-      setPaymentActionError('Enter your transaction ID or receipt code before notifying the cashier.');
-      return;
-    }
+    const refText = (txInputs[order.id] ?? '').trim().slice(0, 200);
     setSendingPaymentId(order.id);
     try {
       await updateDoc(doc(db, 'orders', order.id), {
         status: 'payment_sent',
-        paymentReference: refText.slice(0, 200),
+        paymentReference: refText,
         payerPhone: order.payerPhone || '',
         paymentNote: order.paymentNote || '',
         updatedAt: serverTimestamp(),
@@ -299,38 +314,83 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   const paidOrders = orders.filter((o) => o.status === 'paid');
 
+  const roleTitle = isDeveloperAdmin
+    ? 'Developer Admin Account'
+    : producerRole === 'main'
+      ? 'Main Producer Account'
+      : producerRole === 'backup'
+        ? 'Backup Producer Account'
+        : isAdmin
+          ? 'Producer Studio Account'
+          : isCashier
+            ? 'Approved Cashier Account'
+            : 'Customer Account';
+
+  const roleBadgeClass = isDeveloperAdmin
+    ? 'bg-[#3B82F6]/15 border-[#3B82F6]/40 text-[#93C5FD]'
+    : producerRole || isAdmin
+      ? 'bg-[#7C3AED]/15 border-[#7C3AED]/40 text-[#C4B5FD]'
+      : isCashier
+        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+        : 'bg-white/5 border-white/10 text-[#A1A1AA]';
+
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8 pb-20">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 pb-24">
       {/* Account Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+        <div className="flex items-center gap-4 min-w-0">
           <img
             src={profile.avatarUrl || user.photoURL || STUDIO_DP_OPTIONS[0].url}
             alt="Artist Profile Picture"
             className="w-16 h-16 rounded-full object-cover object-top border-2 border-[#7C3AED] bg-[#09090D] shrink-0"
           />
-          <div className="space-y-1">
-            <p className="text-xs font-mono text-[#8B5CF6]">Customer Account</p>
-            <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F4F6]">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono rounded-md border ${roleBadgeClass}`}>
+                {(isCashier || isAdmin) && <ShieldCheck className="w-3 h-3" />}
+                <span>{roleTitle}</span>
+              </span>
+            </div>
+            <h1 className="font-display font-extrabold text-xl sm:text-3xl text-[#F4F4F6] truncate">
               {profile.artistName || user.displayName || user.email}
             </h1>
-            <p className="text-xs text-[#A1A1AA] font-mono">{user.email}</p>
+            <p className="text-xs text-[#A1A1AA] font-mono truncate">{user.email}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {(isCashier || isAdmin) && onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('cashier')}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors min-h-[42px]"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Cashier Desk</span>
+            </button>
+          )}
+          {isAdmin && onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('admin')}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white rounded-lg transition-colors min-h-[42px]"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{isDeveloperAdmin ? 'Admin Studio' : 'Producer Studio'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setTab('profile')}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[42px]"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Edit Profile / Profile Picture</span>
+            <span>Edit Profile / Pic</span>
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#111118] hover:bg-[#191924] text-[#D4D4D8] border border-white/10 rounded-lg"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111118] hover:bg-[#191924] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[42px]"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
@@ -419,19 +479,19 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                         </button>
                       </div>
 
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           value={txInputs[ord.id] ?? ''}
                           onChange={(e) => setTxInputs((prev) => ({ ...prev, [ord.id]: e.target.value }))}
-                          placeholder="Enter Transaction ID after sending money..."
-                          className="flex-1 px-3 py-2 text-xs bg-[#09090D] border border-white/15 focus:border-[#7C3AED] rounded-lg text-white font-mono outline-none"
+                          placeholder="Transaction ID (Optional)"
+                          className="flex-1 px-3 py-2.5 text-base sm:text-xs bg-[#09090D] border border-white/15 focus:border-[#7C3AED] rounded-lg text-white font-mono outline-none"
                         />
                         <button
                           type="button"
                           disabled={sendingPaymentId === ord.id}
                           onClick={() => handleBuyerConfirmMoneySent(ord)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 text-white rounded-lg whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 text-white rounded-lg whitespace-nowrap min-h-[42px]"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>{sendingPaymentId === ord.id ? 'Sending...' : 'Money Sent'}</span>
@@ -444,10 +504,24 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                     <div className="flex items-start gap-2 text-xs text-[#D4D4D8] bg-black/25 p-3 rounded-lg">
                       <Clock className="w-4 h-4 text-[#8B5CF6] shrink-0 mt-0.5 animate-pulse" />
                       <span>
-                        Payment Ref <strong className="font-mono text-white">{ord.paymentReference}</strong> sent to Cashier. Your beat unlocks automatically once money receipt is confirmed.
+                        {ord.paymentReference ? (
+                          <>Payment Ref <strong className="font-mono text-white">{ord.paymentReference}</strong> sent to Cashier. </>
+                        ) : (
+                          'Notified Cashier that money was sent. '
+                        )}
+                        Your beat unlocks automatically once money receipt is confirmed.
                       </span>
                     </div>
                   )}
+
+                  {/* Live Buyer <-> Cashier Chat */}
+                  <OrderChatPanel
+                    orderId={ord.id}
+                    user={user}
+                    viewerRole="buyer"
+                    viewerName={profile.artistName || profile.displayName || user.displayName || 'Buyer'}
+                    defaultOpen
+                  />
                 </div>
               ))}
           </div>
@@ -529,29 +603,33 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       )}
 
       {tab === 'orders' && (
-        <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-x-auto">
+        <div className="space-y-4">
           {orders.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[#A1A1AA]">No orders recorded on this account.</div>
+            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-10 text-center text-sm text-[#A1A1AA]">
+              No orders recorded on this account.
+            </div>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
-                <tr>
-                  <th className="px-5 py-3.5">Order ID</th>
-                  <th className="px-5 py-3.5">Items</th>
-                  <th className="px-5 py-3.5">Provider</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.06]">
-                {orders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-white/[0.02]">
-                    <td className="px-5 py-3.5 font-mono text-xs text-[#F4F4F6]">{ord.id}</td>
-                    <td className="px-5 py-3.5 text-[#D4D4D8]">
-                      {ord.items.map((i) => `${i.beatTitle} (${i.licenseName})`).join(', ')}
-                    </td>
-                    <td className="px-5 py-3.5 capitalize text-[#A1A1AA]">{ord.paymentProvider}</td>
-                    <td className="px-5 py-3.5">
+            <div className="grid md:grid-cols-2 gap-4">
+              {orders.map((ord) => (
+                <div
+                  key={ord.id}
+                  className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-5 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[11px] text-[#8B5CF6] truncate">{ord.id}</p>
+                      <p className="font-display font-bold text-base text-[#F4F4F6]">
+                        {ord.items.map((i) => `${i.beatTitle} (${i.licenseName})`).join(', ')}
+                      </p>
+                      <p className="text-xs text-[#A1A1AA] capitalize mt-0.5">
+                        {ord.paymentProvider.replace('_', ' ')}
+                        {ord.paymentReference ? ` · Ref: ${ord.paymentReference}` : ''}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0 space-y-1">
+                      <p className="font-mono tabular-nums font-bold text-sm text-[#F4F4F6]">
+                        {formatMoney(ord.total, ord.currency)}
+                      </p>
                       <span
                         className={`inline-flex items-center gap-1 text-xs font-medium ${
                           ord.status === 'paid'
@@ -582,14 +660,19 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                                     : 'Pending'}
                         </span>
                       </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-mono tabular-nums text-[#F4F4F6]">
-                      {formatMoney(ord.total, ord.currency)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+
+                  <OrderChatPanel
+                    orderId={ord.id}
+                    user={user}
+                    viewerRole="buyer"
+                    viewerName={profile.artistName || profile.displayName || user.displayName || 'Buyer'}
+                    defaultOpen={false}
+                  />
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

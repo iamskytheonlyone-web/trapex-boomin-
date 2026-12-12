@@ -244,6 +244,31 @@ service cloud.firestore {
       data.createdAt is timestamp;
     }
 
+    function isValidOrderChatMessage(data) {
+      return data.keys().hasAll([
+        'id', 'orderId', 'senderId', 'senderEmail', 'senderName', 'senderRole', 'text', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'orderId', 'senderId', 'senderEmail', 'senderName', 'senderRole', 'text', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.orderId) &&
+      isValidId(data.senderId) &&
+      data.senderEmail is string && data.senderEmail.size() >= 3 && data.senderEmail.size() <= 160 &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+      data.senderRole in ['buyer', 'cashier', 'admin'] &&
+      data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+      data.createdAt is timestamp;
+    }
+
+    function isOrderChatParticipant(orderId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/orders/$(orderId)) && (
+          get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid ||
+          isCashier() ||
+          isAdmin()
+        );
+    }
+
     // --- Collection Rules ---
     match /beats/{beatId} {
       allow get: if isValidId(beatId) && (existing().isPublished == true || isAdmin());
@@ -341,7 +366,6 @@ service cloud.firestore {
             existing().userId == request.auth.uid &&
             existing().status == 'awaiting_payment' &&
             incoming().status == 'payment_sent' &&
-            incoming().paymentReference.size() >= 3 &&
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentReference', 'payerPhone', 'paymentNote', 'updatedAt'])
           ) ||
           (
@@ -359,10 +383,29 @@ service cloud.firestore {
             incoming().status in ['paid', 'failed'] &&
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentReference', 'verificationToken', 'approvedBy', 'updatedAt']) &&
             incoming().approvedBy == request.auth.token.email &&
-            (incoming().status != 'paid' || (incoming().paymentReference.size() >= 3 && incoming().verificationToken.size() >= 16))
+            (incoming().status != 'paid' || incoming().verificationToken.size() >= 16)
           )
         );
       allow delete: if isAdmin() && isValidId(orderId);
+
+      match /messages/{messageId} {
+        allow get, list: if isValidId(orderId) && isOrderChatParticipant(orderId);
+        allow create: if isValidId(orderId) &&
+          isValidId(messageId) &&
+          isOrderChatParticipant(orderId) &&
+          isValidOrderChatMessage(incoming()) &&
+          incoming().id == messageId &&
+          incoming().orderId == orderId &&
+          incoming().senderId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (
+            (incoming().senderRole == 'buyer' && get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid) ||
+            (incoming().senderRole == 'cashier' && (isCashier() || isAdmin())) ||
+            (incoming().senderRole == 'admin' && isAdmin())
+          );
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(orderId) && isValidId(messageId);
+      }
     }
 
     match /contactMessages/{messageId} {

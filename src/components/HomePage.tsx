@@ -64,11 +64,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             </p>
 
             {/* Primary CTA Row */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => leadBeat && onTogglePlay(leadBeat)}
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>LISTEN NOW</span>
@@ -76,7 +76,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('store')}
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#14141E] hover:bg-[#1C1C2A] text-[#F4F4F6] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 text-sm font-semibold bg-[#14141E] hover:bg-[#1C1C2A] text-[#F4F4F6] border border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
               >
                 <span>EXPLORE BEATS</span>
                 <ArrowRight className="w-4 h-4" />
@@ -84,25 +84,25 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('licensing')}
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#A1A1AA] hover:text-white border border-transparent hover:border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                className="inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-[#A1A1AA] hover:text-white border border-transparent hover:border-white/15 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
               >
                 <span>BUY BEATS</span>
               </button>
             </div>
 
             {/* Clean Studio Metrics Strip */}
-            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/[0.08] max-w-lg">
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-6 border-t border-white/[0.08] max-w-lg">
               <div>
-                <p className="font-mono tabular-nums text-xl font-bold text-[#F4F4F6]">24-Bit</p>
-                <p className="text-xs text-[#A1A1AA]">WAV &amp; Stems Ready</p>
+                <p className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#F4F4F6]">24-Bit</p>
+                <p className="text-[11px] sm:text-xs text-[#A1A1AA]">WAV &amp; Stems Ready</p>
               </div>
               <div>
-                <p className="font-mono tabular-nums text-xl font-bold text-[#F4F4F6]">Instant</p>
-                <p className="text-xs text-[#A1A1AA]">Verified Delivery</p>
+                <p className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#F4F4F6]">Instant</p>
+                <p className="text-[11px] sm:text-xs text-[#A1A1AA]">Verified Delivery</p>
               </div>
               <div>
-                <p className="font-mono tabular-nums text-xl font-bold text-[#F4F4F6]">UGX</p>
-                <p className="text-xs text-[#A1A1AA]">MoMo, Bank &amp; Cash</p>
+                <p className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#F4F4F6]">UGX</p>
+                <p className="text-[11px] sm:text-xs text-[#A1A1AA]">MoMo, Bank &amp; Cash</p>
               </div>
             </div>
           </div>
@@ -118,12 +118,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/35 to-transparent" />
 
             {leadBeat && (
-              <div className="absolute bottom-4 inset-x-4 sm:bottom-6 sm:inset-x-6 bg-[#0E0E15]/90 backdrop-blur-md border border-white/10 rounded-xl p-4 flex items-center justify-between gap-4">
+              <div className="absolute bottom-3 inset-x-3 sm:bottom-6 sm:inset-x-6 bg-[#0E0E15]/90 backdrop-blur-md border border-white/10 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-mono text-[#8B5CF6] uppercase tracking-wider">
+                  <p className="text-[11px] font-mono text-[#8B5CF6] uppercase tracking-wider truncate">
                     Lead Release · {leadBeat.genre} · {leadBeat.bpm} BPM
                   </p>
-                  <p className="font-display font-bold text-base sm:text-lg text-[#F4F4F6] truncate">
+                  <p className="font-display font-bold text-sm sm:text-lg text-[#F4F4F6] truncate">
                     {leadBeat.title} — {leadBeat.producer}
                   </p>
                 </div>
@@ -131,14 +131,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <button
                     type="button"
                     onClick={() => onTogglePlay(leadBeat)}
-                    className="px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap"
+                    className="flex-1 sm:flex-none px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap min-h-[38px]"
                   >
                     {currentBeat?.id === leadBeat.id && isPlaying ? 'Pause' : 'Preview'}
                   </button>
                   <button
                     type="button"
                     onClick={() => onBuyBeat(leadBeat)}
-                    className="px-4 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors whitespace-nowrap font-mono tabular-nums"
+                    className="flex-1 sm:flex-none px-4 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors whitespace-nowrap font-mono tabular-nums min-h-[38px]"
                   >
                     {formatMoney(leadBeat.basePrice, currency)}
                   </button>
@@ -161,7 +161,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[#111118] border border-white/[0.08] rounded-lg self-start sm:self-auto">
+          <div className="flex items-center gap-1 p-1 bg-[#111118] border border-white/[0.08] rounded-lg self-start sm:self-auto max-w-full overflow-x-auto">
             {[
               { id: 'featured', label: 'Featured Beats' },
               { id: 'trending', label: 'Trending' },

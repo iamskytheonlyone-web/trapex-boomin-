@@ -177,6 +177,22 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "displayName", "roleType", "isActive", "approvedBy", "createdAt"]
+    },
+    "OrderChatMessage": {
+      "title": "OrderChatMessage",
+      "description": "Real-time chat message between a buyer and a studio cashier/admin attached to a specific beat order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["buyer", "cashier", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "senderId", "senderEmail", "senderName", "senderRole", "text", "createdAt"]
     }
   },
   "firestore": {
@@ -198,7 +214,11 @@
     },
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/Order" },
-      "description": "Customer licensing orders created as pending by owner and verified/marked paid only by approved cashiers or administrators."
+      "description": "Customer licensing orders created as pending by owner and verified/marked paid only by approved cashiers or administrators (paymentReference optional)."
+    },
+    "/orders/{orderId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/OrderChatMessage" },
+      "description": "Direct buyer-to-cashier chat messages scoped strictly to the order buyer, approved cashiers, and administrators."
     },
     "/contactMessages/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },

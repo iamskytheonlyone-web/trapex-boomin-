@@ -29,7 +29,7 @@ export const LicensingPage: React.FC<LicensingPageProps> = ({
   const chosenBeat = availableBeats.find((b) => b.id === selectedBeatId) || availableBeats[0];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-10 pb-20">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 sm:space-y-10 pb-24">
       {/* Header + Quick Beat Selector */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/[0.08] pb-8">
         <div className="space-y-2 max-w-2xl">
@@ -49,7 +49,7 @@ export const LicensingPage: React.FC<LicensingPageProps> = ({
             id="license-beat-select"
             value={chosenBeat?.id || ''}
             onChange={(e) => setSelectedBeatId(e.target.value)}
-            className="px-3 py-2 text-sm bg-[#09090D] border border-white/15 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none min-w-[220px]"
+            className="w-full sm:w-auto sm:min-w-[220px] px-3 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/15 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none min-h-[44px]"
           >
             {availableBeats.map((b) => (
               <option key={b.id} value={b.id}>

@@ -111,14 +111,14 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                   key={lic.id}
                   type="button"
                   onClick={() => setSelectedId(lic.id)}
-                  className={`w-full text-left p-4 rounded-xl border transition-colors flex items-start justify-between gap-4 ${
+                  className={`w-full text-left p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4 ${
                     isSelected
                       ? 'bg-[#7C3AED]/15 border-[#7C3AED] text-white'
                       : 'bg-[#161621] border-white/[0.08] hover:border-white/25 text-[#D4D4D8]'
                   }`}
                 >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-display font-bold text-base text-[#F4F4F6]">
                         {lic.name}
                       </span>
@@ -128,7 +128,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                     </div>
                     <p className="text-xs text-[#A1A1AA]">{lic.tagline}</p>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-left sm:text-right shrink-0">
                     <span className="font-mono tabular-nums font-bold text-base text-[#F4F4F6]">
                       {formatMoney(price, currency)}
                     </span>
@@ -168,7 +168,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-5 sm:p-6 border-t border-white/[0.08] flex items-center justify-between gap-4 bg-[#0D0D14]">
+        <div className="p-4 sm:p-6 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-[#0D0D14]">
           <div>
             <span className="block text-xs text-[#A1A1AA]">Selected Total</span>
             <span className="font-mono tabular-nums text-xl font-bold text-[#F4F4F6]">
@@ -184,7 +184,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                 onClose();
               }
             }}
-            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Add to Cart</span>

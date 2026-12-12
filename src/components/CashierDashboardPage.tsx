@@ -14,6 +14,7 @@ import { User } from 'firebase/auth';
 import { ManualPaymentMethod, Order } from '../types';
 import { formatMoney } from '../data/initialCatalog';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { OrderChatPanel } from './OrderChatPanel';
 
 interface CashierDashboardPageProps {
   user: User;
@@ -124,12 +125,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
     setErrorMsg('');
     setFeedback('');
     const enteredRef = (receiptInputs[order.id] ?? order.paymentReference ?? '').trim();
-    const finalRef = enteredRef || `RCVD-${order.id.slice(-6).toUpperCase()}`;
-
-    if (finalRef.length < 3) {
-      setErrorMsg('Enter a valid receipt or transaction reference before unlocking the beat.');
-      return;
-    }
+    const finalRef = enteredRef || `CONFIRMED-${order.id.slice(-6).toUpperCase()}`;
 
     setBusyOrderId(order.id);
     try {
@@ -512,20 +508,16 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                       onChange={(e) =>
                         setReceiptInputs((prev) => ({ ...prev, [order.id]: e.target.value }))
                       }
-                      placeholder={
-                        order.status === 'payment_sent'
-                          ? 'Verify Buyer Transaction ID'
-                          : 'Confirm Receipt Ref once you receive the money'
-                      }
-                      aria-label="Receipt reference"
-                      className="flex-1 px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/15 rounded-lg text-[#F4F4F6] font-mono focus:border-[#7C3AED] focus:outline-none"
+                      placeholder="Transaction ID (Optional — leave blank to auto-confirm)"
+                      aria-label="Receipt reference (optional)"
+                      className="flex-1 px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/15 rounded-lg text-[#F4F4F6] font-mono focus:border-[#7C3AED] focus:outline-none"
                     />
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleConfirmMoneyReceived(order)}
-                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg transition-colors min-h-[42px] whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg transition-colors min-h-[44px] whitespace-nowrap"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>
@@ -536,7 +528,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleDeclineOrder(order)}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-red-500/20 text-[#D4D4D8] hover:text-red-300 border border-white/10 rounded-lg transition-colors min-h-[42px] whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-red-500/20 text-[#D4D4D8] hover:text-red-300 border border-white/10 rounded-lg transition-colors min-h-[44px] whitespace-nowrap"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Decline</span>
@@ -544,6 +536,16 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                     </div>
                   </div>
                 )}
+
+                {/* Live Buyer <-> Cashier Chat */}
+                <OrderChatPanel
+                  orderId={order.id}
+                  user={user}
+                  viewerRole="cashier"
+                  viewerName={user.displayName || user.email || 'Cashier'}
+                  counterpartLabel={order.customerName}
+                  defaultOpen={['requested', 'pending', 'awaiting_payment', 'payment_sent'].includes(order.status)}
+                />
               </article>
             );
           })}

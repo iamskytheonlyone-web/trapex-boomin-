@@ -113,99 +113,97 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         onEnded={onNext}
       />
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[74px] flex items-center justify-between gap-3 sm:gap-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-[74px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 sm:gap-6">
         {/* Track Info */}
-        <div className="flex items-center gap-3 min-w-0 w-44 sm:w-56 shrink-0">
-          <div className="w-11 h-11 rounded-lg overflow-hidden bg-[#181824] shrink-0 border border-white/10">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-none sm:w-56">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-[#181824] shrink-0 border border-white/10">
             <BeatArtwork beat={currentBeat} />
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-display font-bold text-[#F4F4F6] truncate">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs sm:text-sm font-display font-bold text-[#F4F4F6] truncate">
               {currentBeat.title}
             </p>
-            <p className="text-[11px] text-[#A1A1AA] font-mono truncate">
+            <p className="text-[10px] sm:text-[11px] text-[#A1A1AA] font-mono truncate">
               {currentBeat.genre} · {currentBeat.bpm} BPM · {currentBeat.musicalKey}
             </p>
           </div>
         </div>
 
-        {/* Transport + Interactive Waveform Scrubber */}
-        <div className="flex-1 flex flex-col items-center gap-1.5 min-w-0 max-w-2xl">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onPrev}
-              aria-label="Previous beat"
-              className="p-1.5 text-[#A1A1AA] hover:text-white transition-colors"
-            >
-              <SkipBack className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onTogglePlay}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="w-9 h-9 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center transition-colors shadow-md shadow-[#7C3AED]/30"
-            >
-              {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={onNext}
-              aria-label="Next beat"
-              className="p-1.5 text-[#A1A1AA] hover:text-white transition-colors"
-            >
-              <SkipForward className="w-4 h-4" />
-            </button>
+        {/* Transport Controls (compact top row on mobile, centered on desktop) */}
+        <div className="flex items-center gap-1.5 sm:gap-3 sm:order-2 shrink-0">
+          <button
+            type="button"
+            onClick={onPrev}
+            aria-label="Previous beat"
+            className="p-2 text-[#A1A1AA] hover:text-white transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
+          >
+            <SkipBack className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center transition-colors shadow-md shadow-[#7C3AED]/30"
+          >
+            {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            aria-label="Next beat"
+            className="p-2 text-[#A1A1AA] hover:text-white transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
+          >
+            <SkipForward className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Interactive Waveform Scrubber (full-width second row on mobile, center-flex on desktop) */}
+        <div className="order-4 sm:order-2 w-full sm:w-auto sm:flex-1 flex items-center gap-2 min-w-0 sm:max-w-xl">
+          <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#A1A1AA] w-8 sm:w-9 text-right shrink-0">
+            {formatSeconds(currentTime)}
+          </span>
+
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Seek audio position"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progressRatio * 100)}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              handleSeekRatio((e.clientX - rect.left) / rect.width);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') handleSeekRatio(progressRatio + 0.05);
+              if (e.key === 'ArrowLeft') handleSeekRatio(progressRatio - 0.05);
+            }}
+            className="flex-1 h-5 flex items-center gap-[2px] cursor-pointer group"
+          >
+            {waveformBars.map((heightNorm, idx) => {
+              const barRatio = (idx + 1) / waveformBars.length;
+              const played = barRatio <= progressRatio;
+              return (
+                <span
+                  key={idx}
+                  className={`flex-1 rounded-full transition-colors ${
+                    played
+                      ? 'bg-gradient-to-t from-[#7C3AED] to-[#3B82F6]'
+                      : 'bg-white/15 group-hover:bg-white/25'
+                  }`}
+                  style={{ height: `${Math.round(heightNorm * 100)}%` }}
+                />
+              );
+            })}
           </div>
 
-          <div className="w-full flex items-center gap-2.5">
-            <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[#A1A1AA] w-9 text-right">
-              {formatSeconds(currentTime)}
-            </span>
-
-            {/* Clickable Waveform Bar */}
-            <div
-              role="slider"
-              tabIndex={0}
-              aria-label="Seek audio position"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progressRatio * 100)}
-              onClick={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                handleSeekRatio((e.clientX - rect.left) / rect.width);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowRight') handleSeekRatio(progressRatio + 0.05);
-                if (e.key === 'ArrowLeft') handleSeekRatio(progressRatio - 0.05);
-              }}
-              className="flex-1 h-5 flex items-center gap-[2px] cursor-pointer group"
-            >
-              {waveformBars.map((heightNorm, idx) => {
-                const barRatio = (idx + 1) / waveformBars.length;
-                const played = barRatio <= progressRatio;
-                return (
-                  <span
-                    key={idx}
-                    className={`flex-1 rounded-full transition-colors ${
-                      played
-                        ? 'bg-gradient-to-t from-[#7C3AED] to-[#3B82F6]'
-                        : 'bg-white/15 group-hover:bg-white/25'
-                    }`}
-                    style={{ height: `${Math.round(heightNorm * 100)}%` }}
-                  />
-                );
-              })}
-            </div>
-
-            <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[#A1A1AA] w-9">
-              {formatSeconds(duration || currentBeat.durationSec)}
-            </span>
-          </div>
+          <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#A1A1AA] w-8 sm:w-9 shrink-0">
+            {formatSeconds(duration || currentBeat.durationSec)}
+          </span>
         </div>
 
         {/* Volume + Quick License Buy CTA */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 sm:order-3 shrink-0">
           <div className="hidden md:flex items-center gap-2">
             <button
               type="button"

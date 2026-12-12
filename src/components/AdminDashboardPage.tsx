@@ -454,7 +454,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     : 'Main Producer';
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8 pb-20">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 pb-24">
       {/* Admin Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="space-y-1">
@@ -529,7 +529,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {/* 1. ANALYTICS TAB */}
       {tab === 'analytics' && (
         <div className="space-y-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
               <p className="text-xs text-[#A1A1AA]">Verified Revenue</p>
               <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
@@ -623,98 +623,157 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             }}
           />
 
-          {/* Existing Beats Catalog Table */}
-          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl overflow-x-auto">
-            <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-4">
+          {/* Existing Beats Catalog Table (Desktop) + Cards (Mobile) */}
+          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl overflow-hidden">
+            <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className="font-display font-bold text-base text-[#F4F4F6]">
                 Published &amp; Draft Beats ({beats.length})
               </h3>
               <p className="text-xs text-[#A1A1AA]">
-                Click Edit on any beat to modify details, cover art, or uploaded masters.
+                Tap Edit on any beat to modify details, cover art, or uploaded masters.
               </p>
             </div>
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
-                <tr>
-                  <th className="px-4 py-3.5">Beat &amp; Producer</th>
-                  <th className="px-4 py-3.5">Specs</th>
-                  <th className="px-4 py-3.5">Deliverables</th>
-                  <th className="px-4 py-3.5">Base</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.06]">
-                {beats.map((b) => (
-                  <tr key={b.id} className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#181824] border border-white/10 shrink-0">
-                          <BeatArtwork beat={b} />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-[#F4F4F6] truncate">{b.title}</p>
-                          <p className="text-xs text-[#A1A1AA] truncate">
-                            {b.producer} · {b.genre}
-                            {b.mood ? ` · ${b.mood}` : ''}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8] whitespace-nowrap">
-                      {b.bpm} BPM · {b.musicalKey} · {formatDuration(b.durationSec)}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#8B5CF6] whitespace-nowrap">
-                      {[
-                        b.mp3FileName ? 'MP3' : 'Synth',
-                        b.hasWav ? 'WAV' : '',
-                        b.hasStems ? 'Stems' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </td>
-                    <td className="px-4 py-3 font-mono tabular-nums text-[#F4F4F6] whitespace-nowrap">
-                      {formatMoney(b.basePrice, 'UGX')}
-                    </td>
-                    <td className="px-4 py-3">
+
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-white/[0.06]">
+              {beats.map((b) => (
+                <div key={b.id} className="p-4 space-y-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#181824] border border-white/10 shrink-0">
+                      <BeatArtwork beat={b} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-sm text-[#F4F4F6] truncate">{b.title}</p>
+                      <p className="text-xs text-[#A1A1AA] truncate">
+                        {b.producer} · {b.genre} · {b.bpm} BPM
+                      </p>
+                      <p className="font-mono text-xs text-[#F4F4F6] mt-0.5">
+                        {formatMoney(b.basePrice, 'UGX')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleExclusive(b)}
+                      className={`text-xs font-mono px-3 py-2 rounded-lg border whitespace-nowrap min-h-[40px] ${
+                        b.isExclusiveSold
+                          ? 'border-amber-500/40 text-amber-300 bg-amber-500/10'
+                          : b.isPublished
+                          ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
+                          : 'border-white/10 text-[#A1A1AA] hover:text-white'
+                      }`}
+                    >
+                      {b.isExclusiveSold ? 'Exclusive Sold' : b.isPublished ? 'Live' : 'Draft'}
+                    </button>
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => handleToggleExclusive(b)}
-                        className={`text-xs font-mono px-2.5 py-1 rounded border whitespace-nowrap ${
-                          b.isExclusiveSold
-                            ? 'border-amber-500/40 text-amber-300 bg-amber-500/10'
-                            : b.isPublished
-                            ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
-                            : 'border-white/10 text-[#A1A1AA] hover:text-white'
-                        }`}
+                        onClick={() => loadBeatForEdit(b)}
+                        aria-label={`Edit ${b.title}`}
+                        className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold bg-[#181824] text-[#F4F4F6] border border-white/10 rounded-lg min-h-[40px]"
                       >
-                        {b.isExclusiveSold ? 'Exclusive Sold' : b.isPublished ? 'Live' : 'Draft'}
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit</span>
                       </button>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => loadBeatForEdit(b)}
-                          aria-label={`Edit ${b.title}`}
-                          className="p-1.5 text-[#A1A1AA] hover:text-white"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteBeat(b.id)}
-                          aria-label={`Delete ${b.title}`}
-                          className="p-1.5 text-[#A1A1AA] hover:text-red-400"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBeat(b.id)}
+                        aria-label={`Delete ${b.title}`}
+                        className="p-2.5 text-[#A1A1AA] hover:text-red-400 bg-[#181824] border border-white/10 rounded-lg min-h-[40px]"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                  <tr>
+                    <th className="px-4 py-3.5">Beat &amp; Producer</th>
+                    <th className="px-4 py-3.5">Specs</th>
+                    <th className="px-4 py-3.5">Deliverables</th>
+                    <th className="px-4 py-3.5">Base</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {beats.map((b) => (
+                    <tr key={b.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#181824] border border-white/10 shrink-0">
+                            <BeatArtwork beat={b} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#F4F4F6] truncate">{b.title}</p>
+                            <p className="text-xs text-[#A1A1AA] truncate">
+                              {b.producer} · {b.genre}
+                              {b.mood ? ` · ${b.mood}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8] whitespace-nowrap">
+                        {b.bpm} BPM · {b.musicalKey} · {formatDuration(b.durationSec)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[#8B5CF6] whitespace-nowrap">
+                        {[
+                          b.mp3FileName ? 'MP3' : 'Synth',
+                          b.hasWav ? 'WAV' : '',
+                          b.hasStems ? 'Stems' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </td>
+                      <td className="px-4 py-3 font-mono tabular-nums text-[#F4F4F6] whitespace-nowrap">
+                        {formatMoney(b.basePrice, 'UGX')}
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleExclusive(b)}
+                          className={`text-xs font-mono px-2.5 py-1 rounded border whitespace-nowrap ${
+                            b.isExclusiveSold
+                              ? 'border-amber-500/40 text-amber-300 bg-amber-500/10'
+                              : b.isPublished
+                              ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10'
+                              : 'border-white/10 text-[#A1A1AA] hover:text-white'
+                          }`}
+                        >
+                          {b.isExclusiveSold ? 'Exclusive Sold' : b.isPublished ? 'Live' : 'Draft'}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => loadBeatForEdit(b)}
+                            aria-label={`Edit ${b.title}`}
+                            className="p-1.5 text-[#A1A1AA] hover:text-white"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBeat(b.id)}
+                            aria-label={`Delete ${b.title}`}
+                            className="p-1.5 text-[#A1A1AA] hover:text-red-400"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -832,37 +891,60 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {/* 4. ORDERS & CUSTOMERS TAB */}
       {tab === 'orders' && (
         <div className="space-y-8">
-          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-x-auto">
-            <div className="px-5 py-4 border-b border-white/[0.08]">
+          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-hidden">
+            <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08]">
               <h2 className="font-display font-bold text-base text-[#F4F4F6]">All Orders ({orders.length})</h2>
             </div>
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
-                <tr>
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Provider</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.06]">
-                {orders.map((o) => (
-                  <tr key={o.id}>
-                    <td className="px-4 py-3 font-mono text-xs">{o.id}</td>
-                    <td className="px-4 py-3">
-                      <p className="text-[#F4F4F6]">{o.customerName}</p>
-                      <p className="text-xs text-[#A1A1AA]">{o.customerEmail}</p>
-                    </td>
-                    <td className="px-4 py-3 capitalize text-[#A1A1AA]">{o.paymentProvider}</td>
-                    <td className="px-4 py-3 capitalize text-xs font-mono text-[#D4D4D8]">{o.status}</td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums">
+
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y divide-white/[0.06]">
+              {orders.map((o) => (
+                <div key={o.id} className="p-4 space-y-1.5 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs text-[#8B5CF6]">{o.id}</span>
+                    <span className="font-mono tabular-nums font-semibold text-[#F4F4F6]">
                       {formatMoney(o.total, o.currency)}
-                    </td>
+                    </span>
+                  </div>
+                  <p className="font-medium text-[#F4F4F6] truncate">{o.customerName}</p>
+                  <p className="text-xs text-[#A1A1AA] truncate">{o.customerEmail}</p>
+                  <div className="flex items-center justify-between text-xs pt-1">
+                    <span className="capitalize text-[#A1A1AA]">{o.paymentProvider}</span>
+                    <span className="capitalize font-mono text-[#D4D4D8]">{o.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                  <tr>
+                    <th className="px-4 py-3">Order</th>
+                    <th className="px-4 py-3">Customer</th>
+                    <th className="px-4 py-3">Provider</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {orders.map((o) => (
+                    <tr key={o.id}>
+                      <td className="px-4 py-3 font-mono text-xs">{o.id}</td>
+                      <td className="px-4 py-3">
+                        <p className="text-[#F4F4F6]">{o.customerName}</p>
+                        <p className="text-xs text-[#A1A1AA]">{o.customerEmail}</p>
+                      </td>
+                      <td className="px-4 py-3 capitalize text-[#A1A1AA]">{o.paymentProvider}</td>
+                      <td className="px-4 py-3 capitalize text-xs font-mono text-[#D4D4D8]">{o.status}</td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                        {formatMoney(o.total, o.currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
@@ -945,8 +1027,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </div>
           </div>
 
-          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-x-auto">
-            <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-hidden">
+            <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <h3 className="font-display font-bold text-sm text-[#F4F4F6]">
                 Password Accounts ({passwordAccounts.length})
               </h3>
@@ -960,27 +1042,28 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 No Email + Password accounts registered yet. Users can sign up using &quot;Password + Gmail Code&quot; on the login screen.
               </div>
             ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
-                  <tr>
-                    <th className="px-4 py-3">User / Artist</th>
-                    <th className="px-4 py-3">Email</th>
-                    <th className="px-4 py-3">Password Status</th>
-                    <th className="px-4 py-3">Gmail Verification</th>
-                    <th className="px-4 py-3 text-right">Admin Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06]">
+              <>
+                <div className="md:hidden divide-y divide-white/[0.06]">
                   {passwordAccounts.map((acc) => (
-                    <tr key={acc.id} className="hover:bg-white/[0.02]">
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-[#F4F4F6]">{acc.displayName}</p>
-                        <p className="text-xs text-[#A1A1AA]">
-                          {acc.artistName || 'Artist'} · {acc.country || 'Worldwide'}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8]">{acc.email}</td>
-                      <td className="px-4 py-3">
+                    <div key={acc.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-[#F4F4F6] truncate">{acc.displayName}</p>
+                          <p className="font-mono text-xs text-[#D4D4D8] truncate">{acc.email}</p>
+                          <p className="text-xs text-[#A1A1AA]">
+                            {acc.artistName || 'Artist'} · {acc.country || 'Worldwide'}
+                          </p>
+                        </div>
+                        <span
+                          className={`text-xs font-semibold shrink-0 ${
+                            acc.emailVerified ? 'text-emerald-400' : 'text-amber-300'
+                          }`}
+                        >
+                          {acc.emailVerified ? 'Verified' : 'Pending'}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono rounded-lg border ${
                             acc.resetRequired
@@ -991,46 +1074,105 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           <Lock className="w-3 h-3" />
                           <span>{acc.passwordStatus}</span>
                         </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`text-xs font-semibold ${
-                            acc.emailVerified ? 'text-emerald-400' : 'text-amber-300'
-                          }`}
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <button
+                          type="button"
+                          disabled={accountActionBusy === `${acc.email}:send_code`}
+                          onClick={() => handleDeveloperAccountAction(acc.email, 'send_code')}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/15 rounded-lg min-h-[44px]"
                         >
-                          {acc.emailVerified ? 'Code Verified' : 'Pending'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={accountActionBusy === `${acc.email}:send_code`}
-                            onClick={() => handleDeveloperAccountAction(acc.email, 'send_code')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/15 rounded-lg"
-                          >
-                            <Mail className="w-3 h-3 text-[#8B5CF6]" />
-                            <span>Send Gmail Code</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={accountActionBusy === `${acc.email}:require_reset`}
-                            onClick={() => handleDeveloperAccountAction(acc.email, 'require_reset')}
-                            className="px-2.5 py-1.5 text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 rounded-lg"
-                          >
-                            Require Reset
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                          <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                          <span>Send Gmail Code</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={accountActionBusy === `${acc.email}:require_reset`}
+                          onClick={() => handleDeveloperAccountAction(acc.email, 'require_reset')}
+                          className="px-3 py-2.5 text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 rounded-lg min-h-[44px]"
+                        >
+                          Require Reset
+                        </button>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                      <tr>
+                        <th className="px-4 py-3">User / Artist</th>
+                        <th className="px-4 py-3">Email</th>
+                        <th className="px-4 py-3">Password Status</th>
+                        <th className="px-4 py-3">Gmail Verification</th>
+                        <th className="px-4 py-3 text-right">Admin Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {passwordAccounts.map((acc) => (
+                        <tr key={acc.id} className="hover:bg-white/[0.02]">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[#F4F4F6]">{acc.displayName}</p>
+                            <p className="text-xs text-[#A1A1AA]">
+                              {acc.artistName || 'Artist'} · {acc.country || 'Worldwide'}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8]">{acc.email}</td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono rounded-lg border ${
+                                acc.resetRequired
+                                  ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                                  : 'bg-[#7C3AED]/15 border-[#7C3AED]/40 text-[#DDD6FE]'
+                              }`}
+                            >
+                              <Lock className="w-3 h-3" />
+                              <span>{acc.passwordStatus}</span>
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`text-xs font-semibold ${
+                                acc.emailVerified ? 'text-emerald-400' : 'text-amber-300'
+                              }`}
+                            >
+                              {acc.emailVerified ? 'Code Verified' : 'Pending'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={accountActionBusy === `${acc.email}:send_code`}
+                                onClick={() => handleDeveloperAccountAction(acc.email, 'send_code')}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/15 rounded-lg"
+                              >
+                                <Mail className="w-3 h-3 text-[#8B5CF6]" />
+                                <span>Send Gmail Code</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={accountActionBusy === `${acc.email}:require_reset`}
+                                onClick={() => handleDeveloperAccountAction(acc.email, 'require_reset')}
+                                className="px-2.5 py-1.5 text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 rounded-lg"
+                              >
+                                Require Reset
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
 
-          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-x-auto">
-            <div className="px-5 py-4 border-b border-white/[0.08]">
+          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-hidden">
+            <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08]">
               <h3 className="font-display font-bold text-sm text-[#F4F4F6]">
                 Google-Authenticated Customer Profiles ({customers.length})
               </h3>
@@ -1038,33 +1180,53 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             {customers.length === 0 ? (
               <div className="p-6 text-xs text-[#A1A1AA]">No Google customer profiles stored yet.</div>
             ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
-                  <tr>
-                    <th className="px-4 py-3">Name / Stage Name</th>
-                    <th className="px-4 py-3">Email</th>
-                    <th className="px-4 py-3">Country &amp; Phone</th>
-                    <th className="px-4 py-3">Auth Method</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06]">
+              <>
+                <div className="md:hidden divide-y divide-white/[0.06]">
                   {customers.map((c) => (
-                    <tr key={c.uid}>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-[#F4F4F6]">{c.displayName || 'Artist'}</p>
-                        {c.artistName && <p className="text-xs text-[#8B5CF6]">{c.artistName}</p>}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8]">{c.email}</td>
-                      <td className="px-4 py-3 text-xs text-[#A1A1AA]">
+                    <div key={c.uid} className="p-4 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold text-sm text-[#F4F4F6] truncate">{c.displayName || 'Artist'}</p>
+                        <span className="text-[11px] text-emerald-400 font-medium shrink-0">Google Verified</span>
+                      </div>
+                      {c.artistName && <p className="text-xs text-[#8B5CF6] truncate">{c.artistName}</p>}
+                      <p className="font-mono text-xs text-[#D4D4D8] truncate">{c.email}</p>
+                      <p className="text-xs text-[#A1A1AA]">
                         {c.country || 'Worldwide'} {c.phone ? `· ${c.phone}` : ''}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-emerald-400 font-medium">
-                        Google Verified
-                      </td>
-                    </tr>
+                      </p>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                      <tr>
+                        <th className="px-4 py-3">Name / Stage Name</th>
+                        <th className="px-4 py-3">Email</th>
+                        <th className="px-4 py-3">Country &amp; Phone</th>
+                        <th className="px-4 py-3">Auth Method</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {customers.map((c) => (
+                        <tr key={c.uid}>
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[#F4F4F6]">{c.displayName || 'Artist'}</p>
+                            {c.artistName && <p className="text-xs text-[#8B5CF6]">{c.artistName}</p>}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8]">{c.email}</td>
+                          <td className="px-4 py-3 text-xs text-[#A1A1AA]">
+                            {c.country || 'Worldwide'} {c.phone ? `· ${c.phone}` : ''}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-emerald-400 font-medium">
+                            Google Verified
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -1185,7 +1347,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label htmlFor="producer-name" className="text-xs text-[#A1A1AA]">
                     Producer Name

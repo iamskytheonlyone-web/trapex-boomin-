@@ -46,19 +46,19 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-[#09090D]/90 backdrop-blur-md border-b border-white/[0.08]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: TRAPEX BOOMIN brand logo */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-[#7C3AED] rounded"
+          className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 group focus-visible:outline-2 focus-visible:outline-[#7C3AED] rounded min-w-0"
         >
           <img
             src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
             alt="TRAPEX BOOMIN official emblem"
-            className="w-10 h-10 rounded-lg object-cover border border-white/15 shrink-0 bg-[#09090D]"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover border border-white/15 shrink-0 bg-[#09090D]"
           />
-          <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#F4F4F6] group-hover:text-white transition-colors">
+          <span className="font-display font-extrabold text-base sm:text-xl tracking-tight text-[#F4F4F6] group-hover:text-white transition-colors truncate">
             TRAPEX <span className="text-[#8B5CF6]">BOOMIN</span>
           </span>
         </button>
@@ -152,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenCart}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Cart</span>
@@ -165,22 +165,25 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="lg:hidden p-2.5 text-[#A1A1AA] hover:text-white bg-[#111118] border border-white/10 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="lg:hidden p-2.5 text-[#A1A1AA] hover:text-white bg-[#111118] border border-white/10 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center relative"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {!mobileOpen && (cashierAlertCount > 0 || buyerAlertCount > 0) && (
+              <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-[#09090D]" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-white/[0.08] bg-[#0D0D14] px-4 py-4 space-y-2">
+        <div className="lg:hidden border-t border-white/[0.08] bg-[#0D0D14] px-4 py-4 space-y-2 max-h-[80vh] overflow-y-auto">
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className={`w-full text-left px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
+              className={`w-full text-left px-3.5 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
                 activePage === item.id
                   ? 'bg-[#7C3AED]/20 text-white'
                   : 'text-[#A1A1AA] hover:bg-white/5 hover:text-white'
@@ -189,11 +192,11 @@ export const Header: React.FC<HeaderProps> = ({
               {item.label}
             </button>
           ))}
-          <div className="pt-2 border-t border-white/[0.08] flex gap-2">
+          <div className="pt-3 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => handleNav(userEmail ? 'account' : 'login')}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-medium bg-[#14141E] text-white border border-white/10"
+              className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-lg text-sm font-medium bg-[#14141E] text-white border border-white/10 min-h-[44px]"
             >
               {userEmail && userAvatarUrl && (
                 <img
@@ -213,9 +216,10 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => handleNav('cashier')}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-3 rounded-lg text-sm font-medium bg-emerald-500/20 text-white border border-emerald-500/40"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-lg text-sm font-medium bg-emerald-500/20 text-white border border-emerald-500/40 min-h-[44px]"
               >
-                <span>Cashier</span>
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>Cashier Desk</span>
                 {cashierAlertCount > 0 && (
                   <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-400 text-black rounded-full">
                     {cashierAlertCount}
@@ -227,9 +231,9 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => handleNav('admin')}
-                className="flex-1 px-3 py-3 rounded-lg text-sm font-medium bg-[#3B82F6]/20 text-white border border-[#3B82F6]/40"
+                className="w-full sm:col-span-2 inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-lg text-sm font-medium bg-[#3B82F6]/20 text-white border border-[#3B82F6]/40 min-h-[44px]"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#3B82F6]" />
+                <ShieldCheck className="w-4 h-4 text-[#3B82F6]" />
                 <span>{isDeveloperAdmin ? 'Admin Studio' : 'Producer Studio'}</span>
               </button>
             )}

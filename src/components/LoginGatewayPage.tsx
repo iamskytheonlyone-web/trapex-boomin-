@@ -15,7 +15,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { AuthErrorDetails, isEmbeddedIframe } from '../lib/firebase';
+import { AuthErrorDetails, FIREBASE_PROJECT_ID, isEmbeddedIframe } from '../lib/firebase';
 import { SafePasswordAccount, SavedDpAccount } from '../types';
 
 export const PENDING_SIGNUP_STORAGE_KEY = 'trapex_pending_signup_v1';
@@ -311,14 +311,14 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
     <div className="min-h-screen bg-[#09090D] text-[#F4F4F6] flex flex-col">
       {/* Compact Top Bar */}
       <header className="border-b border-white/[0.08] bg-[#09090D]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <img
               src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
               alt="TRAPEX BOOMIN emblem"
-              className="w-10 h-10 rounded-lg object-cover border border-white/15 bg-[#09090D]"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover border border-white/15 bg-[#09090D] shrink-0"
             />
-            <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[#F4F4F6]">
+            <span className="font-display font-extrabold text-base sm:text-xl tracking-tight text-[#F4F4F6] truncate">
               TRAPEX <span className="text-[#8B5CF6]">BOOMIN</span>
             </span>
           </div>
@@ -326,7 +326,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
           <button
             type="button"
             onClick={onContinueAsGuest}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold bg-[#14141E] hover:bg-[#1E1E2D] text-[#D4D4D8] hover:text-white border border-white/10 rounded-lg transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-[#14141E] hover:bg-[#1E1E2D] text-[#D4D4D8] hover:text-white border border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
           >
             <span>Explore Store</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -334,17 +334,17 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
         </div>
       </header>
 
-      {/* Main TikTok-Style Sign In / Sign Up Gateway */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 lg:py-12 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      {/* Main Sign In / Sign Up Gateway */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 lg:py-12 grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
         {/* Left Column: Worldwide Brand Intro */}
-        <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+        <div className="lg:col-span-6 space-y-4 sm:space-y-6 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111118] border border-white/10">
             <Globe className="w-4 h-4 text-[#8B5CF6]" />
             <span className="text-xs font-mono text-[#D4D4D8]">Worldwide Beat Marketplace</span>
           </div>
 
           <div className="space-y-3">
-            <h1 className="font-display font-extrabold text-4xl sm:text-5xl tracking-tight leading-[1.08] text-[#F4F4F6]">
+            <h1 className="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.08] text-[#F4F4F6]">
               YOUR NEXT HIT <span className="text-[#8B5CF6]">STARTS HERE.</span>
             </h1>
             <p className="text-sm sm:text-base text-[#A1A1AA] max-w-lg mx-auto lg:mx-0 leading-relaxed">
@@ -473,6 +473,20 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                   </div>
                 </div>
 
+                {authError.code === 'auth/unauthorized-domain' && FIREBASE_PROJECT_ID && (
+                  <div className="pt-1">
+                    <a
+                      href={`https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Firebase Authorized Domains Settings</span>
+                    </a>
+                  </div>
+                )}
+
                 {authError.isPopupBlocked && (
                   <div className="flex flex-col sm:flex-row gap-2 pt-1">
                     {inIframe ? (
@@ -509,7 +523,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                     <p className="text-[11px] font-mono uppercase tracking-wider text-[#A1A1AA]">
                       Saved Accounts (Tap Profile Picture to Sign In)
                     </p>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {savedAccounts.map((acc) => (
                         <div
                           key={acc.email}
@@ -786,7 +800,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         <label htmlFor="signup-pass-email" className="text-xs text-[#A1A1AA]">
                           Gmail / Email Address *
                         </label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                           <input
                             id="signup-pass-email"
                             type="email"
@@ -794,13 +808,13 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                             value={emailHint}
                             onChange={(e) => setEmailHint(e.target.value)}
                             placeholder="you@gmail.com"
-                            className="flex-1 px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                            className="flex-1 px-3 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
                           />
                           <button
                             type="button"
                             disabled={sendingCode}
                             onClick={() => handleRequestGmailCode('signup')}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#1B1B2B] hover:bg-[#27273D] border border-[#7C3AED]/50 text-white rounded-xl whitespace-nowrap"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold bg-[#1B1B2B] hover:bg-[#27273D] border border-[#7C3AED]/50 text-white rounded-xl whitespace-nowrap min-h-[42px]"
                           >
                             <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
                             <span>{sendingCode ? 'Sending...' : codeSent ? 'Resend' : 'Send Code'}</span>

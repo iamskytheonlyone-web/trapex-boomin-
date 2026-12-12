@@ -187,4 +187,15 @@ export interface SafePasswordAccount {
   lastLoginAt: string | null;
 }
 
+export interface OrderChatMessage {
+  id: string;
+  orderId: string;
+  senderId: string;
+  senderEmail: string;
+  senderName: string;
+  senderRole: 'buyer' | 'cashier' | 'admin';
+  text: string;
+  createdAt?: unknown;
+}
+
 export type AppPage = 'login' | 'home' | 'store' | 'licensing' | 'about' | 'contact' | 'account' | 'cashier' | 'admin';

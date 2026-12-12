@@ -11,6 +11,7 @@ import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
+export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
@@ -60,7 +61,7 @@ export function formatAuthError(error: unknown): AuthErrorDetails {
       return {
         code,
         isPopupBlocked: false,
-        message: `Domain "${host}" is not authorized in Firebase Authentication settings.`,
+        message: `Domain "${host}" is not authorized in Firebase Authentication. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains.`,
       };
     case 'auth/network-request-failed':
       return {

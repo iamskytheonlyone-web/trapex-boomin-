@@ -166,7 +166,7 @@ export default function App() {
     });
   }, []);
 
-  // Auth listener: detect Developer Admin, Main/Backup Producer, Cashier status, and saved DP
+  // Auth listener + basic profile hydration
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
@@ -175,75 +175,17 @@ export default function App() {
         const devAdmin = lowerEmail === ADMIN_PRIMARY_EMAIL;
         setIsDeveloperAdmin(devAdmin);
 
-        let detectedProducerRole: ProducerRoleType | null = null;
-        if (lowerEmail && !devAdmin) {
-          try {
-            const prodDoc = await getDoc(doc(db, 'producerEmails', lowerEmail));
-            if (prodDoc.exists() && Boolean(prodDoc.data()?.isActive)) {
-              detectedProducerRole = prodDoc.data()?.roleType === 'backup' ? 'backup' : 'main';
-            }
-          } catch {
-            detectedProducerRole = null;
-          }
-        }
-        setProducerRole(detectedProducerRole);
-
-        let adminFound = devAdmin || detectedProducerRole !== null;
-        if (!adminFound) {
-          try {
-            const adminDoc = await getDoc(doc(db, 'admins', u.uid));
-            adminFound = adminDoc.exists();
-          } catch {
-            adminFound = false;
-          }
-        }
-        setIsAdmin(adminFound);
-
-        let cashierDetected = adminFound;
-        if (!adminFound && lowerEmail) {
-          try {
-            const cashierDoc = await getDoc(doc(db, 'cashierEmails', lowerEmail));
-            cashierDetected = cashierDoc.exists() && Boolean(cashierDoc.data()?.isActive);
-          } catch {
-            cashierDetected = false;
-          }
-        }
-        setIsCashier(cashierDetected);
-
         let resolvedAvatar = u.photoURL || STUDIO_DP_OPTIONS[0].url;
-        let resolvedName = u.displayName || lowerEmail || 'Artist';
         try {
           const profSnap = await getDoc(doc(db, 'users', u.uid));
           if (profSnap.exists()) {
             const pdata = profSnap.data() as CustomerProfile;
             if (pdata.avatarUrl) resolvedAvatar = pdata.avatarUrl;
-            if (pdata.artistName || pdata.displayName) {
-              resolvedName = pdata.artistName || pdata.displayName;
-            }
           }
         } catch {
           // Use auth profile fallback
         }
         setUserAvatarUrl(resolvedAvatar);
-
-        if (lowerEmail) {
-          const roleLabel = devAdmin
-            ? 'Developer Admin'
-            : detectedProducerRole === 'main'
-              ? 'Main Producer'
-              : detectedProducerRole === 'backup'
-                ? 'Backup Producer'
-                : cashierDetected
-                  ? 'Cashier'
-                  : 'Artist';
-          upsertSavedDpAccount({
-            email: lowerEmail,
-            displayName: resolvedName,
-            avatarUrl: resolvedAvatar,
-            roleLabel,
-          });
-        }
-
         setActivePage((prev) => (prev === 'login' ? 'home' : prev));
       } else {
         setIsDeveloperAdmin(false);
@@ -255,7 +197,130 @@ export default function App() {
       setAuthReady(true);
     });
     return unsub;
-  }, [upsertSavedDpAccount]);
+  }, []);
+
+  // Live role listeners: automatically transform user profile when granted Cashier or Producer access
+  useEffect(() => {
+    if (!user || !user.emailVerified) return;
+
+    const lowerEmail = (user.email || '').toLowerCase().trim();
+    const devAdmin = lowerEmail === ADMIN_PRIMARY_EMAIL;
+
+    let liveProducerRole: ProducerRoleType | null = null;
+    let liveHasAdminDoc = false;
+    let liveHasCashierDoc = false;
+
+    const applyRoles = () => {
+      setProducerRole(liveProducerRole);
+      const nextAdmin = devAdmin || liveProducerRole !== null || liveHasAdminDoc;
+      const nextCashier = nextAdmin || liveHasCashierDoc;
+      setIsAdmin(nextAdmin);
+      setIsCashier(nextCashier);
+
+      if (lowerEmail) {
+        const roleLabel = devAdmin
+          ? 'Developer Admin'
+          : liveProducerRole === 'main'
+            ? 'Main Producer'
+            : liveProducerRole === 'backup'
+              ? 'Backup Producer'
+              : nextAdmin
+                ? 'Producer Admin'
+                : nextCashier
+                  ? 'Cashier'
+                  : 'Artist';
+
+        setSavedDpAccounts((prev) => {
+          const existing = prev.find((item) => item.email.toLowerCase() === lowerEmail);
+          const entry: SavedDpAccount = {
+            email: lowerEmail,
+            displayName: existing?.displayName || user.displayName || lowerEmail,
+            avatarUrl: existing?.avatarUrl || userAvatarUrl || user.photoURL || STUDIO_DP_OPTIONS[0].url,
+            roleLabel,
+          };
+          const filtered = prev.filter((item) => item.email.toLowerCase() !== lowerEmail);
+          const next = [entry, ...filtered].slice(0, 6);
+          try {
+            localStorage.setItem(SAVED_DP_STORAGE_KEY, JSON.stringify(next));
+          } catch {
+            // Ignore storage errors
+          }
+          return next;
+        });
+      }
+    };
+
+    applyRoles();
+
+    const unsubs: (() => void)[] = [];
+    let initializedProducer = false;
+    let initializedCashier = false;
+
+    if (lowerEmail && !devAdmin) {
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'producerEmails', lowerEmail),
+          (snap) => {
+            const nextRole: ProducerRoleType | null =
+              snap.exists() && Boolean(snap.data()?.isActive)
+                ? snap.data()?.roleType === 'backup'
+                  ? 'backup'
+                  : 'main'
+                : null;
+            if (initializedProducer && nextRole && nextRole !== liveProducerRole) {
+              showToast(`Profile updated to ${nextRole === 'main' ? 'Main Producer' : 'Backup Producer'}!`);
+            }
+            initializedProducer = true;
+            liveProducerRole = nextRole;
+            applyRoles();
+          },
+          () => {
+            initializedProducer = true;
+            liveProducerRole = null;
+            applyRoles();
+          }
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'cashierEmails', lowerEmail),
+          (snap) => {
+            const nextCashier = snap.exists() && Boolean(snap.data()?.isActive);
+            if (initializedCashier && nextCashier && !liveHasCashierDoc) {
+              showToast('Your account gained Cashier access! Profile updated.');
+            }
+            initializedCashier = true;
+            liveHasCashierDoc = nextCashier;
+            applyRoles();
+          },
+          () => {
+            initializedCashier = true;
+            liveHasCashierDoc = false;
+            applyRoles();
+          }
+        )
+      );
+    }
+
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'admins', user.uid),
+        (snap) => {
+          liveHasAdminDoc = snap.exists();
+          applyRoles();
+        },
+        () => {
+          liveHasAdminDoc = false;
+          applyRoles();
+        }
+      )
+    );
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [user, userAvatarUrl, showToast]);
 
   const syncUserProfileToFirestore = useCallback(
     async (signedInUser: User, options: GatewayAuthOptions): Promise<string> => {
@@ -814,6 +879,11 @@ export default function App() {
             customAccount={customAccount}
             orders={orders}
             licenses={licenses}
+            isAdmin={isAdmin}
+            isDeveloperAdmin={isDeveloperAdmin}
+            isCashier={isCashier}
+            producerRole={producerRole}
+            onNavigate={navigateTo}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onDownloadFile={handleDownloadFile}
@@ -883,7 +953,7 @@ export default function App() {
 
       {/* Studio Footer */}
       {activePage !== 'login' && (
-        <footer className="border-t border-white/[0.08] bg-[#09090D] pb-24">
+        <footer className="border-t border-white/[0.08] bg-[#09090D] pb-36 sm:pb-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="flex items-center gap-3.5">
               <img

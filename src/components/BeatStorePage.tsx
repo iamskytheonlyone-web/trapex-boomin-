@@ -69,7 +69,7 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
   }, [beats, selectedGenre, bpmFilter, searchQuery, sortBy]);
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8 pb-20">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-7 sm:space-y-8 pb-24">
       {/* Header Row */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="space-y-1.5">
@@ -113,7 +113,7 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by beat title, key (e.g. C# Minor), BPM, or mood..."
             aria-label="Search beats"
-            className="w-full pl-10 pr-9 py-2.5 text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6] placeholder:text-[#71717A]"
+            className="w-full pl-10 pr-9 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6] placeholder:text-[#71717A] min-h-[44px]"
           />
           {searchQuery && (
             <button
@@ -132,7 +132,7 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
             value={bpmFilter}
             onChange={(e) => setBpmFilter(e.target.value as BpmFilter)}
             aria-label="Filter by BPM range"
-            className="w-full px-3.5 py-2.5 text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6]"
+            className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6] min-h-[44px]"
           >
             <option value="all">All Tempos (BPM)</option>
             <option value="slow">Slow (&lt; 105 BPM)</option>
@@ -147,7 +147,7 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
             aria-label="Sort beats"
-            className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6]"
+            className="w-full pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6] min-h-[44px]"
           >
             <option value="featured">Sort: Featured</option>
             <option value="trending">Sort: Trending</option>

@@ -18,6 +18,7 @@ import { CartItem, CurrencyCode, DiscountCode, ManualPaymentMethod, Order } from
 import { formatMoney } from '../data/initialCatalog';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { BeatArtwork } from './BeatArtwork';
+import { OrderChatPanel } from './OrderChatPanel';
 
 interface CartDrawerProps {
   open: boolean;
@@ -188,17 +189,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const handleConfirmMoneySent = async (order: Order) => {
     setCheckoutError('');
-    const refText = sentRefInput.trim();
-    if (refText.length < 3) {
-      setCheckoutError('Enter the transaction ID or receipt code after sending the money.');
-      return;
-    }
+    const refText = sentRefInput.trim().slice(0, 200);
 
     setBusy(true);
     try {
       await updateDoc(doc(db, 'orders', order.id), {
         status: 'payment_sent',
-        paymentReference: refText.slice(0, 200),
+        paymentReference: refText,
         payerPhone: (payerPhone.trim() || order.payerPhone || '').slice(0, 40),
         paymentNote: order.paymentNote || '',
         updatedAt: serverTimestamp(),
@@ -206,7 +203,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       setSubmittedOrder({
         ...order,
         status: 'payment_sent',
-        paymentReference: refText.slice(0, 200),
+        paymentReference: refText,
       });
       setSentRefInput('');
     } catch (err) {
@@ -338,18 +335,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
                   </div>
 
-                  {/* Buyer enters transaction ID after sending money */}
+                  {/* Buyer optionally enters transaction ID after sending money */}
                   <div className="p-4 rounded-xl bg-[#111118] border border-white/10 space-y-3">
                     <label htmlFor="drawer-tx-ref" className="block text-xs font-semibold text-[#F4F4F6]">
-                      Already sent the money? Enter your Transaction ID to notify the cashier:
+                      Already sent the money? Notify the cashier (Transaction ID is optional):
                     </label>
                     <input
                       id="drawer-tx-ref"
                       type="text"
                       value={sentRefInput}
                       onChange={(e) => setSentRefInput(e.target.value)}
-                      placeholder="e.g. MP241210.1452.A8831 or Cash Desk"
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/15 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] font-mono outline-none"
+                      placeholder="Transaction ID (Optional — or leave blank)"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/15 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] font-mono outline-none"
                     />
                     {checkoutError && (
                       <p className="text-xs text-amber-300">{checkoutError}</p>
@@ -376,7 +373,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       Payment Sent — Cashier Confirming Receipt
                     </p>
                     <p className="text-xs text-[#D4D4D8] leading-relaxed">
-                      We notified the cashier with your reference <span className="font-mono text-white">{liveOrder.paymentReference}</span>. As soon as the cashier confirms they received the money, your beat downloads unlock automatically!
+                      {liveOrder.paymentReference
+                        ? <>We notified the cashier with your reference <span className="font-mono text-white">{liveOrder.paymentReference}</span>. </>
+                        : 'We notified the cashier that you sent the money. '}
+                      As soon as the cashier confirms receipt, your beat downloads unlock automatically!
                     </p>
                   </div>
                 </div>
@@ -391,7 +391,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       Money Received! Your Beat is Ready
                     </p>
                     <p className="text-xs text-[#D4D4D8] leading-relaxed">
-                      Cashier <span className="font-mono text-emerald-300">{liveOrder.approvedBy}</span> confirmed your payment. Your MP3, WAV, and STEM files are now unlocked in your Customer Vault.
+                      Cashier <span className="font-mono text-emerald-300">{liveOrder.approvedBy}</span> confirmed your payment. Your MP3, WAV, and STEM files are now unlocked in your Account Vault.
                     </p>
                   </div>
                 </div>
@@ -399,8 +399,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
               {liveOrder.status === 'failed' && (
                 <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-200">
-                  This beat request was declined by the cashier. Contact studio support if you already sent funds.
+                  This beat request was declined by the cashier. Chat with the cashier below if you already sent funds.
                 </div>
+              )}
+
+              {/* Live Buyer <-> Cashier Chat */}
+              {user && (
+                <OrderChatPanel
+                  orderId={liveOrder.id}
+                  user={user}
+                  viewerRole="buyer"
+                  viewerName={liveOrder.customerName || user.displayName || 'Buyer'}
+                  defaultOpen
+                />
               )}
 
               {/* Summary card */}
@@ -418,7 +429,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     {liveOrder.paymentProvider.replace('_', ' ')}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#A1A1AA]">
+                <div className="flex justify-between gap-4 text-[#A1A1AA]">
                   <span>Beats</span>
                   <span className="text-[#F4F4F6] text-right">
                     {liveOrder.items.map((i) => `${i.beatTitle} (${i.licenseName})`).join(', ')}
@@ -542,9 +553,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   Preferred Payment Method
                 </p>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
-                    { id: 'mobile_money', label: 'Mobile Money', sub: 'MTN / Airtel UG', icon: Smartphone },
+                    { id: 'mobile_money', label: 'Mobile Money', sub: 'MTN / Airtel MoMo', icon: Smartphone },
                     { id: 'bank_transfer', label: 'Bank Transfer', sub: 'Local / Intl', icon: Building2 },
                     { id: 'cash_studio', label: 'Studio Cash', sub: 'In-Person Desk', icon: Banknote },
                   ].map((m) => {
@@ -555,15 +566,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         key={m.id}
                         type="button"
                         onClick={() => setPaymentMethod(m.id as ManualPaymentMethod)}
-                        className={`p-2.5 rounded-xl border text-left space-y-1 transition-colors ${
+                        className={`p-3 sm:p-2.5 rounded-xl border text-left flex sm:block items-center gap-3 sm:space-y-1 transition-colors min-h-[44px] ${
                           active
                             ? 'bg-[#7C3AED]/15 border-[#7C3AED] text-white'
                             : 'bg-[#111118] border-white/10 text-[#A1A1AA]'
                         }`}
                       >
-                        <Icon className="w-4 h-4 text-[#8B5CF6]" />
-                        <p className="text-xs font-semibold text-[#F4F4F6] truncate">{m.label}</p>
-                        <p className="text-[10px] text-[#A1A1AA] truncate">{m.sub}</p>
+                        <Icon className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#F4F4F6] truncate">{m.label}</p>
+                          <p className="text-[10px] text-[#A1A1AA] truncate">{m.sub}</p>
+                        </div>
                       </button>
                     );
                   })}
@@ -591,7 +604,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Artist / Billing Name"
                       aria-label="Artist or billing name"
-                      className="px-3 py-2 text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+                      className="px-3 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
                     />
                     <input
                       type="tel"
@@ -599,7 +612,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       onChange={(e) => setPayerPhone(e.target.value)}
                       placeholder="Your Phone (e.g. +2567...)"
                       aria-label="Your phone number"
-                      className="px-3 py-2 text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+                      className="px-3 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
                     />
                   </div>
                   <input
@@ -608,7 +621,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     onChange={(e) => setPaymentNote(e.target.value)}
                     placeholder="Optional note for the cashier"
                     aria-label="Optional cashier note"
-                    className="w-full px-3 py-2 text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+                    className="w-full px-3 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
                   />
                 </div>
               </div>
