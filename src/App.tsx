@@ -1108,6 +1108,17 @@ export default function App() {
         onPrev={() => handlePrevNext(-1)}
         onNext={() => handlePrevNext(1)}
         onBuyCurrent={(b) => setLicenseModalBeat(b)}
+        onPreviewLimitReached={(beat) => {
+          setIsPlaying(false);
+          if (beat.isExclusiveSold) {
+            showToast(`30s premiere ended for "${beat.title}" (Exclusive Sold).`);
+            return;
+          }
+          showToast(`30s premiere ended for "${beat.title}". Choose a license to purchase!`);
+          if (activePage !== 'login') {
+            setLicenseModalBeat(beat);
+          }
+        }}
         onPlayCountIncrement={(beatId) => {
           setBeats((prev) =>
             prev.map((b) => (b.id === beatId ? { ...b, plays: b.plays + 1 } : b))

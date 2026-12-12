@@ -317,7 +317,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {studioInfo.studioName} — {studioInfo.streetAddress}
                   </p>
                   <p className="text-[11px] text-[#A1A1AA] break-words">
-                    {studioInfo.cityCountry} · {studioInfo.studioHours}
+                    {studioInfo.cityCountry}
                   </p>
                 </div>
               </div>

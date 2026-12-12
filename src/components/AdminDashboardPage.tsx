@@ -139,7 +139,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       streetAddress: (studioDraft.streetAddress || 'Mankindye').trim().slice(0, 240),
       cityCountry: (studioDraft.cityCountry || 'Kampala, Uganda').trim().slice(0, 160),
       landmarkNote: (studioDraft.landmarkNote || '').trim().slice(0, 300),
-      studioHours: (studioDraft.studioHours || '').trim().slice(0, 120),
+      studioHours: '',
       bookingEmail: (studioDraft.bookingEmail || '').trim().slice(0, 160),
       whatsappNumber: (studioDraft.whatsappNumber || '').trim().slice(0, 40),
       instagramUrl: (studioDraft.instagramUrl || '').trim().slice(0, 300),
@@ -1670,36 +1670,20 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label htmlFor="studio-city-input" className="text-xs text-[#A1A1AA]">
-                    City &amp; Country
-                  </label>
-                  <input
-                    id="studio-city-input"
-                    type="text"
-                    required
-                    maxLength={160}
-                    value={studioDraft.cityCountry}
-                    onChange={(e) => setStudioDraft({ ...studioDraft, cityCountry: e.target.value })}
-                    placeholder="Kampala, Uganda"
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="studio-hours-input" className="text-xs text-[#A1A1AA]">
-                    Opening Hours
-                  </label>
-                  <input
-                    id="studio-hours-input"
-                    type="text"
-                    maxLength={120}
-                    value={studioDraft.studioHours}
-                    onChange={(e) => setStudioDraft({ ...studioDraft, studioHours: e.target.value })}
-                    placeholder="Mon – Sat · 9 AM – 9 PM"
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label htmlFor="studio-city-input" className="text-xs text-[#A1A1AA]">
+                  City &amp; Country
+                </label>
+                <input
+                  id="studio-city-input"
+                  type="text"
+                  required
+                  maxLength={160}
+                  value={studioDraft.cityCountry}
+                  onChange={(e) => setStudioDraft({ ...studioDraft, cityCountry: e.target.value })}
+                  placeholder="Kampala, Uganda"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                />
               </div>
 
               <div className="space-y-1.5">

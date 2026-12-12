@@ -20,7 +20,7 @@ export const DEFAULT_STUDIO_INFO: StudioInfo = {
   cityCountry: 'Kampala, Uganda',
   landmarkNote:
     'Located in Mankindye, Kampala · Open for in-person beat listening, vocal recording bookings, studio cash desk & worldwide online delivery.',
-  studioHours: 'Mon – Sat · 9:00 AM – 9:00 PM EAT',
+  studioHours: '',
   bookingEmail: 'booking@trapexboomin.com',
   whatsappNumber: '+256 700 000 000',
   instagramUrl: 'https://instagram.com/trapexboomin',

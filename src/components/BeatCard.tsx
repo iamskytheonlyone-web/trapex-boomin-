@@ -39,7 +39,8 @@ export const BeatCard: React.FC<BeatCardProps> = ({
         <button
           type="button"
           onClick={() => onTogglePlay(beat)}
-          aria-label={active ? `Pause ${beat.title}` : `Play preview of ${beat.title}`}
+          aria-label={active ? `Pause ${beat.title}` : `Play 30s premiere of ${beat.title}`}
+          title={active ? `Pause ${beat.title}` : 'Listen to 30s beat premiere before purchasing'}
           className={`absolute bottom-3 left-3 w-11 h-11 rounded-full flex items-center justify-center transition-all duration-150 ${
             active
               ? 'bg-[#7C3AED] text-white shadow-lg shadow-[#7C3AED]/40'

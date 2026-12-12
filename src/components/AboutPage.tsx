@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   Check,
-  Clock,
   Code2,
   Copy,
   Edit3,
@@ -149,12 +148,6 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             </div>
 
             <div className="space-y-2.5 text-xs sm:text-sm">
-              {studioInfo.studioHours && (
-                <div className="flex items-center gap-2.5 text-[#D4D4D8]">
-                  <Clock className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                  <span>{studioInfo.studioHours}</span>
-                </div>
-              )}
               {studioInfo.whatsappNumber && (
                 <div className="flex items-center gap-2.5 text-[#D4D4D8]">
                   <Phone className="w-4 h-4 text-emerald-400 shrink-0" />

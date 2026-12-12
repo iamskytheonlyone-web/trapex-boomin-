@@ -37,14 +37,14 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'iamskytheonlyone@gmail.com').to
 const SIGNING_SECRET = process.env.PAYMENT_SIGNING_SECRET || crypto.randomBytes(32).toString('hex');
 
 const DEFAULT_AUDIO_CATALOG: Record<string, BeatAudioSpec> = {
-  'beat-midnight-kampala': { id: 'beat-midnight-kampala', title: 'Midnight Kampala', genre: 'Drill', bpm: 142, musicalKey: 'C# Minor', durationSec: 22 },
-  'beat-obsidian-crown': { id: 'beat-obsidian-crown', title: 'Obsidian Crown', genre: 'Trap', bpm: 148, musicalKey: 'F Minor', durationSec: 22 },
-  'beat-kampala-gold': { id: 'beat-kampala-gold', title: 'Kampala Gold', genre: 'Afrobeat', bpm: 108, musicalKey: 'A Minor', durationSec: 22 },
-  'beat-velvet-horizon': { id: 'beat-velvet-horizon', title: 'Velvet Horizon', genre: 'R&B', bpm: 94, musicalKey: 'D# Minor', durationSec: 24 },
-  'beat-neon-echoes': { id: 'beat-neon-echoes', title: 'Neon Echoes', genre: 'Melodic Trap', bpm: 136, musicalKey: 'G Minor', durationSec: 22 },
-  'beat-concrete-cipher': { id: 'beat-concrete-cipher', title: 'Concrete Cipher', genre: 'Boom Bap', bpm: 90, musicalKey: 'E Minor', durationSec: 24 },
-  'beat-skyline-anthem': { id: 'beat-skyline-anthem', title: 'Skyline Anthem', genre: 'Hip-Hop', bpm: 98, musicalKey: 'Bb Minor', durationSec: 22 },
-  'beat-phantom-808': { id: 'beat-phantom-808', title: 'Phantom 808', genre: 'Trap', bpm: 154, musicalKey: 'D Minor', durationSec: 20 },
+  'beat-midnight-kampala': { id: 'beat-midnight-kampala', title: 'Midnight Kampala', genre: 'Drill', bpm: 142, musicalKey: 'C# Minor', durationSec: 30 },
+  'beat-obsidian-crown': { id: 'beat-obsidian-crown', title: 'Obsidian Crown', genre: 'Trap', bpm: 148, musicalKey: 'F Minor', durationSec: 30 },
+  'beat-kampala-gold': { id: 'beat-kampala-gold', title: 'Kampala Gold', genre: 'Afrobeat', bpm: 108, musicalKey: 'A Minor', durationSec: 30 },
+  'beat-velvet-horizon': { id: 'beat-velvet-horizon', title: 'Velvet Horizon', genre: 'R&B', bpm: 94, musicalKey: 'D# Minor', durationSec: 30 },
+  'beat-neon-echoes': { id: 'beat-neon-echoes', title: 'Neon Echoes', genre: 'Melodic Trap', bpm: 136, musicalKey: 'G Minor', durationSec: 30 },
+  'beat-concrete-cipher': { id: 'beat-concrete-cipher', title: 'Concrete Cipher', genre: 'Boom Bap', bpm: 90, musicalKey: 'E Minor', durationSec: 30 },
+  'beat-skyline-anthem': { id: 'beat-skyline-anthem', title: 'Skyline Anthem', genre: 'Hip-Hop', bpm: 98, musicalKey: 'Bb Minor', durationSec: 30 },
+  'beat-phantom-808': { id: 'beat-phantom-808', title: 'Phantom 808', genre: 'Trap', bpm: 154, musicalKey: 'D Minor', durationSec: 30 },
 };
 
 const audioCache = new Map<string, Buffer>();
@@ -53,7 +53,7 @@ function getCachedAudio(spec: BeatAudioSpec): Buffer {
   const cacheKey = `${spec.id}-${spec.genre}-${spec.bpm}-${spec.musicalKey}`;
   const cached = audioCache.get(cacheKey);
   if (cached) return cached;
-  const generated = synthesizeBeatWav(spec, 'full', spec.durationSec || 22);
+  const generated = synthesizeBeatWav(spec, 'full', spec.durationSec || 30);
   audioCache.set(cacheKey, generated);
   return generated;
 }
@@ -825,7 +825,7 @@ async function startServer() {
       genre,
       bpm: Math.max(60, Math.min(200, bpmNum)),
       musicalKey: keyStr,
-      durationSec: baseSpec?.durationSec || 22,
+      durationSec: baseSpec?.durationSec || 30,
     };
     const wavBuffer = getCachedAudio(spec);
     sendRangeBuffer(req, res, wavBuffer, 'audio/wav');

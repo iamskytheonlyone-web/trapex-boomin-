@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, ShoppingBag, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { Pause, Play, RotateCcw, ShoppingBag, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { Beat, CurrencyCode } from '../types';
 import { formatMoney } from '../data/initialCatalog';
 import { BeatArtwork } from './BeatArtwork';
+
+const PREVIEW_LIMIT_SEC = 30;
 
 interface AudioPlayerBarProps {
   currentBeat: Beat | null;
@@ -12,6 +14,7 @@ interface AudioPlayerBarProps {
   onPrev: () => void;
   onNext: () => void;
   onBuyCurrent: (beat: Beat) => void;
+  onPreviewLimitReached?: (beat: Beat) => void;
   onPlayCountIncrement?: (beatId: string) => void;
   hiddenUi?: boolean;
 }
@@ -31,6 +34,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   onPrev,
   onNext,
   onBuyCurrent,
+  onPreviewLimitReached,
   onPlayCountIncrement,
   hiddenUi = false,
 }) => {
@@ -39,7 +43,15 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.85);
   const [muted, setMuted] = useState(false);
+  const [previewEnded, setPreviewEnded] = useState(false);
   const lastTrackedBeatRef = useRef<string | null>(null);
+  const previewReachedRef = useRef<boolean>(false);
+
+  const previewDuration = useMemo(() => {
+    if (!currentBeat) return PREVIEW_LIMIT_SEC;
+    if (duration > 0) return Math.min(duration, PREVIEW_LIMIT_SEC);
+    return Math.min(currentBeat.durationSec || PREVIEW_LIMIT_SEC, PREVIEW_LIMIT_SEC);
+  }, [currentBeat, duration]);
 
   // Deterministic waveform profile per beat
   const waveformBars = useMemo(() => {
@@ -61,9 +73,22 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       el.src = currentBeat.previewUrl;
       el.load();
       setCurrentTime(0);
+      setDuration(0);
+      setPreviewEnded(false);
+      previewReachedRef.current = false;
     }
 
     if (isPlaying) {
+      if (el.currentTime >= previewDuration - 0.35 || el.ended) {
+        try {
+          el.currentTime = 0;
+        } catch {
+          // ignore if stream not ready
+        }
+        setCurrentTime(0);
+        setPreviewEnded(false);
+        previewReachedRef.current = false;
+      }
       el.play().catch(() => {
         // Ignore autoplay rejection until user gesture
       });
@@ -74,7 +99,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
     } else {
       el.pause();
     }
-  }, [currentBeat, isPlaying, onPlayCountIncrement]);
+  }, [currentBeat, isPlaying, previewDuration, onPlayCountIncrement]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -82,19 +107,39 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
     }
   }, [volume, muted]);
 
+  const finishPreview = (el: HTMLAudioElement, targetTime: number) => {
+    if (!currentBeat || previewReachedRef.current) return;
+    previewReachedRef.current = true;
+    el.pause();
+    try {
+      el.currentTime = targetTime;
+    } catch {
+      // ignore seek edge cases
+    }
+    setCurrentTime(targetTime);
+    setPreviewEnded(true);
+    onPreviewLimitReached?.(currentBeat);
+  };
+
   const handleSeekRatio = (ratio: number) => {
     const el = audioRef.current;
-    if (!el || !duration) return;
+    if (!el || !previewDuration) return;
     const clamped = Math.max(0, Math.min(1, ratio));
-    el.currentTime = clamped * duration;
-    setCurrentTime(el.currentTime);
+    const targetSec = clamped * previewDuration;
+    el.currentTime = targetSec;
+    setCurrentTime(targetSec);
+    if (targetSec < previewDuration - 0.5) {
+      previewReachedRef.current = false;
+      setPreviewEnded(false);
+    }
   };
 
   if (!currentBeat) {
     return null;
   }
 
-  const progressRatio = duration > 0 ? currentTime / duration : 0;
+  const clampedTime = Math.min(currentTime, previewDuration);
+  const progressRatio = previewDuration > 0 ? clampedTime / previewDuration : 0;
 
   return (
     <aside
@@ -108,14 +153,21 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       <audio
         ref={audioRef}
         preload="metadata"
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime;
+          if (t >= previewDuration) {
+            finishPreview(e.currentTarget, previewDuration);
+            return;
+          }
+          setCurrentTime(t);
+        }}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || currentBeat.durationSec)}
-        onEnded={onNext}
+        onEnded={(e) => finishPreview(e.currentTarget, previewDuration)}
       />
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-[74px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 sm:gap-6">
         {/* Track Info */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-none sm:w-56">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-none sm:w-60">
           <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-[#181824] shrink-0 border border-white/10">
             <BeatArtwork beat={currentBeat} />
           </div>
@@ -123,8 +175,14 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             <p className="text-xs sm:text-sm font-display font-bold text-[#F4F4F6] truncate">
               {currentBeat.title}
             </p>
-            <p className="text-[10px] sm:text-[11px] text-[#A1A1AA] font-mono truncate">
-              {currentBeat.genre} · {currentBeat.bpm} BPM · {currentBeat.musicalKey}
+            <p
+              className={`text-[10px] sm:text-[11px] font-mono truncate ${
+                previewEnded ? 'text-amber-300 font-semibold' : 'text-[#A1A1AA]'
+              }`}
+            >
+              {previewEnded
+                ? '30s Premiere Ended · Purchase Beat'
+                : `30s Premiere · ${currentBeat.genre} · ${currentBeat.bpm} BPM`}
             </p>
           </div>
         </div>
@@ -142,10 +200,17 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <button
             type="button"
             onClick={onTogglePlay}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? 'Pause' : previewEnded ? 'Replay 30s premiere' : 'Play 30s premiere'}
+            title={isPlaying ? 'Pause' : previewEnded ? 'Replay 30s premiere' : 'Play 30s premiere'}
             className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center transition-colors shadow-md shadow-[#7C3AED]/30"
           >
-            {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+            {isPlaying ? (
+              <Pause className="w-4 h-4 fill-current" />
+            ) : previewEnded ? (
+              <RotateCcw className="w-4 h-4" />
+            ) : (
+              <Play className="w-4 h-4 fill-current ml-0.5" />
+            )}
           </button>
           <button
             type="button"
@@ -157,16 +222,16 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           </button>
         </div>
 
-        {/* Interactive Waveform Scrubber (full-width second row on mobile, center-flex on desktop) */}
+        {/* Interactive 30s Waveform Scrubber */}
         <div className="order-4 sm:order-2 w-full sm:w-auto sm:flex-1 flex items-center gap-2 min-w-0 sm:max-w-xl">
           <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#A1A1AA] w-8 sm:w-9 text-right shrink-0">
-            {formatSeconds(currentTime)}
+            {formatSeconds(clampedTime)}
           </span>
 
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Seek audio position"
+            aria-label="Seek 30-second beat premiere position"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progressRatio * 100)}
@@ -198,7 +263,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           </div>
 
           <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#A1A1AA] w-8 sm:w-9 shrink-0">
-            {formatSeconds(duration || currentBeat.durationSec)}
+            {formatSeconds(previewDuration)}
           </span>
         </div>
 
@@ -232,11 +297,21 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             type="button"
             disabled={currentBeat.isExclusiveSold}
             onClick={() => onBuyCurrent(currentBeat)}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:bg-white/10 text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[38px]"
+            className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold disabled:bg-white/10 text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
+              previewEnded && !currentBeat.isExclusiveSold
+                ? 'bg-emerald-600 hover:bg-emerald-500 ring-2 ring-emerald-400/50'
+                : 'bg-[#7C3AED] hover:bg-[#6D28D9]'
+            }`}
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{formatMoney(currentBeat.basePrice, currency)}</span>
-            <span className="sm:hidden">Buy</span>
+            <span className="hidden sm:inline">
+              {currentBeat.isExclusiveSold
+                ? 'Sold'
+                : previewEnded
+                  ? `Purchase · ${formatMoney(currentBeat.basePrice, currency)}`
+                  : formatMoney(currentBeat.basePrice, currency)}
+            </span>
+            <span className="sm:hidden">{currentBeat.isExclusiveSold ? 'Sold' : previewEnded ? 'Purchase' : 'Buy'}</span>
           </button>
         </div>
       </div>

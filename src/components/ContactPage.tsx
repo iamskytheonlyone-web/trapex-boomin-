@@ -187,7 +187,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
                   <p className="font-medium text-[#F4F4F6]">{studioInfo.studioName}</p>
                   <p className="text-xs text-[#D4D4D8]">{studioInfo.streetAddress}</p>
                   <p className="text-xs text-[#A1A1AA]">
-                    {studioInfo.cityCountry} · {studioInfo.studioHours}
+                    {studioInfo.cityCountry}
                   </p>
                   <a
                     href={buildMapsHref(studioInfo)}
