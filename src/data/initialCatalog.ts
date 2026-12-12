@@ -1,4 +1,4 @@
-import { Beat, CurrencyCode, Genre, LicensePackage } from '../types';
+import { Beat, CurrencyCode, Genre, LicensePackage, StudioInfo } from '../types';
 
 export const GENRES: Genre[] = [
   'Trap',
@@ -12,6 +12,24 @@ export const GENRES: Genre[] = [
 
 export const ADMIN_PRIMARY_EMAIL = 'iamskytheonlyone@gmail.com';
 export const UGX_RATE = 3700; // 1 USD = 3,700 UGX reference rate
+
+export const DEFAULT_STUDIO_INFO: StudioInfo = {
+  id: 'studioProfile',
+  studioName: 'TRAPEX BOOMIN Studios',
+  streetAddress: 'Plot 14, Studio Lane, Bukoto — Ntinda Road',
+  cityCountry: 'Kampala, Uganda (Worldwide Online Delivery)',
+  landmarkNote: 'Open for in-person beat listening, vocal recording bookings & studio cash desk.',
+  studioHours: 'Mon – Sat · 9:00 AM – 9:00 PM EAT',
+  bookingEmail: 'booking@trapexboomin.com',
+  whatsappNumber: '+256 700 000 000',
+  instagramUrl: 'https://instagram.com/trapexboomin',
+  youtubeUrl: 'https://youtube.com/@trapexboomin',
+  tiktokUrl: 'https://tiktok.com/@trapexboomin',
+  xUrl: 'https://x.com/trapexboomin',
+  soundcloudUrl: 'https://soundcloud.com/trapexboomin',
+  spotifyUrl: 'https://open.spotify.com',
+  facebookUrl: 'https://facebook.com/trapexboomin',
+};
 
 export function usdToUgx(amountUsd: number): number {
   return Math.round((Number(amountUsd) || 0) * UGX_RATE);

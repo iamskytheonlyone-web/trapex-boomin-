@@ -35,7 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'home', label: 'Home' },
     { id: 'store', label: 'Beat Store' },
     { id: 'licensing', label: 'Licensing' },
-    { id: 'about', label: 'About' },
+    { id: 'about', label: 'Meet TRAPEX' },
     { id: 'contact', label: 'Contact' },
   ];
 

@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Mail, MessageCircle, Send } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Mail, MapPin, MessageCircle, Send } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { db } from '../lib/firebase';
+import { StudioInfo } from '../types';
+import { buildMapsHref, buildSocialLinks, buildWhatsAppHref } from '../lib/studioLinks';
 
 interface ContactPageProps {
   user: User | null;
+  studioInfo: StudioInfo;
 }
 
-export const ContactPage: React.FC<ContactPageProps> = ({ user }) => {
+export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) => {
   const [name, setName] = useState(user?.displayName || '');
   const [email, setEmail] = useState(user?.email || '');
   const [subject, setSubject] = useState('');
@@ -172,28 +175,53 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user }) => {
           </button>
         </form>
 
-        {/* Direct Channels, WhatsApp, Socials & Support */}
+        {/* Direct Channels, Address, WhatsApp, Socials & Support */}
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 space-y-5">
-            <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Direct Channels</h2>
+            <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Direct Channels &amp; Studio Address</h2>
 
             <div className="space-y-4 text-sm">
+              <div className="flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-[#8B5CF6] shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-medium text-[#F4F4F6]">{studioInfo.studioName}</p>
+                  <p className="text-xs text-[#D4D4D8]">{studioInfo.streetAddress}</p>
+                  <p className="text-xs text-[#A1A1AA]">
+                    {studioInfo.cityCountry} · {studioInfo.studioHours}
+                  </p>
+                  <a
+                    href={buildMapsHref(studioInfo)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5CF6] hover:text-[#A78BFA] pt-0.5"
+                  >
+                    <span>Open in Google Maps</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+
               <div className="flex items-start gap-3">
                 <Mail className="w-5 h-5 text-[#8B5CF6] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium text-[#F4F4F6]">Business &amp; Licensing Email</p>
                   <a
-                    href="mailto:booking@trapexboomin.com"
-                    className="text-[#A1A1AA] hover:text-white transition-colors"
+                    href={`mailto:${studioInfo.bookingEmail || 'booking@trapexboomin.com'}`}
+                    className="text-[#A1A1AA] hover:text-white transition-colors break-all"
                   >
-                    booking@trapexboomin.com
+                    {studioInfo.bookingEmail || 'booking@trapexboomin.com'}
                   </a>
                 </div>
               </div>
 
               <div className="pt-2">
                 <a
-                  href="https://wa.me/256700000000?text=Hello%20TRAPEX%20BOOMIN%2C%20I%20would%20like%20to%20inquire%20about%20a%20beat%20license."
+                  href={
+                    buildWhatsAppHref(
+                      studioInfo.whatsappNumber,
+                      'Hello TRAPEX BOOMIN, I would like to inquire about a beat license.'
+                    ) || 'https://wa.me/256700000000'
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors min-h-[44px]"
@@ -206,23 +234,19 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user }) => {
 
             <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
               <p className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">
-                Official Socials
+                Official Social Media Platforms
               </p>
-              <div className="grid grid-cols-2 gap-2.5 text-xs font-medium">
-                {[
-                  { label: 'Instagram', href: 'https://instagram.com' },
-                  { label: 'YouTube', href: 'https://youtube.com' },
-                  { label: 'SoundCloud', href: 'https://soundcloud.com' },
-                  { label: 'X / Twitter', href: 'https://x.com' },
-                ].map((social) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-medium">
+                {buildSocialLinks(studioInfo).map((social) => (
                   <a
-                    key={social.label}
+                    key={social.key}
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3.5 py-2.5 rounded-lg bg-[#161621] hover:bg-[#1E1E2D] border border-white/[0.06] text-[#D4D4D8] hover:text-white transition-colors text-center"
+                    className={`px-3.5 py-2.5 rounded-lg border transition-colors flex items-center justify-between gap-2 min-h-[42px] ${social.accentClass}`}
                   >
-                    {social.label}
+                    <span className="truncate font-semibold text-[#F4F4F6]">{social.label}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </a>
                 ))}
               </div>

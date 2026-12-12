@@ -193,6 +193,34 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "orderId", "senderId", "senderEmail", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "StudioInfo": {
+      "title": "StudioInfo",
+      "description": "Public TRAPEX BOOMIN studio location, booking channels, and official social media platform URLs managed by administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studioName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "streetAddress": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "cityCountry": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "landmarkNote": { "type": "string", "maxLength": 300 },
+        "studioHours": { "type": "string", "maxLength": 120 },
+        "bookingEmail": { "type": "string", "maxLength": 160 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "xUrl": { "type": "string", "maxLength": 300 },
+        "soundcloudUrl": { "type": "string", "maxLength": 300 },
+        "spotifyUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "studioName", "streetAddress", "cityCountry", "landmarkNote", "studioHours",
+        "bookingEmail", "whatsappNumber", "instagramUrl", "youtubeUrl", "tiktokUrl",
+        "xUrl", "soundcloudUrl", "spotifyUrl", "facebookUrl", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -235,6 +263,10 @@
     "/producerEmails/{emailId}": {
       "schema": { "$ref": "#/entities/ProducerApproval" },
       "description": "Main and Backup producer accounts granted access exclusively by the developer admin."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StudioInfo" },
+      "description": "Public studio physical address, contact details, and official social media links editable by admins/producers."
     }
   }
 }

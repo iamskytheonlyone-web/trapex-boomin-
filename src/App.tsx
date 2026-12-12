@@ -28,12 +28,16 @@ import {
   ProducerRoleType,
   SafePasswordAccount,
   SavedDpAccount,
+  StudioInfo,
 } from './types';
 import {
   ADMIN_PRIMARY_EMAIL,
+  DEFAULT_STUDIO_INFO,
   INITIAL_BEATS,
   INITIAL_LICENSES,
 } from './data/initialCatalog';
+import { buildSocialLinks } from './lib/studioLinks';
+import { ExternalLink, MapPin } from 'lucide-react';
 import {
   auth,
   AuthErrorDetails,
@@ -119,6 +123,8 @@ export default function App() {
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
   const [cashiers, setCashiers] = useState<CashierApproval[]>([]);
   const [producers, setProducers] = useState<ProducerApproval[]>([]);
+  const [studioInfo, setStudioInfo] = useState<StudioInfo>(DEFAULT_STUDIO_INFO);
+  const [adminInitialTab, setAdminInitialTab] = useState<'analytics' | 'studio'>('analytics');
 
   const [currency, setCurrency] = useState<CurrencyCode>('UGX');
   const [selectedGenre, setSelectedGenre] = useState<Genre | 'All'>('All');
@@ -457,6 +463,28 @@ export default function App() {
     };
   }, [authReady, isAdmin]);
 
+  // Live Studio Address & Social Media Platform Links listener
+  useEffect(() => {
+    if (!authReady) return;
+    const unsub = onSnapshot(
+      doc(db, 'siteSettings', 'studioProfile'),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Partial<StudioInfo>;
+          setStudioInfo({
+            ...DEFAULT_STUDIO_INFO,
+            ...data,
+            id: 'studioProfile',
+          });
+        }
+      },
+      () => {
+        // Fallback smoothly to DEFAULT_STUDIO_INFO if not yet seeded
+      }
+    );
+    return () => unsub();
+  }, [authReady]);
+
   const prevBuyerStatusesRef = useRef<Record<string, string> | null>(null);
   const prevStaffStatusesRef = useRef<Record<string, string> | null>(null);
 
@@ -783,7 +811,10 @@ export default function App() {
     }
   };
 
-  const navigateTo = (page: AppPage) => {
+  const navigateTo = (page: AppPage, resetAdminTab = true) => {
+    if (resetAdminTab && page === 'admin') {
+      setAdminInitialTab('analytics');
+    }
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -838,6 +869,7 @@ export default function App() {
             currentBeat={currentBeat}
             isPlaying={isPlaying}
             currency={currency}
+            studioInfo={studioInfo}
             onTogglePlay={handleTogglePlay}
             onBuyBeat={(b) => setLicenseModalBeat(b)}
             onNavigate={navigateTo}
@@ -869,9 +901,19 @@ export default function App() {
           />
         )}
 
-        {activePage === 'about' && <AboutPage onNavigate={navigateTo} />}
+        {activePage === 'about' && (
+          <AboutPage
+            studioInfo={studioInfo}
+            isAdmin={isAdmin}
+            onEditStudio={() => {
+              setAdminInitialTab('studio');
+              navigateTo('admin', false);
+            }}
+            onNavigate={navigateTo}
+          />
+        )}
 
-        {activePage === 'contact' && <ContactPage user={user} />}
+        {activePage === 'contact' && <ContactPage user={user} studioInfo={studioInfo} />}
 
         {activePage === 'account' && (
           <AccountPage
@@ -933,6 +975,9 @@ export default function App() {
             contactMessages={contactMessages}
             cashiers={cashiers}
             producers={producers}
+            studioInfo={studioInfo}
+            initialTab={adminInitialTab}
+            onStudioInfoSaved={(next) => setStudioInfo(next)}
             onCashiersChange={setCashiers}
             onProducersChange={setProducers}
             onBeatSaved={(saved) => {
@@ -954,44 +999,69 @@ export default function App() {
       {/* Studio Footer */}
       {activePage !== 'login' && (
         <footer className="border-t border-white/[0.08] bg-[#09090D] pb-36 sm:pb-24">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="flex items-center gap-3.5">
-              <img
-                src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
-                alt="TRAPEX BOOMIN official emblem"
-                className="w-12 h-12 rounded-xl object-cover border border-white/15 shrink-0 bg-[#09090D]"
-              />
-              <div className="space-y-1">
-                <p className="font-display font-extrabold text-base tracking-tight text-[#F4F4F6]">
-                  TRAPEX <span className="text-[#8B5CF6]">BOOMIN</span>
-                </p>
-                <p className="text-xs text-[#A1A1AA]">
-                  MAKE HITS. MAKE MOVES. MAKE HISTORY.
-                </p>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div className="flex items-center gap-3.5">
+                <img
+                  src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
+                  alt="TRAPEX BOOMIN official emblem"
+                  className="w-12 h-12 rounded-xl object-cover border border-white/15 shrink-0 bg-[#09090D]"
+                />
+                <div className="space-y-1">
+                  <p className="font-display font-extrabold text-base tracking-tight text-[#F4F4F6]">
+                    TRAPEX <span className="text-[#8B5CF6]">BOOMIN</span>
+                  </p>
+                  <p className="text-xs text-[#A1A1AA]">
+                    MAKE HITS. MAKE MOVES. MAKE HISTORY.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5 text-xs text-[#A1A1AA]">
+                <button type="button" onClick={() => navigateTo('store')} className="hover:text-white">
+                  Beat Store
+                </button>
+                <button type="button" onClick={() => navigateTo('licensing')} className="hover:text-white">
+                  Licensing
+                </button>
+                <button type="button" onClick={() => navigateTo('about')} className="hover:text-white">
+                  Meet TRAPEX
+                </button>
+                <button type="button" onClick={() => navigateTo('contact')} className="hover:text-white">
+                  Contact
+                </button>
+                <button type="button" onClick={() => navigateTo('account')} className="hover:text-white">
+                  Customer Vault
+                </button>
+              </div>
+
+              <p className="text-xs text-[#71717A] font-mono">
+                © {new Date().getFullYear()} TRAPEX BOOMIN
+              </p>
+            </div>
+
+            <div className="pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-2 text-xs text-[#A1A1AA]">
+                <MapPin className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  {studioInfo.studioName} · {studioInfo.streetAddress}, {studioInfo.cityCountry}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {buildSocialLinks(studioInfo).map((social) => (
+                  <a
+                    key={social.key}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-[#111118] hover:bg-[#191924] text-[#D4D4D8] hover:text-white border border-white/10 rounded-md"
+                  >
+                    <span>{social.label}</span>
+                    <ExternalLink className="w-2.5 h-2.5 opacity-75" />
+                  </a>
+                ))}
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center gap-6 text-xs text-[#A1A1AA]">
-              <button type="button" onClick={() => navigateTo('store')} className="hover:text-white">
-                Beat Store
-              </button>
-              <button type="button" onClick={() => navigateTo('licensing')} className="hover:text-white">
-                Licensing
-              </button>
-              <button type="button" onClick={() => navigateTo('about')} className="hover:text-white">
-                About
-              </button>
-              <button type="button" onClick={() => navigateTo('contact')} className="hover:text-white">
-                Contact
-              </button>
-              <button type="button" onClick={() => navigateTo('account')} className="hover:text-white">
-                Customer Vault
-              </button>
-            </div>
-
-            <p className="text-xs text-[#71717A] font-mono">
-              © {new Date().getFullYear()} TRAPEX BOOMIN
-            </p>
           </div>
         </footer>
       )}

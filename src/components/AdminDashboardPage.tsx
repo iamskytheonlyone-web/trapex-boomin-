@@ -8,6 +8,7 @@ import {
   KeyRound,
   Lock,
   Mail,
+  MapPin,
   Music,
   RefreshCw,
   ShieldCheck,
@@ -28,6 +29,7 @@ import {
   ProducerApproval,
   ProducerRoleType,
   SafePasswordAccount,
+  StudioInfo,
 } from '../types';
 import {
   formatDuration,
@@ -53,6 +55,9 @@ interface AdminDashboardPageProps {
   contactMessages: ContactMessage[];
   cashiers: CashierApproval[];
   producers: ProducerApproval[];
+  studioInfo: StudioInfo;
+  initialTab?: 'analytics' | 'studio';
+  onStudioInfoSaved: (next: StudioInfo) => void;
   onCashiersChange: (next: CashierApproval[]) => void;
   onProducersChange: (next: ProducerApproval[]) => void;
   onBeatSaved: (beat: Beat) => void;
@@ -72,13 +77,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   contactMessages,
   cashiers,
   producers,
+  studioInfo,
+  initialTab = 'analytics',
+  onStudioInfoSaved,
   onCashiersChange,
   onProducersChange,
   onBeatSaved,
   onBeatDeleted,
   onOpenCashierDesk,
 }) => {
-  const [tab, setTab] = useState<'analytics' | 'beats' | 'licenses' | 'orders' | 'access' | 'accounts' | 'discounts'>('analytics');
+  const [tab, setTab] = useState<
+    'analytics' | 'beats' | 'licenses' | 'orders' | 'access' | 'accounts' | 'discounts' | 'studio'
+  >(initialTab);
   const [seeding, setSeeding] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [cashierEmail, setCashierEmail] = useState('');
@@ -86,6 +96,20 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [producerEmail, setProducerEmail] = useState('');
   const [producerName, setProducerName] = useState('');
   const [newProducerRole, setNewProducerRole] = useState<ProducerRoleType>('main');
+
+  // Studio Address & Social Media Editor state
+  const [studioDraft, setStudioDraft] = useState<StudioInfo>(studioInfo);
+  const [savingStudio, setSavingStudio] = useState(false);
+
+  useEffect(() => {
+    setStudioDraft(studioInfo);
+  }, [studioInfo]);
+
+  useEffect(() => {
+    if (initialTab === 'studio') {
+      setTab('studio');
+    }
+  }, [initialTab]);
 
   // Developer Admin Accounts & Verification state
   const [passwordAccounts, setPasswordAccounts] = useState<SafePasswordAccount[]>([]);
@@ -104,6 +128,41 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   // License Edit State
   const [editingLic, setEditingLic] = useState<LicensePackage | null>(null);
   const [editingLicUgx, setEditingLicUgx] = useState(100000);
+
+  const handleSaveStudioInfo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingStudio(true);
+    setStatusMsg('');
+    const payload: StudioInfo = {
+      id: 'studioProfile',
+      studioName: (studioDraft.studioName || 'TRAPEX BOOMIN Studios').trim().slice(0, 120),
+      streetAddress: (studioDraft.streetAddress || 'Plot 14, Studio Lane, Bukoto — Ntinda Road').trim().slice(0, 240),
+      cityCountry: (studioDraft.cityCountry || 'Kampala, Uganda').trim().slice(0, 160),
+      landmarkNote: (studioDraft.landmarkNote || '').trim().slice(0, 300),
+      studioHours: (studioDraft.studioHours || '').trim().slice(0, 120),
+      bookingEmail: (studioDraft.bookingEmail || '').trim().slice(0, 160),
+      whatsappNumber: (studioDraft.whatsappNumber || '').trim().slice(0, 40),
+      instagramUrl: (studioDraft.instagramUrl || '').trim().slice(0, 300),
+      youtubeUrl: (studioDraft.youtubeUrl || '').trim().slice(0, 300),
+      tiktokUrl: (studioDraft.tiktokUrl || '').trim().slice(0, 300),
+      xUrl: (studioDraft.xUrl || '').trim().slice(0, 300),
+      soundcloudUrl: (studioDraft.soundcloudUrl || '').trim().slice(0, 300),
+      spotifyUrl: (studioDraft.spotifyUrl || '').trim().slice(0, 300),
+      facebookUrl: (studioDraft.facebookUrl || '').trim().slice(0, 300),
+    };
+    try {
+      await setDoc(doc(db, 'siteSettings', 'studioProfile'), {
+        ...payload,
+        updatedAt: serverTimestamp(),
+      });
+      onStudioInfoSaved(payload);
+      setStatusMsg('Updated Studio Address & Social Media links across Meet TRAPEX BOOMIN and Contact pages.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'siteSettings/studioProfile');
+    } finally {
+      setSavingStudio(false);
+    }
+  };
 
   const loadDeveloperAccounts = useCallback(async () => {
     if (!user || !isDeveloperAdmin) return;
@@ -506,6 +565,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               ]
             : []),
           { id: 'discounts', label: 'Promo Discounts', icon: Tag },
+          { id: 'studio', label: 'Address & Socials', icon: MapPin },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -1552,6 +1612,194 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* 7. STUDIO ADDRESS & SOCIAL MEDIA LINKS TAB */}
+      {tab === 'studio' && (
+        <form
+          onSubmit={handleSaveStudioInfo}
+          className="bg-[#111118] border border-white/[0.08] rounded-2xl p-5 sm:p-8 space-y-8"
+        >
+          <div className="space-y-1 border-b border-white/[0.08] pb-5">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+              Meet TRAPEX BOOMIN Directory
+            </p>
+            <h2 className="font-display font-bold text-xl text-[#F4F4F6]">
+              Studio Address &amp; Social Media Platform Links
+            </h2>
+            <p className="text-xs text-[#A1A1AA]">
+              Whatever you save here updates the &ldquo;Meet TRAPEX BOOMIN&rdquo; showcase, Contact page, and footer immediately. Leave any unused social link blank to hide it.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Physical Address & Hours */}
+            <div className="space-y-4">
+              <h3 className="font-display font-bold text-sm text-[#F4F4F6] uppercase tracking-wider">
+                Physical Studio Address &amp; Contact
+              </h3>
+
+              <div className="space-y-1.5">
+                <label htmlFor="studio-name-input" className="text-xs text-[#A1A1AA]">
+                  Studio / Brand Title
+                </label>
+                <input
+                  id="studio-name-input"
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={studioDraft.studioName}
+                  onChange={(e) => setStudioDraft({ ...studioDraft, studioName: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="studio-street-input" className="text-xs text-[#A1A1AA]">
+                  Street / Building Address
+                </label>
+                <input
+                  id="studio-street-input"
+                  type="text"
+                  required
+                  maxLength={240}
+                  value={studioDraft.streetAddress}
+                  onChange={(e) => setStudioDraft({ ...studioDraft, streetAddress: e.target.value })}
+                  placeholder="e.g. Plot 14, Studio Lane, Bukoto — Ntinda Road"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="studio-city-input" className="text-xs text-[#A1A1AA]">
+                    City &amp; Country
+                  </label>
+                  <input
+                    id="studio-city-input"
+                    type="text"
+                    required
+                    maxLength={160}
+                    value={studioDraft.cityCountry}
+                    onChange={(e) => setStudioDraft({ ...studioDraft, cityCountry: e.target.value })}
+                    placeholder="Kampala, Uganda"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="studio-hours-input" className="text-xs text-[#A1A1AA]">
+                    Opening Hours
+                  </label>
+                  <input
+                    id="studio-hours-input"
+                    type="text"
+                    maxLength={120}
+                    value={studioDraft.studioHours}
+                    onChange={(e) => setStudioDraft({ ...studioDraft, studioHours: e.target.value })}
+                    placeholder="Mon – Sat · 9 AM – 9 PM"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="studio-landmark-input" className="text-xs text-[#A1A1AA]">
+                  Landmark / Directions Note
+                </label>
+                <textarea
+                  id="studio-landmark-input"
+                  rows={2}
+                  maxLength={300}
+                  value={studioDraft.landmarkNote}
+                  onChange={(e) => setStudioDraft({ ...studioDraft, landmarkNote: e.target.value })}
+                  placeholder="Nearby landmark or studio visit note..."
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="studio-email-input" className="text-xs text-[#A1A1AA]">
+                    Booking Email
+                  </label>
+                  <input
+                    id="studio-email-input"
+                    type="email"
+                    maxLength={160}
+                    value={studioDraft.bookingEmail}
+                    onChange={(e) => setStudioDraft({ ...studioDraft, bookingEmail: e.target.value })}
+                    placeholder="booking@trapexboomin.com"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="studio-whatsapp-input" className="text-xs text-[#A1A1AA]">
+                    WhatsApp / Studio Phone
+                  </label>
+                  <input
+                    id="studio-whatsapp-input"
+                    type="text"
+                    maxLength={40}
+                    value={studioDraft.whatsappNumber}
+                    onChange={(e) => setStudioDraft({ ...studioDraft, whatsappNumber: e.target.value })}
+                    placeholder="+256 700 000 000"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono min-h-[44px]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Social Media Platform Links */}
+            <div className="space-y-4">
+              <h3 className="font-display font-bold text-sm text-[#F4F4F6] uppercase tracking-wider">
+                Social Media Platform Links
+              </h3>
+
+              {[
+                { id: 'instagramUrl', label: 'Instagram URL', placeholder: 'https://instagram.com/trapexboomin' },
+                { id: 'youtubeUrl', label: 'YouTube URL', placeholder: 'https://youtube.com/@trapexboomin' },
+                { id: 'tiktokUrl', label: 'TikTok URL', placeholder: 'https://tiktok.com/@trapexboomin' },
+                { id: 'xUrl', label: 'X / Twitter URL', placeholder: 'https://x.com/trapexboomin' },
+                { id: 'soundcloudUrl', label: 'SoundCloud URL', placeholder: 'https://soundcloud.com/trapexboomin' },
+                { id: 'spotifyUrl', label: 'Spotify Artist URL', placeholder: 'https://open.spotify.com/artist/...' },
+                { id: 'facebookUrl', label: 'Facebook Page URL', placeholder: 'https://facebook.com/trapexboomin' },
+              ].map((field) => (
+                <div key={field.id} className="space-y-1.5">
+                  <label htmlFor={`studio-${field.id}`} className="text-xs text-[#A1A1AA]">
+                    {field.label}
+                  </label>
+                  <input
+                    id={`studio-${field.id}`}
+                    type="text"
+                    maxLength={300}
+                    value={(studioDraft[field.id as keyof StudioInfo] as string) || ''}
+                    onChange={(e) =>
+                      setStudioDraft({
+                        ...studioDraft,
+                        [field.id]: e.target.value,
+                      })
+                    }
+                    placeholder={field.placeholder}
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/[0.08]">
+            <p className="text-xs text-[#A1A1AA]">
+              Saved directly to the live catalog database for all artists worldwide.
+            </p>
+            <button
+              type="submit"
+              disabled={savingStudio}
+              className="px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-lg min-h-[44px]"
+            >
+              {savingStudio ? 'Saving Address & Socials...' : 'Save Studio Address & Social Links'}
+            </button>
+          </div>
+        </form>
       )}
     </section>
   );

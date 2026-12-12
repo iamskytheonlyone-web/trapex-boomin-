@@ -269,6 +269,34 @@ service cloud.firestore {
         );
     }
 
+    function isValidStudioInfo(data) {
+      return data.keys().hasAll([
+        'id', 'studioName', 'streetAddress', 'cityCountry', 'landmarkNote', 'studioHours',
+        'bookingEmail', 'whatsappNumber', 'instagramUrl', 'youtubeUrl', 'tiktokUrl',
+        'xUrl', 'soundcloudUrl', 'spotifyUrl', 'facebookUrl', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'studioName', 'streetAddress', 'cityCountry', 'landmarkNote', 'studioHours',
+        'bookingEmail', 'whatsappNumber', 'instagramUrl', 'youtubeUrl', 'tiktokUrl',
+        'xUrl', 'soundcloudUrl', 'spotifyUrl', 'facebookUrl', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.studioName is string && data.studioName.size() >= 1 && data.studioName.size() <= 120 &&
+      data.streetAddress is string && data.streetAddress.size() >= 1 && data.streetAddress.size() <= 240 &&
+      data.cityCountry is string && data.cityCountry.size() >= 1 && data.cityCountry.size() <= 160 &&
+      data.landmarkNote is string && data.landmarkNote.size() <= 300 &&
+      data.studioHours is string && data.studioHours.size() <= 120 &&
+      data.bookingEmail is string && data.bookingEmail.size() <= 160 &&
+      data.whatsappNumber is string && data.whatsappNumber.size() <= 40 &&
+      data.instagramUrl is string && data.instagramUrl.size() <= 300 &&
+      data.youtubeUrl is string && data.youtubeUrl.size() <= 300 &&
+      data.tiktokUrl is string && data.tiktokUrl.size() <= 300 &&
+      data.xUrl is string && data.xUrl.size() <= 300 &&
+      data.soundcloudUrl is string && data.soundcloudUrl.size() <= 300 &&
+      data.spotifyUrl is string && data.spotifyUrl.size() <= 300 &&
+      data.facebookUrl is string && data.facebookUrl.size() <= 300 &&
+      data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
     match /beats/{beatId} {
       allow get: if isValidId(beatId) && (existing().isPublished == true || isAdmin());
@@ -461,6 +489,15 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleType', 'isActive', 'approvedBy']);
       allow delete: if isDeveloperAdmin() && isValidEmailId(emailId);
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'studioProfile' || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidStudioInfo(incoming()) &&
+        incoming().id == settingId &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
     }
   }
 }

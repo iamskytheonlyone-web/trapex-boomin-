@@ -198,4 +198,23 @@ export interface OrderChatMessage {
   createdAt?: unknown;
 }
 
+export interface StudioInfo {
+  id: string;
+  studioName: string;
+  streetAddress: string;
+  cityCountry: string;
+  landmarkNote: string;
+  studioHours: string;
+  bookingEmail: string;
+  whatsappNumber: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  tiktokUrl: string;
+  xUrl: string;
+  soundcloudUrl: string;
+  spotifyUrl: string;
+  facebookUrl: string;
+  updatedAt?: unknown;
+}
+
 export type AppPage = 'login' | 'home' | 'store' | 'licensing' | 'about' | 'contact' | 'account' | 'cashier' | 'admin';
