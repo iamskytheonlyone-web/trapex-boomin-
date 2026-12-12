@@ -38,10 +38,11 @@ export function buildWhatsAppHref(phone: string, prefill?: string): string {
 }
 
 export function buildMapsHref(studioInfo: StudioInfo): string {
-  const q = [studioInfo.studioName, studioInfo.streetAddress, studioInfo.cityCountry]
+  const cleanCity = (studioInfo.cityCountry || '').replace(/\([^)]*\)/g, '').trim();
+  const q = [studioInfo.streetAddress, cleanCity]
     .filter(Boolean)
     .join(', ');
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || 'Mankindye, Kampala, Uganda')}`;
 }
 
 export function buildSocialLinks(studioInfo: StudioInfo): SocialPlatformLink[] {

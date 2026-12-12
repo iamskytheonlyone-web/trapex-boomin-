@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   Clock,
+  Code2,
   Copy,
   Edit3,
   ExternalLink,
@@ -292,6 +293,67 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         />
         <p className="font-display font-extrabold text-xl sm:text-3xl text-[#F4F4F6] tracking-tight">
           TRAPEX BOOMIN — MAKE HITS. MAKE MOVES. MAKE HISTORY.
+        </p>
+      </div>
+
+      {/* Developer Credits */}
+      <div
+        id="developer-credits"
+        className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+          <div className="space-y-1">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6] flex items-center gap-1.5">
+              <Code2 className="w-3.5 h-3.5" />
+              <span>Developer Credits</span>
+            </p>
+            <h2 className="font-display font-bold text-lg sm:text-xl text-[#F4F4F6]">
+              Nsubuga Eric · S K Y (@iam_sky104)
+            </h2>
+          </div>
+          <a
+            href="https://instagram.com/iam_sky104"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-pink-500/35 hover:border-pink-400/70 bg-pink-500/10 text-pink-200 hover:text-white transition-colors min-h-[44px] self-start sm:self-auto"
+          >
+            <span>Connect @iam_sky104</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        <div className="space-y-3 text-sm text-[#D4D4D8] leading-relaxed">
+          <p className="font-medium text-[#F4F4F6]">
+            Website Architecture, Visual Design, and Full-Stack Development by Nsubuga Eric, professionally known as S K Y (
+            <a
+              href="https://instagram.com/iam_sky104"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#8B5CF6] hover:text-[#A78BFA] underline decoration-[#8B5CF6]/40"
+            >
+              @iam_sky104
+            </a>
+            ).
+          </p>
+          <p className="text-[#A1A1AA]">
+            Built from the ground up with a focus on modern web standards, responsive performance, and clean aesthetics, this platform represents the intersection of software development, music production, and creative direction. Every layout, interaction, and line of code was custom-engineered to deliver a seamless digital experience across all devices.
+          </p>
+          <p className="text-[#A1A1AA]">
+            For web development inquiries, creative direction, or project collaborations, connect directly via Instagram at{' '}
+            <a
+              href="https://instagram.com/iam_sky104"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#F4F4F6] hover:text-[#8B5CF6] font-semibold underline decoration-white/25"
+            >
+              @iam_sky104
+            </a>
+            .
+          </p>
+        </div>
+
+        <p className="text-xs font-mono text-[#71717A] pt-2 border-t border-white/[0.06]">
+          © 2026 Nsubuga Eric (S K Y). All Rights Reserved.
         </p>
       </div>
     </section>

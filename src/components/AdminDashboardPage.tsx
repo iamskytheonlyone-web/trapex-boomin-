@@ -136,7 +136,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     const payload: StudioInfo = {
       id: 'studioProfile',
       studioName: (studioDraft.studioName || 'TRAPEX BOOMIN Studios').trim().slice(0, 120),
-      streetAddress: (studioDraft.streetAddress || 'Plot 14, Studio Lane, Bukoto — Ntinda Road').trim().slice(0, 240),
+      streetAddress: (studioDraft.streetAddress || 'Mankindye').trim().slice(0, 240),
       cityCountry: (studioDraft.cityCountry || 'Kampala, Uganda').trim().slice(0, 160),
       landmarkNote: (studioDraft.landmarkNote || '').trim().slice(0, 300),
       studioHours: (studioDraft.studioHours || '').trim().slice(0, 120),
@@ -1665,7 +1665,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   maxLength={240}
                   value={studioDraft.streetAddress}
                   onChange={(e) => setStudioDraft({ ...studioDraft, streetAddress: e.target.value })}
-                  placeholder="e.g. Plot 14, Studio Lane, Bukoto — Ntinda Road"
+                  placeholder="e.g. Mankindye, Kampala"
                   className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
                 />
               </div>

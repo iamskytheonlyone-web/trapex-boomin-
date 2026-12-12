@@ -16,9 +16,10 @@ export const UGX_RATE = 3700; // 1 USD = 3,700 UGX reference rate
 export const DEFAULT_STUDIO_INFO: StudioInfo = {
   id: 'studioProfile',
   studioName: 'TRAPEX BOOMIN Studios',
-  streetAddress: 'Plot 14, Studio Lane, Bukoto — Ntinda Road',
-  cityCountry: 'Kampala, Uganda (Worldwide Online Delivery)',
-  landmarkNote: 'Open for in-person beat listening, vocal recording bookings & studio cash desk.',
+  streetAddress: 'Mankindye',
+  cityCountry: 'Kampala, Uganda',
+  landmarkNote:
+    'Located in Mankindye, Kampala · Open for in-person beat listening, vocal recording bookings, studio cash desk & worldwide online delivery.',
   studioHours: 'Mon – Sat · 9:00 AM – 9:00 PM EAT',
   bookingEmail: 'booking@trapexboomin.com',
   whatsappNumber: '+256 700 000 000',

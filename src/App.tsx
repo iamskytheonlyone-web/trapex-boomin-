@@ -1062,6 +1062,39 @@ export default function App() {
                 ))}
               </div>
             </div>
+
+            <div className="pt-5 border-t border-white/[0.06] space-y-2 text-xs text-[#A1A1AA] leading-relaxed">
+              <p className="text-[#D4D4D8] font-medium">
+                Website Architecture, Visual Design, and Full-Stack Development by Nsubuga Eric, professionally known as S K Y (
+                <a
+                  href="https://instagram.com/iam_sky104"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#8B5CF6] hover:text-[#A78BFA] underline decoration-[#8B5CF6]/40"
+                >
+                  @iam_sky104
+                </a>
+                ).
+              </p>
+              <p>
+                Built from the ground up with a focus on modern web standards, responsive performance, and clean aesthetics, this platform represents the intersection of software development, music production, and creative direction. Every layout, interaction, and line of code was custom-engineered to deliver a seamless digital experience across all devices.
+              </p>
+              <p>
+                For web development inquiries, creative direction, or project collaborations, connect directly via Instagram at{' '}
+                <a
+                  href="https://instagram.com/iam_sky104"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#F4F4F6] hover:text-[#8B5CF6] font-semibold underline decoration-white/25"
+                >
+                  @iam_sky104
+                </a>
+                .
+              </p>
+              <p className="text-[11px] font-mono text-[#71717A] pt-1">
+                © 2026 Nsubuga Eric (S K Y). All Rights Reserved.
+              </p>
+            </div>
           </div>
         </footer>
       )}
