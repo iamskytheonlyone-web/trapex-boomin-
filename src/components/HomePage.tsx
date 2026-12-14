@@ -50,115 +50,123 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div className="w-full overflow-x-clip space-y-14 sm:space-y-20 pb-16">
-      {/* Section 1: Top Studio Producer Showcase + Editorial Hero */}
-      <section className="relative border-b border-white/[0.08] bg-[#09090D]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8 sm:pb-12 space-y-6 sm:space-y-8">
-          {/* Top Hero Studio Producer Visual (first item at the very top on phone & desktop) */}
-          <div className="w-full rounded-2xl overflow-hidden border border-white/10 bg-[#0D0D14] shadow-2xl">
-            <div className="relative w-full h-[300px] sm:h-[380px] lg:h-[440px]">
-              <img
-                src="/assets/aistudio/images_578a0713.jpg"
-                alt=""
-                aria-hidden="true"
-                className="hidden sm:block absolute inset-0 w-full h-full object-cover object-center blur-2xl opacity-35 scale-110 pointer-events-none"
-              />
-              <img
-                src="/assets/aistudio/images_578a0713.jpg"
-                alt="TRAPEX BOOMIN studio producer with KRK Rokit studio monitors"
-                referrerPolicy="no-referrer"
-                className="relative z-10 w-full sm:w-auto sm:mx-auto h-full sm:aspect-square object-cover object-top"
-              />
-            </div>
+      {/* Section 1: Studio Hero Split */}
+      <section className="relative border-b border-white/[0.08] bg-[#09090D] bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:48px_48px]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-16 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Hero Editorial Copy */}
+          <div className="lg:col-span-6 lg:order-1 min-w-0 flex flex-col justify-center space-y-5 sm:space-y-6">
+            <p className="text-xs font-mono uppercase tracking-[0.22em] text-[#A1A1AA] flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+              <span>NOW TAKING PLACEMENTS · TRAPEX BOOMIN</span>
+            </p>
+            <h1
+              className="font-display font-extrabold tracking-tight text-[#F4F4F6] leading-[0.98] break-words uppercase"
+              style={{ fontSize: 'clamp(2.35rem, 6vw, 4.5rem)' }}
+            >
+              TRAPEX
+              <span className="block text-[#D4D4D8]">BOOMIN</span>
+            </h1>
+            <p className="text-sm sm:text-lg text-[#A1A1AA] max-w-xl leading-relaxed">
+              Premium Beats. Built For Your Sound. Discover industry-quality instrumentals and create your next hit.
+            </p>
 
-            {leadBeat && (
-              <div className="border-t border-white/10 bg-[#0E0E15] px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-mono text-[#8B5CF6] uppercase tracking-wider truncate">
-                    Lead Release · {leadBeat.genre} · {leadBeat.bpm} BPM
-                  </p>
-                  <p className="font-display font-bold text-sm sm:text-lg text-[#F4F4F6] truncate">
-                    {leadBeat.title} — {leadBeat.producer}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onTogglePlay(leadBeat)}
-                    className="flex-1 sm:flex-none px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap min-h-[38px]"
-                  >
-                    {currentBeat?.id === leadBeat.id && isPlaying ? 'Pause' : 'Preview'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onBuyBeat(leadBeat)}
-                    className="flex-1 sm:flex-none px-4 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors whitespace-nowrap font-mono tabular-nums min-h-[38px]"
-                  >
-                    {formatMoney(leadBeat.basePrice, currency)}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Hero Editorial Copy + CTAs + Metrics */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
-            <div className="min-w-0 flex-1 space-y-4 sm:space-y-5">
-              <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
-                TRAPEX BOOMIN · Studio Production Vault
-              </p>
-              <h1
-                className="font-display font-extrabold tracking-tight text-[#F4F4F6] leading-[1.06] break-words"
-                style={{ fontSize: 'clamp(1.85rem, 4.5vw, 3.5rem)', textWrap: 'balance' }}
+            {/* Primary CTA Row */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('store')}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 text-xs sm:text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
               >
-                YOUR NEXT HIT STARTS HERE.
-              </h1>
-              <p className="text-sm sm:text-lg text-[#A1A1AA] max-w-2xl leading-relaxed">
-                Discover industry-quality beats. Find your sound. Create your next masterpiece.
-              </p>
-
-              {/* Primary CTA Row */}
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => leadBeat && onTogglePlay(leadBeat)}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
-                >
-                  <Play className="w-4 h-4 fill-current shrink-0" />
-                  <span>LISTEN NOW</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('store')}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold bg-[#14141E] hover:bg-[#1C1C2A] text-[#F4F4F6] border border-white/15 rounded-lg transition-colors min-h-[44px]"
-                >
-                  <span>EXPLORE BEATS</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('licensing')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold text-[#A1A1AA] hover:text-white border border-white/10 sm:border-transparent hover:border-white/15 rounded-lg transition-colors min-h-[44px]"
-                >
-                  <span>BUY BEATS</span>
-                </button>
-              </div>
+                <span>Browse Beats</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={() => leadBeat && onTogglePlay(leadBeat)}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 text-xs sm:text-sm font-semibold bg-[#14141E] hover:bg-[#1C1C2A] text-[#F4F4F6] border border-white/15 rounded-lg transition-colors min-h-[44px]"
+              >
+                <Play className="w-4 h-4 fill-current shrink-0" />
+                <span>{currentBeat?.id === leadBeat?.id && isPlaying ? 'Pause' : 'Listen Now'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('contact')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold bg-transparent hover:bg-white/5 text-[#D4D4D8] hover:text-white border border-white/15 rounded-lg transition-colors min-h-[44px]"
+              >
+                <span>Contact</span>
+              </button>
             </div>
 
             {/* Clean Studio Metrics Strip */}
-            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-5 lg:pt-0 border-t lg:border-t-0 lg:border-l border-white/[0.08] lg:pl-8 shrink-0 w-full lg:w-auto max-w-lg">
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-5 border-t border-white/[0.08] max-w-lg">
               <div>
                 <p className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#F4F4F6]">24-Bit</p>
                 <p className="text-[11px] sm:text-xs text-[#A1A1AA]">WAV &amp; Stems Ready</p>
               </div>
               <div>
-                <p className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#F4F4F6]">Instant</p>
-                <p className="text-[11px] sm:text-xs text-[#A1A1AA]">Verified Delivery</p>
+                <p className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#F4F4F6]">30s</p>
+                <p className="text-[11px] sm:text-xs text-[#A1A1AA]">Instant Premiere</p>
               </div>
               <div>
                 <p className="font-mono tabular-nums text-lg sm:text-xl font-bold text-[#F4F4F6]">UGX</p>
                 <p className="text-[11px] sm:text-xs text-[#A1A1AA]">MoMo, Bank &amp; Cash</p>
               </div>
             </div>
+          </div>
+
+          {/* Right Hero Studio Portrait (top on phone, clean rounded square on right for desktop) */}
+          <div className="lg:col-span-6 order-first lg:order-2 min-w-0 flex flex-col items-center lg:items-end space-y-3">
+            <div className="relative w-full max-w-[440px] aspect-square rounded-2xl overflow-hidden border border-white/10 bg-[#111118] shadow-2xl">
+              <img
+                src="/assets/aistudio/images_578a0713.jpg"
+                alt="TRAPEX BOOMIN studio producer with KRK Rokit studio monitors"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top"
+              />
+              {/* Subtle audio waveform accent along bottom edge */}
+              <svg
+                viewBox="0 0 400 48"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="absolute bottom-2 inset-x-4 w-[calc(100%-2rem)] h-8 pointer-events-none opacity-75"
+              >
+                <polyline
+                  fill="none"
+                  stroke="#E4E4E7"
+                  strokeWidth="1.4"
+                  points="0,24 14,24 20,10 26,38 32,16 38,30 44,24 62,24 68,6 74,42 80,14 86,34 92,24 114,24 120,12 126,36 132,18 138,28 144,24 166,24 172,8 178,40 184,12 190,34 196,24 220,24 226,10 232,38 238,16 244,30 250,24 274,24 280,6 286,42 292,14 298,34 304,24 328,24 334,12 340,36 346,18 352,28 358,24 400,24"
+                />
+              </svg>
+            </div>
+
+            {leadBeat && (
+              <div className="w-full max-w-[440px] bg-[#111118] border border-white/10 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-mono text-[#8B5CF6] uppercase tracking-wider truncate">
+                    Lead Release · {leadBeat.genre} · {leadBeat.bpm} BPM
+                  </p>
+                  <p className="font-display font-bold text-xs sm:text-sm text-[#F4F4F6] truncate">
+                    {leadBeat.title}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onTogglePlay(leadBeat)}
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors whitespace-nowrap min-h-[34px]"
+                  >
+                    {currentBeat?.id === leadBeat.id && isPlaying ? 'Pause' : 'Preview'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onBuyBeat(leadBeat)}
+                    className="px-3 py-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors whitespace-nowrap font-mono tabular-nums min-h-[34px]"
+                  >
+                    {formatMoney(leadBeat.basePrice, currency)}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
