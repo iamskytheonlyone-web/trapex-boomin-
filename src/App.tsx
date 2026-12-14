@@ -37,6 +37,11 @@ import {
   INITIAL_LICENSES,
 } from './data/initialCatalog';
 import { buildSocialLinks } from './lib/studioLinks';
+import {
+  normalizeWebAudioUrl,
+  probeBackendAudioSupport,
+  synthesizeBeatWavBlob,
+} from './lib/clientAudio';
 import { ExternalLink, MapPin } from 'lucide-react';
 import {
   auth,
@@ -170,6 +175,11 @@ export default function App() {
       }
       return next;
     });
+  }, []);
+
+  // Probe backend audio stream availability once at startup so Play taps stay synchronous
+  useEffect(() => {
+    probeBackendAudioSupport();
   }, []);
 
   // Auth listener + basic profile hydration
@@ -789,9 +799,50 @@ export default function App() {
           },
         }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Download denied.' }));
-        showToast(err.error || 'Download failed.');
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || contentType.includes('text/html')) {
+        if (res.status >= 400 && !contentType.includes('text/html')) {
+          const err = await res.json().catch(() => ({ error: 'Download denied.' }));
+          showToast(err.error || 'Download failed.');
+          return;
+        }
+        // Static hosting fallback: deliver direct web file or browser-synthesized master WAV
+        const extWeb =
+          beatInfo?.previewUrl && /^https?:\/\//i.test(beatInfo.previewUrl)
+            ? normalizeWebAudioUrl(beatInfo.previewUrl)
+            : '';
+        if (extWeb && format === 'mp3') {
+          const a = document.createElement('a');
+          a.href = extWeb;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast(`Opening audio download for ${itemInfo?.beatTitle || beatInfo?.title || beatId}`);
+          return;
+        }
+        const wavBlob = synthesizeBeatWavBlob(
+          {
+            id: beatId,
+            title: itemInfo?.beatTitle || beatInfo?.title,
+            genre: itemInfo?.genre || beatInfo?.genre || 'Trap',
+            bpm: itemInfo?.bpm || beatInfo?.bpm || 140,
+            musicalKey: itemInfo?.musicalKey || beatInfo?.musicalKey || 'C# Minor',
+            durationSec: 30,
+          },
+          30
+        );
+        const url = URL.createObjectURL(wavBlob);
+        const safeTitle = (itemInfo?.beatTitle || beatInfo?.title || beatId).replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeTitle}_${format}.wav`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Downloading ${a.download}`);
         return;
       }
       const blob = await res.blob();

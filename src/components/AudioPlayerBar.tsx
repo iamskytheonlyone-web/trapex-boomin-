@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, ShoppingBag, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { Beat, CurrencyCode } from '../types';
 import { formatMoney } from '../data/initialCatalog';
+import {
+  getInstantPlayableAudioUrl,
+  getSynthesizedBeatBlobUrl,
+  probeBackendAudioSupport,
+} from '../lib/clientAudio';
 import { BeatArtwork } from './BeatArtwork';
 
 const PREVIEW_LIMIT_SEC = 30;
@@ -46,6 +51,17 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   const [previewEnded, setPreviewEnded] = useState(false);
   const lastTrackedBeatRef = useRef<string | null>(null);
   const previewReachedRef = useRef<boolean>(false);
+  const fallbackUsedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    probeBackendAudioSupport().then((hasBackend) => {
+      const el = audioRef.current;
+      if (hasBackend && el && currentBeat?.mp3FileName && el.paused && currentBeat.previewUrl.startsWith('/api/')) {
+        el.src = currentBeat.previewUrl;
+        el.load();
+      }
+    });
+  }, [currentBeat]);
 
   const previewDuration = useMemo(() => {
     if (!currentBeat) return PREVIEW_LIMIT_SEC;
@@ -68,9 +84,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
     const el = audioRef.current;
     if (!el || !currentBeat) return;
 
-    if (el.getAttribute('data-beat-id') !== currentBeat.id) {
-      el.setAttribute('data-beat-id', currentBeat.id);
-      el.src = currentBeat.previewUrl;
+    const trackKey = `${currentBeat.id}|${currentBeat.previewUrl}`;
+    if (el.getAttribute('data-beat-key') !== trackKey) {
+      el.setAttribute('data-beat-key', trackKey);
+      fallbackUsedRef.current = false;
+      el.src = getInstantPlayableAudioUrl(currentBeat);
       el.load();
       setCurrentTime(0);
       setDuration(0);
@@ -90,7 +108,15 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         previewReachedRef.current = false;
       }
       el.play().catch(() => {
-        // Ignore autoplay rejection until user gesture
+        // Fallback to browser-synthesized WAV if direct route failed before error fired
+        if (!fallbackUsedRef.current) {
+          fallbackUsedRef.current = true;
+          el.src = getSynthesizedBeatBlobUrl(currentBeat, PREVIEW_LIMIT_SEC);
+          el.load();
+          el.play().catch(() => {
+            // Ignore autoplay block until next user gesture
+          });
+        }
       });
       if (lastTrackedBeatRef.current !== currentBeat.id) {
         lastTrackedBeatRef.current = currentBeat.id;
@@ -119,6 +145,21 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
     setCurrentTime(targetTime);
     setPreviewEnded(true);
     onPreviewLimitReached?.(currentBeat);
+  };
+
+  const handleAudioError = (el: HTMLAudioElement) => {
+    if (!currentBeat || fallbackUsedRef.current) return;
+    fallbackUsedRef.current = true;
+    const blobUrl = getSynthesizedBeatBlobUrl(currentBeat, PREVIEW_LIMIT_SEC);
+    if (el.src !== blobUrl) {
+      el.src = blobUrl;
+      el.load();
+      if (isPlaying) {
+        el.play().catch(() => {
+          // Ignore autoplay restriction
+        });
+      }
+    }
   };
 
   const handleSeekRatio = (ratio: number) => {
@@ -163,6 +204,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         }}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || currentBeat.durationSec)}
         onEnded={(e) => finishPreview(e.currentTarget, previewDuration)}
+        onError={(e) => handleAudioError(e.currentTarget)}
       />
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-[74px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 sm:gap-6">

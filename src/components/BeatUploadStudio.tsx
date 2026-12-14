@@ -29,6 +29,11 @@ import {
   usdToUgx,
 } from '../data/initialCatalog';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  getInstantPlayableAudioUrl,
+  getSynthesizedBeatBlobUrl,
+  normalizeWebAudioUrl,
+} from '../lib/clientAudio';
 import { BeatCard } from './BeatCard';
 
 interface BeatUploadStudioProps {
@@ -74,6 +79,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   const [tagInput, setTagInput] = useState('');
 
   const [artworkUrl, setArtworkUrl] = useState('');
+  const [customPreviewUrl, setCustomPreviewUrl] = useState('');
   const [mp3FileName, setMp3FileName] = useState('');
   const [wavFileName, setWavFileName] = useState('');
   const [stemFileName, setStemFileName] = useState('');
@@ -106,6 +112,9 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       setPriceUgx(usdToUgx(editingBeat.basePrice || ugxToUsd(100000)));
       setTags(editingBeat.tags || []);
       setArtworkUrl(editingBeat.artworkUrl || '');
+      setCustomPreviewUrl(
+        /^https?:\/\//i.test(editingBeat.previewUrl || '') ? editingBeat.previewUrl : ''
+      );
       setMp3FileName(editingBeat.mp3FileName || '');
       setWavFileName(editingBeat.wavFileName || '');
       setStemFileName(editingBeat.stemFileName || '');
@@ -135,6 +144,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     setTags(['Dark 808', 'Club Anthem']);
     setTagInput('');
     setArtworkUrl('');
+    setCustomPreviewUrl('');
     setMp3FileName('');
     setWavFileName('');
     setStemFileName('');
@@ -189,6 +199,13 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         headers: { Authorization: `Bearer ${idToken}` },
         body: form,
       });
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!ct.includes('application/json')) {
+        setUploadError(
+          `Direct file upload requires the full-stack server. Paste a hosted web URL instead for ${assetType}.`
+        );
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
         setUploadError(data.error || `Failed to upload ${assetType}.`);
@@ -198,6 +215,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       if (assetType === 'artwork') setArtworkUrl(data.url);
       if (assetType === 'preview') {
         setMp3FileName(data.fileName);
+        setCustomPreviewUrl('');
         setIsAuditioning(false);
       }
       if (assetType === 'wav') {
@@ -241,12 +259,17 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     editingBeat?.id ||
     `beat-${(title || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'track'}`;
 
+  const normalizedExternalAudio = customPreviewUrl.trim()
+    ? normalizeWebAudioUrl(customPreviewUrl.trim())
+    : '';
+
   const previewUrl = buildPreviewUrl({
     id: draftId,
     genre,
     bpm: Number(bpm) || 140,
     musicalKey: musicalKey || 'C# Minor',
     mp3FileName,
+    previewUrl: normalizedExternalAudio,
   });
 
   const previewBeat: Beat = {
@@ -281,12 +304,18 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     const audio = auditionAudioRef.current;
     if (!audio) return;
     if (isAuditioning) {
-      audio.src = previewUrl;
+      audio.src = getInstantPlayableAudioUrl({
+        id: draftId,
+        genre,
+        bpm: Number(bpm) || 140,
+        musicalKey: musicalKey || 'C# Minor',
+        previewUrl,
+      });
       audio.play().catch(() => setIsAuditioning(false));
     } else {
       audio.pause();
     }
-  }, [isAuditioning, previewUrl]);
+  }, [isAuditioning, draftId, genre, bpm, musicalKey, previewUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -308,6 +337,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       bpm: Number(bpm) || 140,
       musicalKey: musicalKey.trim() || 'C# Minor',
       mp3FileName,
+      previewUrl: normalizedExternalAudio,
     });
 
     const payload: Record<string, unknown> = {
@@ -392,6 +422,20 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       <audio
         ref={auditionAudioRef}
         onEnded={() => setIsAuditioning(false)}
+        onError={(e) => {
+          const fallback = getSynthesizedBeatBlobUrl({
+            id: draftId,
+            genre,
+            bpm: Number(bpm) || 140,
+            musicalKey: musicalKey || 'C# Minor',
+          });
+          if (e.currentTarget.src !== fallback) {
+            e.currentTarget.src = fallback;
+            if (isAuditioning) {
+              e.currentTarget.play().catch(() => setIsAuditioning(false));
+            }
+          }
+        }}
         className="hidden"
       />
 
@@ -809,9 +853,17 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 />
               </label>
 
+              <input
+                type="text"
+                value={customPreviewUrl}
+                onChange={(e) => setCustomPreviewUrl(e.target.value)}
+                placeholder="Or paste web MP3/WAV audio URL (https://...)"
+                className="w-full px-2.5 py-1.5 text-xs bg-[#111118] border border-white/10 rounded text-[#A1A1AA]"
+              />
+
               <p className="text-[11px] font-mono text-[#71717A] truncate">
-                {mp3FileName
-                  ? 'Duration auto-synced when audio metadata loads.'
+                {mp3FileName || customPreviewUrl.trim()
+                  ? 'Web audio preview linked & ready to stream.'
                   : 'Optional: uses studio synth preview if omitted.'}
               </p>
             </div>

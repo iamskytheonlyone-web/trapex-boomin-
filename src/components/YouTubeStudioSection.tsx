@@ -26,6 +26,7 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [syncNotice, setSyncNotice] = useState<string>('');
+  const [autoplaySelected, setAutoplaySelected] = useState<boolean>(false);
 
   const loadFeed = useCallback(
     async (forceRefresh = false) => {
@@ -159,8 +160,8 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
             <div className="lg:col-span-8 min-w-0 space-y-3">
               <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-white/10 shadow-2xl">
                 <iframe
-                  key={activeVideo.videoId}
-                  src={`https://www.youtube-nocookie.com/embed/${activeVideo.videoId}?rel=0`}
+                  key={`${activeVideo.videoId}-${autoplaySelected ? 'auto' : 'idle'}`}
+                  src={`https://www.youtube.com/embed/${activeVideo.videoId}?rel=0&playsinline=1&modestbranding=1${autoplaySelected ? '&autoplay=1' : ''}`}
                   title={activeVideo.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
@@ -230,7 +231,10 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
                   <button
                     key={video.videoId}
                     type="button"
-                    onClick={() => setActiveVideoId(video.videoId)}
+                    onClick={() => {
+                      setAutoplaySelected(true);
+                      setActiveVideoId(video.videoId);
+                    }}
                     className={`w-full text-left p-2.5 rounded-xl border transition-colors flex items-center gap-3 min-w-0 ${
                       selected
                         ? 'bg-[#7C3AED]/15 border-[#7C3AED] text-white'

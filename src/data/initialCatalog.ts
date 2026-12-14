@@ -71,7 +71,15 @@ export const MOOD_PRESETS = [
   'Street & Gritty',
 ];
 
-export function buildPreviewUrl(beat: Pick<Beat, 'id' | 'genre' | 'bpm' | 'musicalKey' | 'mp3FileName'>): string {
+export function buildPreviewUrl(
+  beat: Pick<Beat, 'id' | 'genre' | 'bpm' | 'musicalKey' | 'mp3FileName'> & {
+    previewUrl?: string;
+  }
+): string {
+  const custom = (beat.previewUrl || '').trim();
+  if (/^https?:\/\//i.test(custom)) {
+    return custom.slice(0, 500);
+  }
   const params = new URLSearchParams({
     genre: beat.genre,
     bpm: String(beat.bpm),
