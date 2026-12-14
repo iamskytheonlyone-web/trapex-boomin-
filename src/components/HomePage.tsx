@@ -4,6 +4,7 @@ import { AppPage, Beat, CurrencyCode, Genre, StudioInfo } from '../types';
 import { GENRES, formatMoney } from '../data/initialCatalog';
 import { buildSocialLinks } from '../lib/studioLinks';
 import { BeatCard } from './BeatCard';
+import { YouTubeStudioSection } from './YouTubeStudioSection';
 
 interface HomePageProps {
   beats: Beat[];
@@ -221,6 +222,15 @@ export const HomePage: React.FC<HomePageProps> = ({
           </button>
         </div>
       </section>
+
+      {/* Official YouTube Studio Feed & Player */}
+      <YouTubeStudioSection
+        studioInfo={studioInfo}
+        beats={publishedBeats}
+        onPlayBeat={onTogglePlay}
+        onBuyBeat={onBuyBeat}
+        onNavigateAbout={() => onNavigate('about')}
+      />
 
       {/* Section 3: Popular Genres & Producer Craftsmanship */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">

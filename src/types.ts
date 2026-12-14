@@ -217,4 +217,37 @@ export interface StudioInfo {
   updatedAt?: unknown;
 }
 
+export interface YouTubeVideoItem {
+  videoId: string;
+  title: string;
+  authorName: string;
+  thumbnailUrl: string;
+  watchUrl: string;
+  embedUrl: string;
+  publishedAt?: string;
+  views?: string;
+  beatId?: string;
+  isPinned?: boolean;
+}
+
+export interface YouTubeChannelSummary {
+  channelId: string;
+  title: string;
+  handle: string;
+  channelUrl: string;
+  avatarUrl?: string;
+  subscriberCount?: string;
+  videoCount?: string;
+}
+
+export interface YouTubeFeedResponse {
+  ok: boolean;
+  mode: 'youtube_data_api_v3' | 'youtube_public_feed' | 'pinned_only';
+  apiKeyConfigured: boolean;
+  channel: YouTubeChannelSummary;
+  pinnedVideos: YouTubeVideoItem[];
+  videos: YouTubeVideoItem[];
+  error?: string;
+}
+
 export type AppPage = 'login' | 'home' | 'store' | 'licensing' | 'about' | 'contact' | 'account' | 'cashier' | 'admin';

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AppPage, StudioInfo } from '../types';
 import { buildMapsHref, buildSocialLinks } from '../lib/studioLinks';
+import { YouTubeStudioSection } from './YouTubeStudioSection';
 
 interface AboutPageProps {
   studioInfo: StudioInfo;
@@ -243,6 +244,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           )}
         </div>
       </div>
+
+      {/* Live YouTube Studio Channel Feed & Player */}
+      <YouTubeStudioSection studioInfo={studioInfo} embedded />
 
       {/* Studio Pillars */}
       <div className="grid md:grid-cols-3 gap-6 border-t border-white/[0.08] pt-10 sm:pt-12">

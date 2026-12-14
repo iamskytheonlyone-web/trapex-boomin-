@@ -88,6 +88,7 @@ const APPROVED_CASHIERS_FILE = path.join(DATA_DIR, 'approved-cashiers.json');
 const APPROVED_PRODUCERS_FILE = path.join(DATA_DIR, 'approved-producers.json');
 const PASSWORD_ACCOUNTS_FILE = path.join(DATA_DIR, 'password-accounts.json');
 const VERIFICATION_CODES_FILE = path.join(DATA_DIR, 'email-verifications.json');
+const YOUTUBE_VIDEOS_FILE = path.join(DATA_DIR, 'youtube-videos.json');
 
 interface PasswordAccountRecord {
   id: string;
@@ -881,6 +882,469 @@ async function startServer() {
       url: `/api/media/artwork/${safeName}`,
       sizeBytes: file.size,
     });
+  });
+
+  // --- YouTube (YT) API Proxy & Studio Channel Integration ---
+  interface StoredYouTubeVideo {
+    videoId: string;
+    title: string;
+    authorName: string;
+    thumbnailUrl: string;
+    watchUrl: string;
+    embedUrl: string;
+    publishedAt?: string;
+    views?: string;
+    beatId?: string;
+    isPinned?: boolean;
+    addedBy?: string;
+    addedAt?: string;
+  }
+
+  function loadStoredYoutubeVideos(): StoredYouTubeVideo[] {
+    try {
+      if (!fs.existsSync(YOUTUBE_VIDEOS_FILE)) return [];
+      const parsed = JSON.parse(fs.readFileSync(YOUTUBE_VIDEOS_FILE, 'utf8'));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveStoredYoutubeVideos(list: StoredYouTubeVideo[]): void {
+    fs.writeFileSync(YOUTUBE_VIDEOS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  }
+
+  const ALLOWED_YOUTUBE_HOSTS = new Set([
+    'youtube.com',
+    'www.youtube.com',
+    'm.youtube.com',
+    'music.youtube.com',
+    'youtu.be',
+  ]);
+
+  function extractYoutubeVideoId(rawUrl: string): string | null {
+    const trimmed = (rawUrl || '').trim();
+    if (!trimmed) return null;
+    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+    let parsed: URL;
+    try {
+      parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    } catch {
+      return null;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (!ALLOWED_YOUTUBE_HOSTS.has(host)) return null;
+
+    let candidate = '';
+    if (host === 'youtu.be') {
+      candidate = parsed.pathname.split('/').filter(Boolean)[0] || '';
+    } else if (parsed.pathname.startsWith('/watch')) {
+      candidate = parsed.searchParams.get('v') || '';
+    } else if (
+      parsed.pathname.startsWith('/shorts/') ||
+      parsed.pathname.startsWith('/embed/') ||
+      parsed.pathname.startsWith('/live/')
+    ) {
+      candidate = parsed.pathname.split('/').filter(Boolean)[1] || '';
+    }
+    return /^[a-zA-Z0-9_-]{11}$/.test(candidate) ? candidate : null;
+  }
+
+  function parseYoutubeChannelTarget(rawUrl: string): {
+    channelId?: string;
+    handle?: string;
+    canonicalUrl: string;
+  } {
+    const fallbackUrl = 'https://www.youtube.com/@trapexboomin';
+    const trimmed = (rawUrl || '').trim();
+    if (!trimmed) {
+      return { handle: '@trapexboomin', canonicalUrl: fallbackUrl };
+    }
+    if (trimmed.startsWith('@') && /^@[a-zA-Z0-9._-]{2,80}$/.test(trimmed)) {
+      return { handle: trimmed, canonicalUrl: `https://www.youtube.com/${trimmed}` };
+    }
+    if (/^UC[a-zA-Z0-9_-]{20,24}$/.test(trimmed)) {
+      return { channelId: trimmed, canonicalUrl: `https://www.youtube.com/channel/${trimmed}` };
+    }
+    try {
+      const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+      const host = parsed.hostname.toLowerCase();
+      if (!ALLOWED_YOUTUBE_HOSTS.has(host) || host === 'youtu.be') {
+        return { handle: '@trapexboomin', canonicalUrl: fallbackUrl };
+      }
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if (parts[0] === 'channel' && parts[1] && /^UC[a-zA-Z0-9_-]{20,24}$/.test(parts[1])) {
+        return { channelId: parts[1], canonicalUrl: `https://www.youtube.com/channel/${parts[1]}` };
+      }
+      if (parts[0] && parts[0].startsWith('@') && /^@[a-zA-Z0-9._-]{2,80}$/.test(parts[0])) {
+        return { handle: parts[0], canonicalUrl: `https://www.youtube.com/${parts[0]}` };
+      }
+      if (parts[0] && ['c', 'user'].includes(parts[0]) && parts[1] && /^[a-zA-Z0-9._-]{2,80}$/.test(parts[1])) {
+        return { handle: `@${parts[1]}`, canonicalUrl: `https://www.youtube.com/${parts[0]}/${parts[1]}` };
+      }
+      return { handle: '@trapexboomin', canonicalUrl: fallbackUrl };
+    } catch {
+      return { handle: '@trapexboomin', canonicalUrl: fallbackUrl };
+    }
+  }
+
+  function decodeXmlEntities(input: string): string {
+    return input
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&#x27;/g, "'");
+  }
+
+  function parseYoutubeAtomFeed(xml: string, fallbackAuthor: string): StoredYouTubeVideo[] {
+    const entries = xml.match(/<entry>[\s\S]*?<\/entry>/g) || [];
+    const results: StoredYouTubeVideo[] = [];
+    for (const entry of entries.slice(0, 12)) {
+      const idMatch = /<yt:videoId>([a-zA-Z0-9_-]{11})<\/yt:videoId>/.exec(entry);
+      if (!idMatch) continue;
+      const videoId = idMatch[1];
+      const titleMatch = /<title>([\s\S]*?)<\/title>/.exec(entry);
+      const authorMatch = /<author>\s*<name>([\s\S]*?)<\/name>/.exec(entry);
+      const pubMatch = /<published>([\s\S]*?)<\/published>/.exec(entry);
+      const viewsMatch = /<media:statistics[^>]*views="(\d+)"/.exec(entry);
+      const thumbMatch = /<media:thumbnail[^>]*url="([^"]+)"/.exec(entry);
+
+      results.push({
+        videoId,
+        title: titleMatch ? decodeXmlEntities(titleMatch[1].trim()) : 'TRAPEX BOOMIN Beat Premiere',
+        authorName: authorMatch ? decodeXmlEntities(authorMatch[1].trim()) : fallbackAuthor,
+        thumbnailUrl: thumbMatch ? decodeXmlEntities(thumbMatch[1]) : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`,
+        publishedAt: pubMatch ? pubMatch[1].trim() : undefined,
+        views: viewsMatch ? viewsMatch[1] : undefined,
+      });
+    }
+    return results;
+  }
+
+  async function resolveYoutubeVideoOembed(videoId: string): Promise<StoredYouTubeVideo> {
+    const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`;
+    const fallback: StoredYouTubeVideo = {
+      videoId,
+      title: 'TRAPEX BOOMIN Studio Video',
+      authorName: 'TRAPEX BOOMIN',
+      thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      watchUrl,
+      embedUrl,
+    };
+
+    const apiKey = (process.env.YOUTUBE_API_KEY || '').trim();
+    if (apiKey) {
+      try {
+        const apiRes = await fetch(
+          `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(apiKey)}`,
+          { signal: AbortSignal.timeout(5500) }
+        );
+        if (apiRes.ok) {
+          const data = (await apiRes.json()) as {
+            items?: Array<{
+              snippet?: {
+                title?: string;
+                channelTitle?: string;
+                publishedAt?: string;
+                thumbnails?: { high?: { url?: string }; medium?: { url?: string } };
+              };
+              statistics?: { viewCount?: string };
+            }>;
+          };
+          const item = data.items?.[0];
+          if (item?.snippet) {
+            return {
+              videoId,
+              title: item.snippet.title || fallback.title,
+              authorName: item.snippet.channelTitle || fallback.authorName,
+              thumbnailUrl:
+                item.snippet.thumbnails?.high?.url ||
+                item.snippet.thumbnails?.medium?.url ||
+                fallback.thumbnailUrl,
+              watchUrl,
+              embedUrl,
+              publishedAt: item.snippet.publishedAt,
+              views: item.statistics?.viewCount,
+            };
+          }
+        }
+      } catch {
+        // Fall through to public oEmbed
+      }
+    }
+
+    try {
+      const oembedRes = await fetch(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`,
+        { signal: AbortSignal.timeout(5500) }
+      );
+      if (oembedRes.ok) {
+        const meta = (await oembedRes.json()) as {
+          title?: string;
+          author_name?: string;
+          thumbnail_url?: string;
+        };
+        return {
+          videoId,
+          title: meta.title || fallback.title,
+          authorName: meta.author_name || fallback.authorName,
+          thumbnailUrl: meta.thumbnail_url || fallback.thumbnailUrl,
+          watchUrl,
+          embedUrl,
+        };
+      }
+    } catch {
+      // Return clean YouTube thumbnail fallback
+    }
+    return fallback;
+  }
+
+  const youtubeFeedCache = new Map<
+    string,
+    {
+      expiresAt: number;
+      mode: 'youtube_data_api_v3' | 'youtube_public_feed' | 'pinned_only';
+      channel: {
+        channelId: string;
+        title: string;
+        handle: string;
+        channelUrl: string;
+        avatarUrl?: string;
+        subscriberCount?: string;
+        videoCount?: string;
+      };
+      channelVideos: StoredYouTubeVideo[];
+    }
+  >();
+
+  // Public YouTube (YT) channel feed + pinned studio videos
+  app.get('/api/youtube/feed', async (req, res) => {
+    const rawChannelUrl = typeof req.query.channelUrl === 'string' ? req.query.channelUrl : '';
+    const forceRefresh = req.query.refresh === '1';
+    const target = parseYoutubeChannelTarget(rawChannelUrl);
+    const cacheKey = target.channelId || target.handle || target.canonicalUrl;
+    const apiKey = (process.env.YOUTUBE_API_KEY || '').trim();
+    const pinnedVideos = loadStoredYoutubeVideos().map((v) => ({ ...v, isPinned: true }));
+
+    const cached = !forceRefresh ? youtubeFeedCache.get(cacheKey) : undefined;
+    if (cached && cached.expiresAt > Date.now()) {
+      const seen = new Set(pinnedVideos.map((v) => v.videoId));
+      const merged = [...pinnedVideos, ...cached.channelVideos.filter((v) => !seen.has(v.videoId))];
+      res.json({
+        ok: true,
+        mode: cached.mode,
+        apiKeyConfigured: Boolean(apiKey),
+        channel: cached.channel,
+        pinnedVideos,
+        videos: merged,
+      });
+      return;
+    }
+
+    let channelSummary = {
+      channelId: target.channelId || '',
+      title: 'TRAPEX BOOMIN',
+      handle: target.handle || '@trapexboomin',
+      channelUrl: target.canonicalUrl,
+      avatarUrl: '',
+      subscriberCount: undefined as string | undefined,
+      videoCount: undefined as string | undefined,
+    };
+    let channelVideos: StoredYouTubeVideo[] = [];
+    let mode: 'youtube_data_api_v3' | 'youtube_public_feed' | 'pinned_only' = 'pinned_only';
+
+    // Path 1: Official YouTube Data API v3 when YOUTUBE_API_KEY is configured
+    if (apiKey) {
+      try {
+        const lookupParam = target.channelId
+          ? `id=${encodeURIComponent(target.channelId)}`
+          : `forHandle=${encodeURIComponent((target.handle || '@trapexboomin').replace(/^@/, ''))}`;
+        const chRes = await fetch(
+          `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&${lookupParam}&key=${encodeURIComponent(apiKey)}`,
+          { signal: AbortSignal.timeout(6500) }
+        );
+        if (chRes.ok) {
+          const chData = (await chRes.json()) as {
+            items?: Array<{
+              id?: string;
+              snippet?: {
+                title?: string;
+                customUrl?: string;
+                thumbnails?: { high?: { url?: string }; default?: { url?: string } };
+              };
+              statistics?: { subscriberCount?: string; videoCount?: string };
+              contentDetails?: { relatedPlaylists?: { uploads?: string } };
+            }>;
+          };
+          const ch = chData.items?.[0];
+          if (ch?.id) {
+            channelSummary = {
+              channelId: ch.id,
+              title: ch.snippet?.title || channelSummary.title,
+              handle: ch.snippet?.customUrl || channelSummary.handle,
+              channelUrl: target.canonicalUrl,
+              avatarUrl: ch.snippet?.thumbnails?.high?.url || ch.snippet?.thumbnails?.default?.url || '',
+              subscriberCount: ch.statistics?.subscriberCount,
+              videoCount: ch.statistics?.videoCount,
+            };
+            const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
+            if (uploadsId) {
+              const plRes = await fetch(
+                `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=8&playlistId=${encodeURIComponent(uploadsId)}&key=${encodeURIComponent(apiKey)}`,
+                { signal: AbortSignal.timeout(6500) }
+              );
+              if (plRes.ok) {
+                const plData = (await plRes.json()) as {
+                  items?: Array<{
+                    snippet?: {
+                      resourceId?: { videoId?: string };
+                      title?: string;
+                      channelTitle?: string;
+                      publishedAt?: string;
+                      thumbnails?: { high?: { url?: string }; medium?: { url?: string } };
+                    };
+                  }>;
+                };
+                channelVideos = (plData.items || [])
+                  .map((item) => {
+                    const vid = item.snippet?.resourceId?.videoId || '';
+                    if (!/^[a-zA-Z0-9_-]{11}$/.test(vid)) return null;
+                    return {
+                      videoId: vid,
+                      title: item.snippet?.title || 'TRAPEX BOOMIN Beat',
+                      authorName: item.snippet?.channelTitle || channelSummary.title,
+                      thumbnailUrl:
+                        item.snippet?.thumbnails?.high?.url ||
+                        item.snippet?.thumbnails?.medium?.url ||
+                        `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+                      watchUrl: `https://www.youtube.com/watch?v=${vid}`,
+                      embedUrl: `https://www.youtube-nocookie.com/embed/${vid}?rel=0`,
+                      publishedAt: item.snippet?.publishedAt,
+                    } as StoredYouTubeVideo;
+                  })
+                  .filter((x): x is StoredYouTubeVideo => x !== null);
+              }
+            }
+            mode = 'youtube_data_api_v3';
+          }
+        }
+      } catch {
+        // Fall through to public Atom feed
+      }
+    }
+
+    // Path 2: Zero-config public YouTube channel lookup + official Atom feed
+    if (mode !== 'youtube_data_api_v3') {
+      try {
+        let resolvedChannelId = target.channelId || '';
+        if (!resolvedChannelId) {
+          const pageRes = await fetch(target.canonicalUrl, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (compatible; TRAPEXBOOMIN/1.0)',
+              'Accept-Language': 'en-US,en;q=0.9',
+            },
+            signal: AbortSignal.timeout(5500),
+          });
+          if (pageRes.ok) {
+            const html = await pageRes.text();
+            const cidMatch =
+              /"externalId":"(UC[a-zA-Z0-9_-]{20,24})"/.exec(html) ||
+              /channel_id=(UC[a-zA-Z0-9_-]{20,24})/.exec(html);
+            if (cidMatch) resolvedChannelId = cidMatch[1];
+            const ogTitle = /<meta property="og:title" content="([^"]+)"/.exec(html);
+            const ogImage = /<meta property="og:image" content="([^"]+)"/.exec(html);
+            if (ogTitle) channelSummary.title = decodeXmlEntities(ogTitle[1]);
+            if (ogImage) channelSummary.avatarUrl = decodeXmlEntities(ogImage[1]);
+          }
+        }
+        if (resolvedChannelId) {
+          channelSummary.channelId = resolvedChannelId;
+          const feedRes = await fetch(
+            `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(resolvedChannelId)}`,
+            { signal: AbortSignal.timeout(5500) }
+          );
+          if (feedRes.ok) {
+            const xml = await feedRes.text();
+            channelVideos = parseYoutubeAtomFeed(xml, channelSummary.title);
+            mode = 'youtube_public_feed';
+          }
+        }
+      } catch {
+        // Keep pinned_only gracefully
+      }
+    }
+
+    youtubeFeedCache.set(cacheKey, {
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      mode,
+      channel: channelSummary,
+      channelVideos,
+    });
+
+    const seen = new Set(pinnedVideos.map((v) => v.videoId));
+    const merged = [...pinnedVideos, ...channelVideos.filter((v) => !seen.has(v.videoId))];
+    res.json({
+      ok: true,
+      mode,
+      apiKeyConfigured: Boolean(apiKey),
+      channel: channelSummary,
+      pinnedVideos,
+      videos: merged,
+    });
+  });
+
+  // Resolve a single YouTube video URL safely via oEmbed / Data API
+  app.get('/api/youtube/oembed', async (req, res) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url : '';
+    const videoId = extractYoutubeVideoId(rawUrl);
+    if (!videoId) {
+      res.status(400).json({ error: 'Enter a valid YouTube video or Shorts URL.' });
+      return;
+    }
+    const video = await resolveYoutubeVideoOembed(videoId);
+    res.json({ ok: true, video });
+  });
+
+  // Admin / Approved Producer: Pin a YouTube video inside the TRAPEX BOOMIN site
+  app.post('/api/youtube/videos', requireProducerOrAdmin, async (req: AuthedRequest, res) => {
+    const rawUrl = typeof req.body?.url === 'string' ? req.body.url : '';
+    const beatId = typeof req.body?.beatId === 'string' ? req.body.beatId.trim().slice(0, 128) : '';
+    const videoId = extractYoutubeVideoId(rawUrl);
+    if (!videoId) {
+      res.status(400).json({ error: 'Please paste a valid YouTube watch, youtu.be, or Shorts link.' });
+      return;
+    }
+    const resolved = await resolveYoutubeVideoOembed(videoId);
+    const list = loadStoredYoutubeVideos().filter((v) => v.videoId !== videoId);
+    const nextItem: StoredYouTubeVideo = {
+      ...resolved,
+      beatId: beatId || undefined,
+      isPinned: true,
+      addedBy: (req.user?.email || '').toLowerCase(),
+      addedAt: new Date().toISOString(),
+    };
+    const updated = [nextItem, ...list].slice(0, 24);
+    saveStoredYoutubeVideos(updated);
+    youtubeFeedCache.clear();
+    res.json({ ok: true, video: nextItem, pinnedVideos: updated });
+  });
+
+  // Admin / Approved Producer: Remove a pinned YouTube video
+  app.delete('/api/youtube/videos/:videoId', requireProducerOrAdmin, (req: AuthedRequest, res) => {
+    const videoId = String(req.params.videoId || '');
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      res.status(400).json({ error: 'Invalid YouTube video ID.' });
+      return;
+    }
+    const updated = loadStoredYoutubeVideos().filter((v) => v.videoId !== videoId);
+    saveStoredYoutubeVideos(updated);
+    youtubeFeedCache.clear();
+    res.json({ ok: true, pinnedVideos: updated });
   });
 
   // Producer & Developer Admin file upload (MP3 preview, WAV master, STEM archive, Cover artwork)

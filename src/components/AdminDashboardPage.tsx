@@ -15,6 +15,7 @@ import {
   Tag,
   Trash2,
   Users,
+  Youtube,
 } from 'lucide-react';
 import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
@@ -30,6 +31,8 @@ import {
   ProducerRoleType,
   SafePasswordAccount,
   StudioInfo,
+  YouTubeFeedResponse,
+  YouTubeVideoItem,
 } from '../types';
 import {
   formatDuration,
@@ -101,9 +104,37 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [studioDraft, setStudioDraft] = useState<StudioInfo>(studioInfo);
   const [savingStudio, setSavingStudio] = useState(false);
 
+  // YouTube Studio Video Manager state (no API key fields; uses server-side /api/youtube/*)
+  const [ytFeedMeta, setYtFeedMeta] = useState<YouTubeFeedResponse | null>(null);
+  const [ytPinnedVideos, setYtPinnedVideos] = useState<YouTubeVideoItem[]>([]);
+  const [ytVideoUrl, setYtVideoUrl] = useState('');
+  const [ytLinkedBeatId, setYtLinkedBeatId] = useState('');
+  const [ytBusy, setYtBusy] = useState(false);
+
+  const loadYoutubeManager = useCallback(async () => {
+    try {
+      const params = new URLSearchParams();
+      if (studioInfo.youtubeUrl) params.set('channelUrl', studioInfo.youtubeUrl);
+      const res = await fetch(`/api/youtube/feed?${params.toString()}`);
+      if (res.ok) {
+        const data = (await res.json()) as YouTubeFeedResponse;
+        setYtFeedMeta(data);
+        setYtPinnedVideos(Array.isArray(data.pinnedVideos) ? data.pinnedVideos : []);
+      }
+    } catch {
+      // Ignore transient network errors
+    }
+  }, [studioInfo.youtubeUrl]);
+
   useEffect(() => {
     setStudioDraft(studioInfo);
   }, [studioInfo]);
+
+  useEffect(() => {
+    if (tab === 'studio') {
+      loadYoutubeManager();
+    }
+  }, [tab, loadYoutubeManager]);
 
   useEffect(() => {
     if (initialTab === 'studio') {
@@ -161,6 +192,66 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       handleFirestoreError(err, OperationType.WRITE, 'siteSettings/studioProfile');
     } finally {
       setSavingStudio(false);
+    }
+  };
+
+  const handleAddPinnedYoutubeVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !ytVideoUrl.trim()) return;
+    setYtBusy(true);
+    setStatusMsg('');
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/youtube/videos', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          url: ytVideoUrl.trim(),
+          beatId: ytLinkedBeatId || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg(data.error || 'Could not add YouTube video.');
+        return;
+      }
+      setYtPinnedVideos(Array.isArray(data.pinnedVideos) ? data.pinnedVideos : []);
+      setYtVideoUrl('');
+      setYtLinkedBeatId('');
+      setStatusMsg(`Added YouTube video "${data.video?.title || 'Studio Video'}" to the site player.`);
+      await loadYoutubeManager();
+    } catch {
+      setStatusMsg('Unable to reach YouTube sync server right now.');
+    } finally {
+      setYtBusy(false);
+    }
+  };
+
+  const handleRemovePinnedYoutubeVideo = async (videoId: string) => {
+    if (!user) return;
+    setYtBusy(true);
+    setStatusMsg('');
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/youtube/videos/${encodeURIComponent(videoId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg(data.error || 'Could not remove YouTube video.');
+        return;
+      }
+      setYtPinnedVideos(Array.isArray(data.pinnedVideos) ? data.pinnedVideos : []);
+      setStatusMsg('Removed YouTube video from featured site playlist.');
+      await loadYoutubeManager();
+    } catch {
+      setStatusMsg('Unable to remove YouTube video right now.');
+    } finally {
+      setYtBusy(false);
     }
   };
 
@@ -1784,6 +1875,123 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
           </div>
         </form>
+      )}
+
+      {tab === 'studio' && (
+        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-7 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+            <div className="space-y-1">
+              <p className="text-xs font-mono uppercase tracking-[0.2em] text-red-400 flex items-center gap-1.5">
+                <Youtube className="w-4 h-4" />
+                <span>YouTube Studio API &amp; Featured Videos</span>
+              </p>
+              <h3 className="font-display font-bold text-lg text-[#F4F4F6]">
+                Sync YouTube Channel &amp; Pin Type-Beat Videos
+              </h3>
+              <p className="text-xs text-[#A1A1AA]">
+                {ytFeedMeta?.apiKeyConfigured
+                  ? 'Server connected via YouTube Data API v3. '
+                  : 'Server connected via live public YouTube channel feed. '}
+                Paste any YouTube watch or Shorts link below to feature it directly inside the Home &amp; Meet TRAPEX video player.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadYoutubeManager}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[40px] self-start sm:self-auto"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh Feed</span>
+            </button>
+          </div>
+
+          <form onSubmit={handleAddPinnedYoutubeVideo} className="grid sm:grid-cols-12 gap-3 items-end">
+            <div className="sm:col-span-6 space-y-1.5 min-w-0">
+              <label htmlFor="yt-video-url-input" className="text-xs text-[#A1A1AA]">
+                YouTube Video or Shorts URL
+              </label>
+              <input
+                id="yt-video-url-input"
+                type="text"
+                required
+                value={ytVideoUrl}
+                onChange={(e) => setYtVideoUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+              />
+            </div>
+
+            <div className="sm:col-span-4 space-y-1.5 min-w-0">
+              <label htmlFor="yt-linked-beat-select" className="text-xs text-[#A1A1AA]">
+                Link to Catalog Beat (Optional)
+              </label>
+              <select
+                id="yt-linked-beat-select"
+                value={ytLinkedBeatId}
+                onChange={(e) => setYtLinkedBeatId(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+              >
+                <option value="">No beat linked</option>
+                {beats.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.title} ({b.genre} · {b.bpm} BPM)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={ytBusy}
+                className="w-full px-4 py-2.5 text-xs font-semibold bg-red-600 hover:bg-red-500 disabled:opacity-60 text-white rounded-lg min-h-[44px]"
+              >
+                {ytBusy ? 'Adding...' : 'Add Video'}
+              </button>
+            </div>
+          </form>
+
+          {ytPinnedVideos.length > 0 && (
+            <div className="space-y-2.5 pt-2">
+              <p className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">
+                Pinned Videos Inside Site ({ytPinnedVideos.length})
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {ytPinnedVideos.map((vid) => (
+                  <div
+                    key={vid.videoId}
+                    className="p-3 rounded-xl bg-[#09090D] border border-white/10 flex items-center justify-between gap-3 min-w-0"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={vid.thumbnailUrl}
+                        alt={vid.title}
+                        referrerPolicy="no-referrer"
+                        className="w-16 h-10 rounded object-cover shrink-0 border border-white/10"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#F4F4F6] truncate">{vid.title}</p>
+                        <p className="text-[11px] font-mono text-[#A1A1AA] truncate">
+                          {vid.authorName}
+                          {vid.beatId ? ` · Linked Beat` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={ytBusy}
+                      onClick={() => handleRemovePinnedYoutubeVideo(vid.videoId)}
+                      aria-label={`Remove ${vid.title}`}
+                      className="p-2 text-[#A1A1AA] hover:text-red-400 shrink-0 min-h-[38px] min-w-[38px] flex items-center justify-center"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </section>
   );
