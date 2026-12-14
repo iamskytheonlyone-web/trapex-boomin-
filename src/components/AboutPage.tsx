@@ -308,15 +308,26 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               Nsubuga Eric · S K Y (@iam_sky104)
             </h2>
           </div>
-          <a
-            href="https://instagram.com/iam_sky104"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-pink-500/35 hover:border-pink-400/70 bg-pink-500/10 text-pink-200 hover:text-white transition-colors min-h-[44px] self-start sm:self-auto"
-          >
-            <span>Connect @iam_sky104</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              href="https://instagram.com/iam_sky104"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-pink-500/35 hover:border-pink-400/70 bg-pink-500/10 text-pink-200 hover:text-white transition-colors min-h-[44px]"
+            >
+              <span>Instagram @iam_sky104</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href="https://www.tiktok.com/@iam_sky104"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-cyan-500/35 hover:border-cyan-400/70 bg-cyan-500/10 text-cyan-200 hover:text-white transition-colors min-h-[44px]"
+            >
+              <span>TikTok @iam_sky104</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
         </div>
 
         <div className="space-y-3 text-sm text-[#D4D4D8] leading-relaxed">
@@ -342,6 +353,15 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#F4F4F6] hover:text-[#8B5CF6] font-semibold underline decoration-white/25"
+            >
+              @iam_sky104
+            </a>{' '}
+            or TikTok at{' '}
+            <a
+              href="https://www.tiktok.com/@iam_sky104"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#F4F4F6] hover:text-cyan-300 font-semibold underline decoration-white/25"
             >
               @iam_sky104
             </a>

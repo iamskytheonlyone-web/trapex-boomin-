@@ -1139,6 +1139,15 @@ export default function App() {
                   className="text-[#F4F4F6] hover:text-[#8B5CF6] font-semibold underline decoration-white/25"
                 >
                   @iam_sky104
+                </a>{' '}
+                or TikTok at{' '}
+                <a
+                  href="https://www.tiktok.com/@iam_sky104"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#F4F4F6] hover:text-cyan-300 font-semibold underline decoration-white/25"
+                >
+                  @iam_sky104
                 </a>
                 .
               </p>
