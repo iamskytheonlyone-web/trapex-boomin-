@@ -111,15 +111,15 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
-          {/* Right Hero Studio Console Visual */}
-          <div className="lg:col-span-6 min-w-0 relative rounded-2xl overflow-hidden border border-white/10 bg-[#111118] min-h-[300px] sm:min-h-[340px] lg:min-h-[460px]">
+          {/* Right Hero Studio Producer Visual */}
+          <div className="lg:col-span-6 min-w-0 relative rounded-2xl overflow-hidden border border-white/10 bg-[#111118] h-[340px] sm:h-[400px] lg:h-auto lg:min-h-[460px]">
             <img
-              src="/src/assets/images/hero_studio_console_1796939194102.jpg"
-              alt="TRAPEX BOOMIN analog mixing console and synthesizer production studio"
+              src="/assets/aistudio/images_578a0713.jpg"
+              alt="TRAPEX BOOMIN studio producer with KRK Rokit studio monitors"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/30 to-transparent" />
 
             {leadBeat && (
               <div className="absolute bottom-3 inset-x-3 sm:bottom-6 sm:inset-x-6 bg-[#0E0E15]/90 backdrop-blur-md border border-white/10 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -294,9 +294,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 flex flex-col md:flex-row items-center gap-5 sm:gap-8 overflow-hidden">
           <div className="w-full md:w-56 h-52 sm:h-56 rounded-xl overflow-hidden border border-white/10 shrink-0 bg-[#09090D]">
             <img
-              src="/assets/aistudio/images_578a0713.jpg"
-              alt="TRAPEX BOOMIN studio producer"
-              className="w-full h-full object-cover object-top"
+              src="/src/assets/images/hero_studio_console_1796939194102.jpg"
+              alt="TRAPEX BOOMIN analog mixing console and synthesizer production studio"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
             />
           </div>
           <div className="flex-1 min-w-0 w-full space-y-3 text-center md:text-left">
