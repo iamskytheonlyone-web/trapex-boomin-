@@ -43,6 +43,11 @@ import {
   usdToUgx,
 } from '../data/initialCatalog';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  deletePinnedYoutubeVideoHybrid,
+  fetchYoutubeFeedHybrid,
+  pinYoutubeVideoHybrid,
+} from '../lib/youtubeApi';
 import { BeatUploadStudio } from './BeatUploadStudio';
 import { BeatArtwork } from './BeatArtwork';
 
@@ -111,20 +116,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [ytLinkedBeatId, setYtLinkedBeatId] = useState('');
   const [ytBusy, setYtBusy] = useState(false);
 
-  const loadYoutubeManager = useCallback(async () => {
-    try {
-      const params = new URLSearchParams();
-      if (studioInfo.youtubeUrl) params.set('channelUrl', studioInfo.youtubeUrl);
-      const res = await fetch(`/api/youtube/feed?${params.toString()}`);
-      if (res.ok) {
-        const data = (await res.json()) as YouTubeFeedResponse;
+  const loadYoutubeManager = useCallback(
+    async (forceRefresh = false) => {
+      try {
+        const data = await fetchYoutubeFeedHybrid(studioInfo.youtubeUrl || '', forceRefresh);
         setYtFeedMeta(data);
         setYtPinnedVideos(Array.isArray(data.pinnedVideos) ? data.pinnedVideos : []);
+      } catch {
+        // Ignore transient network errors
       }
-    } catch {
-      // Ignore transient network errors
-    }
-  }, [studioInfo.youtubeUrl]);
+    },
+    [studioInfo.youtubeUrl]
+  );
 
   useEffect(() => {
     setStudioDraft(studioInfo);
@@ -201,30 +204,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     setYtBusy(true);
     setStatusMsg('');
     try {
-      const idToken = await user.getIdToken();
-      const res = await fetch('/api/youtube/videos', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          url: ytVideoUrl.trim(),
-          beatId: ytLinkedBeatId || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatusMsg(data.error || 'Could not add YouTube video.');
-        return;
-      }
-      setYtPinnedVideos(Array.isArray(data.pinnedVideos) ? data.pinnedVideos : []);
+      const added = await pinYoutubeVideoHybrid(
+        user,
+        ytVideoUrl.trim(),
+        ytLinkedBeatId || undefined
+      );
       setYtVideoUrl('');
       setYtLinkedBeatId('');
-      setStatusMsg(`Added YouTube video "${data.video?.title || 'Studio Video'}" to the site player.`);
-      await loadYoutubeManager();
-    } catch {
-      setStatusMsg('Unable to reach YouTube sync server right now.');
+      setStatusMsg(`Added YouTube video "${added.title}" to the site player.`);
+      await loadYoutubeManager(true);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Could not add YouTube video.');
     } finally {
       setYtBusy(false);
     }
@@ -235,19 +225,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     setYtBusy(true);
     setStatusMsg('');
     try {
-      const idToken = await user.getIdToken();
-      const res = await fetch(`/api/youtube/videos/${encodeURIComponent(videoId)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${idToken}` },
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatusMsg(data.error || 'Could not remove YouTube video.');
-        return;
-      }
-      setYtPinnedVideos(Array.isArray(data.pinnedVideos) ? data.pinnedVideos : []);
+      await deletePinnedYoutubeVideoHybrid(user, videoId);
       setStatusMsg('Removed YouTube video from featured site playlist.');
-      await loadYoutubeManager();
+      await loadYoutubeManager(true);
     } catch {
       setStatusMsg('Unable to remove YouTube video right now.');
     } finally {
@@ -1890,14 +1870,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </h3>
               <p className="text-xs text-[#A1A1AA]">
                 {ytFeedMeta?.apiKeyConfigured
-                  ? 'Server connected via YouTube Data API v3. '
-                  : 'Server connected via live public YouTube channel feed. '}
+                  ? 'Connected via YouTube Data API v3 & Firestore Sync. '
+                  : 'Connected via live YouTube channel feed & Firestore Sync. '}
                 Paste any YouTube watch or Shorts link below to feature it directly inside the Home &amp; Meet TRAPEX video player.
               </p>
             </div>
             <button
               type="button"
-              onClick={loadYoutubeManager}
+              onClick={() => loadYoutubeManager(true)}
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[40px] self-start sm:self-auto"
             >
               <RefreshCw className="w-3.5 h-3.5" />

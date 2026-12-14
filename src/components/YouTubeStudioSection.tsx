@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, Play, RefreshCw, ShoppingBag, Tv, Youtube } from 'lucide-react';
 import { Beat, StudioInfo, YouTubeFeedResponse, YouTubeVideoItem } from '../types';
 import { normalizeSafeUrl } from '../lib/studioLinks';
+import { fetchYoutubeFeedHybrid } from '../lib/youtubeApi';
 
 interface YouTubeStudioSectionProps {
   studioInfo: StudioInfo;
@@ -24,38 +25,38 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
   const [activeVideoId, setActiveVideoId] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [syncNotice, setSyncNotice] = useState<string>('');
 
   const loadFeed = useCallback(
     async (forceRefresh = false) => {
       if (forceRefresh) {
         setRefreshing(true);
+        setSyncNotice('');
       } else {
         setLoading(true);
       }
       try {
-        const params = new URLSearchParams();
-        if (studioInfo.youtubeUrl) {
-          params.set('channelUrl', studioInfo.youtubeUrl);
-        }
-        if (forceRefresh) {
-          params.set('refresh', '1');
-        }
-        const res = await fetch(`/api/youtube/feed?${params.toString()}`);
-        if (res.ok) {
-          const data = (await res.json()) as YouTubeFeedResponse;
-          setFeed(data);
-          if (data.videos && data.videos.length > 0) {
-            setActiveVideoId((prev) =>
-              prev && data.videos.some((v) => v.videoId === prev)
-                ? prev
-                : data.videos[0].videoId
-            );
-          } else {
-            setActiveVideoId('');
+        const data = await fetchYoutubeFeedHybrid(studioInfo.youtubeUrl || '', forceRefresh);
+        setFeed(data);
+        if (data.videos && data.videos.length > 0) {
+          setActiveVideoId((prev) =>
+            prev && data.videos.some((v) => v.videoId === prev)
+              ? prev
+              : data.videos[0].videoId
+          );
+          if (forceRefresh) {
+            setSyncNotice(`Synced ${data.videos.length} live video${data.videos.length === 1 ? '' : 's'}`);
+          }
+        } else {
+          setActiveVideoId('');
+          if (forceRefresh) {
+            setSyncNotice('No videos found right now. Try again shortly or open the YouTube channel.');
           }
         }
       } catch {
-        // Keep clean fallback channel card
+        if (forceRefresh) {
+          setSyncNotice('Unable to sync videos right now.');
+        }
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -67,6 +68,12 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
   useEffect(() => {
     loadFeed(false);
   }, [loadFeed]);
+
+  useEffect(() => {
+    if (!syncNotice) return;
+    const timer = window.setTimeout(() => setSyncNotice(''), 5000);
+    return () => window.clearTimeout(timer);
+  }, [syncNotice]);
 
   const videos = feed?.videos || [];
   const activeVideo: YouTubeVideoItem | undefined =
@@ -102,6 +109,11 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
                 ? ` · ${Number(feed.channel.subscriberCount).toLocaleString('en-US')} subscribers`
                 : ''}
             </p>
+            {syncNotice && (
+              <p className="text-xs font-mono text-emerald-400 break-words">
+                {syncNotice}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">

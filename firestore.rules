@@ -297,6 +297,24 @@ service cloud.firestore {
       data.updatedAt is timestamp;
     }
 
+    function isValidYouTubeVideo(data) {
+      return data.keys().hasAll([
+        'videoId', 'title', 'authorName', 'thumbnailUrl', 'watchUrl', 'embedUrl', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'videoId', 'title', 'authorName', 'thumbnailUrl', 'watchUrl', 'embedUrl', 'beatId', 'addedBy', 'createdAt'
+      ]) &&
+      isValidId(data.videoId) &&
+      data.videoId.size() == 11 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+      data.thumbnailUrl is string && data.thumbnailUrl.size() >= 1 && data.thumbnailUrl.size() <= 500 &&
+      data.watchUrl is string && data.watchUrl.size() >= 1 && data.watchUrl.size() <= 500 &&
+      data.embedUrl is string && data.embedUrl.size() >= 1 && data.embedUrl.size() <= 500 &&
+      (!('beatId' in data) || (data.beatId is string && data.beatId.size() <= 128)) &&
+      (!('addedBy' in data) || (data.addedBy is string && data.addedBy.size() <= 160)) &&
+      data.createdAt is timestamp;
+    }
+
     // --- Collection Rules ---
     match /beats/{beatId} {
       allow get: if isValidId(beatId) && (existing().isPublished == true || isAdmin());
@@ -498,6 +516,15 @@ service cloud.firestore {
         incoming().id == settingId &&
         incoming().updatedAt == request.time;
       allow delete: if false;
+    }
+
+    match /youtubeVideos/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if existing().videoId is string;
+      allow create, update: if isAdmin() && isValidId(videoId) && isValidYouTubeVideo(incoming()) &&
+        incoming().videoId == videoId &&
+        incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(videoId);
     }
   }
 }

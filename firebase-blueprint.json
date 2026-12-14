@@ -221,6 +221,23 @@
         "bookingEmail", "whatsappNumber", "instagramUrl", "youtubeUrl", "tiktokUrl",
         "xUrl", "soundcloudUrl", "spotifyUrl", "facebookUrl", "updatedAt"
       ]
+    },
+    "YouTubeVideo": {
+      "title": "YouTubeVideo",
+      "description": "Pinned YouTube beat or studio video featured inside the TRAPEX BOOMIN player.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string", "minLength": 11, "maxLength": 11, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "thumbnailUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "watchUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "embedUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "beatId": { "type": "string", "maxLength": 128 },
+        "addedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "title", "authorName", "thumbnailUrl", "watchUrl", "embedUrl", "createdAt"]
     }
   },
   "firestore": {
@@ -267,6 +284,10 @@
     "/siteSettings/{settingId}": {
       "schema": { "$ref": "#/entities/StudioInfo" },
       "description": "Public studio physical address, contact details, and official social media links editable by admins/producers."
+    },
+    "/youtubeVideos/{videoId}": {
+      "schema": { "$ref": "#/entities/YouTubeVideo" },
+      "description": "Pinned YouTube studio and type-beat videos displayed inside the site player; readable by visitors and editable by admins/producers."
     }
   }
 }
