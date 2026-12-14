@@ -336,40 +336,20 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
 
       {/* Main Sign In / Sign Up Gateway */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 lg:py-12 grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
-        {/* Left Column: Worldwide Brand Intro + Studio Visual */}
-        <div className="lg:col-span-6 min-w-0 space-y-4 sm:space-y-5 text-center lg:text-left">
+        {/* Left Column: Worldwide Brand Intro */}
+        <div className="lg:col-span-6 min-w-0 space-y-4 sm:space-y-6 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111118] border border-white/10">
             <Globe className="w-4 h-4 text-[#8B5CF6]" />
             <span className="text-xs font-mono text-[#D4D4D8]">Worldwide Beat Marketplace</span>
           </div>
 
-          <div className="space-y-2.5 sm:space-y-3">
+          <div className="space-y-3">
             <h1 className="font-display font-extrabold text-2xl sm:text-5xl tracking-tight leading-[1.08] text-[#F4F4F6]">
               YOUR NEXT HIT <span className="text-[#8B5CF6]">STARTS HERE.</span>
             </h1>
             <p className="text-sm sm:text-base text-[#A1A1AA] max-w-lg mx-auto lg:mx-0 leading-relaxed">
               Sign in or create an artist account from anywhere in the world to request beats, complete verified checkout, and download untagged studio masters.
             </p>
-          </div>
-
-          <div className="relative w-full max-w-lg mx-auto lg:mx-0 h-56 sm:h-72 rounded-2xl overflow-hidden border border-white/10 bg-[#111118] shadow-2xl">
-            <img
-              src="/assets/aistudio/images_578a0713.jpg"
-              alt="TRAPEX BOOMIN producer in studio with KRK Rokit monitors"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-top"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/20 to-transparent" />
-            <div className="absolute bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-4 flex items-center justify-between gap-2 text-left">
-              <div className="min-w-0">
-                <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#8B5CF6] truncate">
-                  TRAPEX BOOMIN Studios
-                </p>
-                <p className="text-xs sm:text-sm font-display font-bold text-[#F4F4F6] truncate">
-                  Mankindye, Kampala · Studio Production Vault
-                </p>
-              </div>
-            </div>
           </div>
         </div>
 
