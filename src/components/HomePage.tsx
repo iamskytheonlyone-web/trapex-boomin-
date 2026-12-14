@@ -53,23 +53,24 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="relative border-b border-white/[0.08] bg-[#09090D]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8 sm:pb-12 space-y-6 sm:space-y-8">
           {/* Top Hero Studio Producer Visual (first item at the very top on phone & desktop) */}
-          <div className="relative w-full rounded-2xl overflow-hidden border border-white/10 bg-[#0D0D14] h-[300px] sm:h-[380px] lg:h-[440px]">
-            <img
-              src="/assets/aistudio/images_578a0713.jpg"
-              alt=""
-              aria-hidden="true"
-              className="hidden sm:block absolute inset-0 w-full h-full object-cover object-center blur-2xl opacity-35 scale-110 pointer-events-none"
-            />
-            <img
-              src="/assets/aistudio/images_578a0713.jpg"
-              alt="TRAPEX BOOMIN studio producer with KRK Rokit studio monitors"
-              referrerPolicy="no-referrer"
-              className="relative z-10 w-full sm:w-auto sm:mx-auto h-full sm:aspect-square object-cover object-top"
-            />
-            <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#09090D] via-[#09090D]/25 to-transparent pointer-events-none" />
+          <div className="w-full rounded-2xl overflow-hidden border border-white/10 bg-[#0D0D14] shadow-2xl">
+            <div className="relative w-full h-[300px] sm:h-[380px] lg:h-[440px]">
+              <img
+                src="/assets/aistudio/images_578a0713.jpg"
+                alt=""
+                aria-hidden="true"
+                className="hidden sm:block absolute inset-0 w-full h-full object-cover object-center blur-2xl opacity-35 scale-110 pointer-events-none"
+              />
+              <img
+                src="/assets/aistudio/images_578a0713.jpg"
+                alt="TRAPEX BOOMIN studio producer with KRK Rokit studio monitors"
+                referrerPolicy="no-referrer"
+                className="relative z-10 w-full sm:w-auto sm:mx-auto h-full sm:aspect-square object-cover object-top"
+              />
+            </div>
 
             {leadBeat && (
-              <div className="absolute z-30 bottom-3 inset-x-3 sm:bottom-5 sm:inset-x-5 bg-[#0E0E15]/90 backdrop-blur-md border border-white/10 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="border-t border-white/10 bg-[#0E0E15] px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div className="min-w-0">
                   <p className="text-[11px] font-mono text-[#8B5CF6] uppercase tracking-wider truncate">
                     Lead Release · {leadBeat.genre} · {leadBeat.bpm} BPM

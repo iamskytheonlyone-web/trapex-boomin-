@@ -100,7 +100,7 @@ function clearPendingSignupDraft(): void {
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState<AppPage>('login');
+  const [activePage, setActivePage] = useState<AppPage>('home');
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [customAccount, setCustomAccount] = useState<SafePasswordAccount | null>(null);
