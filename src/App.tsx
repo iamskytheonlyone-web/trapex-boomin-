@@ -876,7 +876,7 @@ export default function App() {
   const buyerAlertCount = orders.filter((o) => o.status === 'awaiting_payment').length;
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#09090D] text-[#F4F4F6]">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#0A0A0C] text-[#F4F4F6]">
       {activePage !== 'login' && (
         <Header
           activePage={activePage}
@@ -896,7 +896,7 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className="fixed top-20 inset-x-4 sm:left-auto sm:right-4 z-50 bg-[#171724] border border-[#7C3AED]/60 text-[#F4F4F6] text-xs font-medium px-4 py-3 rounded-lg shadow-xl sm:max-w-sm break-words"
+          className="fixed top-20 inset-x-4 sm:left-auto sm:right-4 z-50 bg-[#141418] border border-[#E53935]/60 text-[#F4F4F6] text-xs font-medium px-4 py-3 rounded-lg shadow-xl sm:max-w-sm break-words"
         >
           {toastMessage}
         </div>
@@ -1049,39 +1049,35 @@ export default function App() {
 
       {/* Studio Footer */}
       {activePage !== 'login' && (
-        <footer className="border-t border-white/[0.08] bg-[#09090D] pb-36 sm:pb-24">
+        <footer className="border-t border-white/[0.09] bg-[#0A0A0C] pb-36 sm:pb-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-              <div className="flex items-center gap-3.5">
-                <img
-                  src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
-                  alt="TRAPEX BOOMIN official emblem"
-                  className="w-12 h-12 rounded-xl object-cover border border-white/15 shrink-0 bg-[#09090D]"
-                />
-                <div className="space-y-1">
-                  <p className="font-display font-extrabold text-base tracking-tight text-[#F4F4F6]">
-                    TRAPEX <span className="text-[#8B5CF6]">BOOMIN</span>
-                  </p>
-                  <p className="text-xs text-[#A1A1AA]">
-                    MAKE HITS. MAKE MOVES. MAKE HISTORY.
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2.5">
+                  <span className="brand-mark" aria-hidden="true" />
+                  <p className="brand-wordmark text-xl text-[#F4F4F6]">
+                    TRAPEX<span className="brand-wordmark-thin ml-1">BOOMIN</span>
                   </p>
                 </div>
+                <p className="text-xs text-[#9A9AA4]">
+                  Premium Beats. Built For Your Sound.
+                </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-5 text-xs text-[#A1A1AA]">
-                <button type="button" onClick={() => navigateTo('store')} className="hover:text-white">
+              <div className="flex flex-wrap items-center gap-5 text-xs text-[#9A9AA4]">
+                <button type="button" onClick={() => navigateTo('store')} className="hover:text-white transition-colors">
                   Beat Store
                 </button>
-                <button type="button" onClick={() => navigateTo('licensing')} className="hover:text-white">
+                <button type="button" onClick={() => navigateTo('licensing')} className="hover:text-white transition-colors">
                   Licensing
                 </button>
-                <button type="button" onClick={() => navigateTo('about')} className="hover:text-white">
+                <button type="button" onClick={() => navigateTo('about')} className="hover:text-white transition-colors">
                   Meet TRAPEX
                 </button>
-                <button type="button" onClick={() => navigateTo('contact')} className="hover:text-white">
+                <button type="button" onClick={() => navigateTo('contact')} className="hover:text-white transition-colors">
                   Contact
                 </button>
-                <button type="button" onClick={() => navigateTo('account')} className="hover:text-white">
+                <button type="button" onClick={() => navigateTo('account')} className="hover:text-white transition-colors">
                   Customer Vault
                 </button>
               </div>
@@ -1091,9 +1087,9 @@ export default function App() {
               </p>
             </div>
 
-            <div className="pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
-              <div className="flex items-start sm:items-center gap-2 text-xs text-[#A1A1AA] min-w-0">
-                <MapPin className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0 mt-0.5 sm:mt-0" />
+            <div className="pt-5 border-t border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
+              <div className="flex items-start sm:items-center gap-2 text-xs text-[#9A9AA4] min-w-0">
+                <MapPin className="w-3.5 h-3.5 text-[#EF4444] shrink-0 mt-0.5 sm:mt-0" />
                 <span className="break-words">
                   {studioInfo.studioName} · {studioInfo.streetAddress}, {studioInfo.cityCountry}
                 </span>
@@ -1105,7 +1101,7 @@ export default function App() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-[#111118] hover:bg-[#191924] text-[#D4D4D8] hover:text-white border border-white/10 rounded-md"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-[#111114] hover:bg-[#19191F] text-[#D4D4D8] hover:text-white border border-white/10 rounded-md"
                   >
                     <span>{social.label}</span>
                     <ExternalLink className="w-2.5 h-2.5 opacity-75" />
@@ -1114,14 +1110,14 @@ export default function App() {
               </div>
             </div>
 
-            <div className="pt-5 border-t border-white/[0.06] space-y-2 text-xs text-[#A1A1AA] leading-relaxed">
+            <div className="pt-5 border-t border-white/[0.07] space-y-2 text-xs text-[#9A9AA4] leading-relaxed">
               <p className="text-[#D4D4D8] font-medium">
                 Website Architecture, Visual Design, and Full-Stack Development by Nsubuga Eric, professionally known as S K Y (
                 <a
                   href="https://instagram.com/iam_sky104"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#8B5CF6] hover:text-[#A78BFA] underline decoration-[#8B5CF6]/40"
+                  className="text-[#EF4444] hover:text-[#F87171] underline decoration-[#EF4444]/40"
                 >
                   @iam_sky104
                 </a>
@@ -1136,7 +1132,7 @@ export default function App() {
                   href="https://instagram.com/iam_sky104"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#F4F4F6] hover:text-[#8B5CF6] font-semibold underline decoration-white/25"
+                  className="text-[#F4F4F6] hover:text-[#EF4444] font-semibold underline decoration-white/25"
                 >
                   @iam_sky104
                 </a>{' '}

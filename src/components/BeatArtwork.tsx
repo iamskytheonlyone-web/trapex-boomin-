@@ -7,13 +7,13 @@ interface BeatArtworkProps {
 }
 
 const GENRE_ACCENTS: Record<string, { primary: string; secondary: string }> = {
-  Trap: { primary: '#7C3AED', secondary: '#3B82F6' },
+  Trap: { primary: '#E53935', secondary: '#3B82F6' },
   Drill: { primary: '#6366F1', secondary: '#2563EB' },
-  'Hip-Hop': { primary: '#8B5CF6', secondary: '#0EA5E9' },
-  Afrobeat: { primary: '#D97706', secondary: '#7C3AED' },
+  'Hip-Hop': { primary: '#EF4444', secondary: '#0EA5E9' },
+  Afrobeat: { primary: '#D97706', secondary: '#E53935' },
   'R&B': { primary: '#9333EA', secondary: '#38BDF8' },
   'Boom Bap': { primary: '#A855F7', secondary: '#64748B' },
-  'Melodic Trap': { primary: '#7C3AED', secondary: '#06B6D4' },
+  'Melodic Trap': { primary: '#E53935', secondary: '#06B6D4' },
 };
 
 export const BeatArtwork: React.FC<BeatArtworkProps> = ({ beat, className = '' }) => {
@@ -46,7 +46,7 @@ export const BeatArtwork: React.FC<BeatArtworkProps> = ({ beat, className = '' }
           <radialGradient id={`grad-${beat.id}`} cx="35%" cy="30%" r="75%">
             <stop offset="0%" stopColor={accent.primary} stopOpacity="0.38" />
             <stop offset="55%" stopColor={accent.secondary} stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#09090D" stopOpacity="1" />
+            <stop offset="100%" stopColor="#0A0A0C" stopOpacity="1" />
           </radialGradient>
         </defs>
         <rect width="400" height="400" fill={`url(#grad-${beat.id})`} />
@@ -84,7 +84,7 @@ export const BeatArtwork: React.FC<BeatArtworkProps> = ({ beat, className = '' }
           })}
         </g>
       </svg>
-      <div className="absolute inset-0 bg-gradient-to-t from-[#09090D]/90 via-transparent to-transparent flex flex-col justify-end p-4">
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0C]/90 via-transparent to-transparent flex flex-col justify-end p-4">
         <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#A1A1AA] truncate">
           {beat.genre} · {beat.bpm} BPM
         </p>

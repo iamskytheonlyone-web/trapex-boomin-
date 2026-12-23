@@ -9,6 +9,7 @@ interface BeatCardProps {
   isPlaying: boolean;
   isCurrentTrack: boolean;
   currency: CurrencyCode;
+  view?: 'grid' | 'list';
   onTogglePlay: (beat: Beat) => void;
   onBuyBeat: (beat: Beat) => void;
 }
@@ -18,6 +19,7 @@ export const BeatCard: React.FC<BeatCardProps> = ({
   isPlaying,
   isCurrentTrack,
   currency,
+  view = 'grid',
   onTogglePlay,
   onBuyBeat,
 }) => {
@@ -28,12 +30,68 @@ export const BeatCard: React.FC<BeatCardProps> = ({
     beat.hasStems ? 'Stems' : '',
   ].filter(Boolean);
 
+  if (view === 'list') {
+    return (
+      <article className="group bg-[#111114] border border-white/[0.09] hover:border-[#E53935]/50 rounded-xl p-3 sm:p-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-[#17171C] shrink-0 border border-white/10">
+            <BeatArtwork beat={beat} />
+            <button
+              type="button"
+              onClick={() => onTogglePlay(beat)}
+              aria-label={active ? `Pause ${beat.title}` : `Play 30s premiere of ${beat.title}`}
+              className={`absolute inset-0 flex items-center justify-center transition-colors ${
+                active ? 'bg-[#E53935]/80 text-white' : 'bg-black/45 hover:bg-[#E53935]/80 text-white'
+              }`}
+            >
+              {active ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+            </button>
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <h3 className="font-semibold text-sm sm:text-base text-[#F4F4F6] truncate">
+                {beat.title}
+              </h3>
+              {beat.isExclusiveSold && (
+                <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
+                  Exclusive Sold
+                </span>
+              )}
+            </div>
+            <p className="text-xs font-mono tabular-nums text-[#9A9AA4] truncate">
+              <span className="text-[#EF4444]">{beat.genre}</span> · {beat.bpm} BPM · {beat.musicalKey} · {formatDuration(beat.durationSec)}
+              {deliveredFormats.length > 0 ? ` · ${deliveredFormats.join('/')}` : ''}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06]">
+          <div className="text-left sm:text-right">
+            <span className="block text-[10px] font-mono uppercase text-[#9A9AA4]">From</span>
+            <span className="font-mono tabular-nums text-sm font-semibold text-[#F4F4F6]">
+              {formatMoney(beat.basePrice, currency)}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={beat.isExclusiveSold}
+            onClick={() => onBuyBeat(beat)}
+            className="btn-primary-red inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-40 disabled:bg-white/10 rounded-md whitespace-nowrap min-h-[40px]"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>{beat.isExclusiveSold ? 'Sold' : 'Buy Beat'}</span>
+          </button>
+        </div>
+      </article>
+    );
+  }
+
   return (
-    <article className="group bg-[#111118] border border-white/[0.08] hover:border-[#7C3AED]/50 rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 flex flex-col">
-      {/* Square Cover Artwork (65-75% visual focus) */}
-      <div className="relative aspect-square bg-[#161622] overflow-hidden">
+    <article className="group bg-[#111114] border border-white/[0.09] hover:border-[#E53935]/50 rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 flex flex-col">
+      {/* Square Cover Artwork */}
+      <div className="relative aspect-square bg-[#17171C] overflow-hidden">
         <BeatArtwork beat={beat} className="group-hover:scale-[1.03] transition-transform duration-300" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
 
         {/* Play / Pause Button */}
         <button
@@ -43,16 +101,16 @@ export const BeatCard: React.FC<BeatCardProps> = ({
           title={active ? `Pause ${beat.title}` : 'Listen to 30s beat premiere before purchasing'}
           className={`absolute bottom-3 left-3 w-11 h-11 rounded-full flex items-center justify-center transition-all duration-150 ${
             active
-              ? 'bg-[#7C3AED] text-white shadow-lg shadow-[#7C3AED]/40'
-              : 'bg-black/70 hover:bg-[#7C3AED] text-white border border-white/20'
+              ? 'bg-[#E53935] text-white shadow-lg shadow-[#E53935]/35'
+              : 'bg-black/75 hover:bg-[#E53935] text-white border border-white/20'
           }`}
         >
           {active ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
         </button>
 
-        {/* Subtle text status when Exclusive Sold */}
+        {/* Subtle status when Exclusive Sold */}
         {beat.isExclusiveSold && (
-          <div className="absolute top-3 right-3 bg-black/80 border border-white/15 px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-amber-300">
+          <div className="absolute top-3 right-3 bg-black/85 border border-white/15 px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-amber-300">
             Exclusive Sold
           </div>
         )}
@@ -61,8 +119,8 @@ export const BeatCard: React.FC<BeatCardProps> = ({
       {/* Card Body with Zero-Pill Unboxed Metadata */}
       <div className="p-4 flex flex-col flex-1 justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs text-[#A1A1AA] font-mono tabular-nums truncate">
-            <span className="text-[#8B5CF6] font-medium">{beat.genre}</span>
+          <div className="flex items-center gap-1.5 text-xs text-[#9A9AA4] font-mono tabular-nums truncate">
+            <span className="text-[#EF4444] font-medium">{beat.genre}</span>
             <span aria-hidden="true">·</span>
             <span>{beat.bpm} BPM</span>
             <span aria-hidden="true">·</span>
@@ -70,10 +128,10 @@ export const BeatCard: React.FC<BeatCardProps> = ({
             <span aria-hidden="true">·</span>
             <span>{formatDuration(beat.durationSec)}</span>
           </div>
-          <h3 className="font-display font-bold text-base text-[#F4F4F6] truncate">
+          <h3 className="font-semibold text-base text-[#F4F4F6] truncate">
             {beat.title}
           </h3>
-          <p className="text-xs text-[#A1A1AA] truncate">
+          <p className="text-xs text-[#9A9AA4] truncate">
             {beat.producer}
             {beat.mood ? ` · ${beat.mood}` : ''}
           </p>
@@ -81,14 +139,14 @@ export const BeatCard: React.FC<BeatCardProps> = ({
             <p className="text-[11px] text-[#71717A] font-mono truncate pt-0.5">
               {beat.tags.slice(0, 3).join(' · ')}
               {beat.tags.length > 0 && deliveredFormats.length > 0 ? ' — ' : ''}
-              <span className="text-[#A1A1AA]">{deliveredFormats.join('/')}</span>
+              <span className="text-[#9A9AA4]">{deliveredFormats.join('/')}</span>
             </p>
           )}
         </div>
 
-        <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+        <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-3">
           <div>
-            <span className="block text-[11px] text-[#A1A1AA]">Starting at</span>
+            <span className="block text-[11px] text-[#9A9AA4]">Starting at</span>
             <span className="font-mono tabular-nums text-sm font-semibold text-[#F4F4F6]">
               {formatMoney(beat.basePrice, currency)}
             </span>
@@ -98,7 +156,7 @@ export const BeatCard: React.FC<BeatCardProps> = ({
             type="button"
             disabled={beat.isExclusiveSold}
             onClick={() => onBuyBeat(beat)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:bg-white/10 disabled:text-white/40 text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+            className="btn-primary-red inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-40 disabled:bg-white/10 rounded-md whitespace-nowrap shrink-0 min-h-[40px]"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>{beat.isExclusiveSold ? 'Sold' : 'Buy Beat'}</span>

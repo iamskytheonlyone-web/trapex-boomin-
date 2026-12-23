@@ -600,16 +600,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           type="button"
           disabled={seeding}
           onClick={handleSeedFirestore}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111118] hover:bg-[#191924] text-[#F4F4F6] border border-white/15 rounded-lg self-start md:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111114] hover:bg-[#191924] text-[#F4F4F6] border border-white/15 rounded-lg self-start md:self-auto"
         >
-          <Database className="w-4 h-4 text-[#8B5CF6]" />
+          <Database className="w-4 h-4 text-[#EF4444]" />
           <span>{seeding ? 'Syncing Catalog...' : 'Sync Default Catalog to Database'}</span>
         </button>
       </div>
 
       {statusMsg && (
-        <div className="p-3.5 rounded-xl bg-[#7C3AED]/15 border border-[#7C3AED]/40 text-xs text-[#E4E4E7] flex items-center gap-2">
-          <Check className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+        <div className="p-3.5 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-xs text-[#E4E4E7] flex items-center gap-2">
+          <Check className="w-4 h-4 text-[#EF4444] shrink-0" />
           <span>{statusMsg}</span>
         </div>
       )}
@@ -646,8 +646,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               onClick={() => setTab(t.id as typeof tab)}
               className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
                 tab === t.id
-                  ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
-                  : 'bg-[#111118] border-white/10 text-[#A1A1AA] hover:text-white'
+                  ? 'bg-[#E53935] border-[#E53935] text-white'
+                  : 'bg-[#111114] border-white/10 text-[#A1A1AA] hover:text-white'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -661,34 +661,34 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {tab === 'analytics' && (
         <div className="space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
               <p className="text-xs text-[#A1A1AA]">Verified Revenue</p>
-              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+              <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
                 {formatMoney(totalRevenueUsd, 'UGX')}
               </p>
             </div>
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
               <p className="text-xs text-[#A1A1AA]">Total Verified Sales</p>
-              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+              <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
                 {paidOrders.length}
               </p>
             </div>
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
               <p className="text-xs text-[#A1A1AA]">Published Beats</p>
-              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+              <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
                 {beats.filter((b) => b.isPublished).length}
               </p>
             </div>
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-1">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
               <p className="text-xs text-[#A1A1AA]">Registered Customers</p>
-              <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+              <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
                 {customers.length}
               </p>
             </div>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-4">
               <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Popular Beats</h2>
               <div className="space-y-3">
                 {popularBeats.map((b, idx) => (
@@ -697,7 +697,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     className="flex items-center justify-between py-2 border-b border-white/[0.06] last:border-none"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-xs text-[#8B5CF6] w-5">0{idx + 1}</span>
+                      <span className="font-mono text-xs text-[#EF4444] w-5">0{idx + 1}</span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[#F4F4F6] truncate">{b.title}</p>
                         <p className="text-xs text-[#A1A1AA]">{b.genre} · {b.bpm} BPM</p>
@@ -711,7 +711,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
             </div>
 
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-4">
               <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Recent Orders</h2>
               {orders.length === 0 ? (
                 <p className="text-sm text-[#A1A1AA]">No customer orders yet.</p>
@@ -755,9 +755,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           />
 
           {/* Existing Beats Catalog Table (Desktop) + Cards (Mobile) */}
-          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl overflow-hidden">
+          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+              <h3 className="font-semibold text-base text-[#F4F4F6]">
                 Published &amp; Draft Beats ({beats.length})
               </h3>
               <p className="text-xs text-[#A1A1AA]">
@@ -770,7 +770,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               {beats.map((b) => (
                 <div key={b.id} className="p-4 space-y-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#181824] border border-white/10 shrink-0">
+                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#17171C] border border-white/10 shrink-0">
                       <BeatArtwork beat={b} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -802,7 +802,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         type="button"
                         onClick={() => loadBeatForEdit(b)}
                         aria-label={`Edit ${b.title}`}
-                        className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold bg-[#181824] text-[#F4F4F6] border border-white/10 rounded-lg min-h-[40px]"
+                        className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold bg-[#17171C] text-[#F4F4F6] border border-white/10 rounded-lg min-h-[40px]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>Edit</span>
@@ -811,7 +811,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         type="button"
                         onClick={() => handleDeleteBeat(b.id)}
                         aria-label={`Delete ${b.title}`}
-                        className="p-2.5 text-[#A1A1AA] hover:text-red-400 bg-[#181824] border border-white/10 rounded-lg min-h-[40px]"
+                        className="p-2.5 text-[#A1A1AA] hover:text-red-400 bg-[#17171C] border border-white/10 rounded-lg min-h-[40px]"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -838,7 +838,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     <tr key={b.id} className="hover:bg-white/[0.02]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#181824] border border-white/10 shrink-0">
+                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#17171C] border border-white/10 shrink-0">
                             <BeatArtwork beat={b} />
                           </div>
                           <div className="min-w-0">
@@ -853,7 +853,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8] whitespace-nowrap">
                         {b.bpm} BPM · {b.musicalKey} · {formatDuration(b.durationSec)}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[#8B5CF6] whitespace-nowrap">
+                      <td className="px-4 py-3 font-mono text-xs text-[#EF4444] whitespace-nowrap">
                         {[
                           b.mp3FileName ? 'MP3' : 'Synth',
                           b.hasWav ? 'WAV' : '',
@@ -916,10 +916,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             {licenses.map((lic) => (
               <div
                 key={lic.id}
-                className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+                className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
               >
                 <div className="space-y-1 min-w-0">
-                  <h3 className="font-display font-bold text-base text-[#F4F4F6]">{lic.name}</h3>
+                  <h3 className="font-semibold text-base text-[#F4F4F6]">{lic.name}</h3>
                   <p className="text-xs text-[#A1A1AA] break-words">{lic.tagline}</p>
                 </div>
                 <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
@@ -932,7 +932,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       setEditingLic({ ...lic });
                       setEditingLicUgx(usdToUgx(lic.price));
                     }}
-                    className="px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg min-h-[40px]"
+                    className="px-3.5 py-2 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/10 rounded-lg min-h-[40px]"
                   >
                     Edit Tier
                   </button>
@@ -944,7 +944,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           {editingLic && (
             <form
               onSubmit={handleSaveLicense}
-              className="lg:col-span-5 min-w-0 bg-[#111118] border border-[#7C3AED]/40 rounded-xl p-4 sm:p-6 space-y-4"
+              className="lg:col-span-5 min-w-0 bg-[#111114] border border-[#E53935]/40 rounded-xl p-4 sm:p-6 space-y-4"
             >
               <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
                 Edit {editingLic.name}
@@ -959,9 +959,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   required
                   value={editingLicUgx}
                   onChange={(e) => setEditingLicUgx(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono"
+                  className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] font-mono"
                 />
-                <p className="text-[11px] font-mono text-[#8B5CF6]">
+                <p className="text-[11px] font-mono text-[#EF4444]">
                   ≈ {formatMoney(ugxToUsd(editingLicUgx || 0), 'USD')}
                 </p>
               </div>
@@ -972,7 +972,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   required
                   value={editingLic.tagline}
                   onChange={(e) => setEditingLic({ ...editingLic, tagline: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -986,7 +986,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       features: e.target.value.split('\n').filter(Boolean),
                     })
                   }
-                  className="w-full px-3 py-2 text-xs bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  className="w-full px-3 py-2 text-xs bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -996,13 +996,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   required
                   value={editingLic.agreementText}
                   onChange={(e) => setEditingLic({ ...editingLic, agreementText: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  className="w-full px-3 py-2 text-xs bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                 />
               </div>
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2.5 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg"
+                  className="flex-1 px-4 py-2.5 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg"
                 >
                   Save License
                 </button>
@@ -1022,9 +1022,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {/* 4. ORDERS & CUSTOMERS TAB */}
       {tab === 'orders' && (
         <div className="space-y-8">
-          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-hidden">
+          <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08]">
-              <h2 className="font-display font-bold text-base text-[#F4F4F6]">All Orders ({orders.length})</h2>
+              <h2 className="font-semibold text-base text-[#F4F4F6]">All Orders ({orders.length})</h2>
             </div>
 
             {/* Mobile Cards */}
@@ -1032,7 +1032,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               {orders.map((o) => (
                 <div key={o.id} className="p-4 space-y-1.5 text-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-[#8B5CF6]">{o.id}</span>
+                    <span className="font-mono text-xs text-[#EF4444]">{o.id}</span>
                     <span className="font-mono tabular-nums font-semibold text-[#F4F4F6]">
                       {formatMoney(o.total, o.currency)}
                     </span>
@@ -1079,8 +1079,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-3">
-              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-3">
+              <h3 className="font-semibold text-base text-[#F4F4F6]">
                 Registered Customers ({customers.length})
               </h3>
               {customers.length === 0 ? (
@@ -1099,8 +1099,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               )}
             </div>
 
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-3">
-              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-3">
+              <h3 className="font-semibold text-base text-[#F4F4F6]">
                 Contact Inquiries ({contactMessages.length})
               </h3>
               {contactMessages.length === 0 ? (
@@ -1109,7 +1109,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 contactMessages.map((m) => (
                   <div key={m.id} className="py-2 border-b border-white/[0.06] last:border-none text-xs space-y-1">
                     <p className="font-semibold text-[#F4F4F6]">
-                      {m.subject} — <span className="text-[#8B5CF6]">{m.name}</span>
+                      {m.subject} — <span className="text-[#EF4444]">{m.name}</span>
                     </p>
                     <p className="text-[#A1A1AA]">{m.message}</p>
                   </div>
@@ -1123,11 +1123,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {/* 4B. DEVELOPER ADMIN ACCOUNTS & PASSWORDS TAB */}
       {tab === 'accounts' && isDeveloperAdmin && (
         <div className="space-y-6">
-          <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#8B5CF6]" />
-                <h2 className="font-display font-bold text-base text-[#F4F4F6]">
+                <Lock className="w-4 h-4 text-[#EF4444]" />
+                <h2 className="font-semibold text-base text-[#F4F4F6]">
                   Sky Admin — Accounts, Passwords &amp; Gmail Verification
                 </h2>
               </div>
@@ -1150,7 +1150,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 type="button"
                 onClick={loadDeveloperAccounts}
                 disabled={loadingAccounts}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/10 rounded-lg"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingAccounts ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
@@ -1158,9 +1158,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </div>
           </div>
 
-          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-hidden">
+          <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <h3 className="font-display font-bold text-sm text-[#F4F4F6]">
+              <h3 className="font-semibold text-sm text-[#F4F4F6]">
                 Password Accounts ({passwordAccounts.length})
               </h3>
               <span className="text-[11px] font-mono text-[#A1A1AA]">
@@ -1199,7 +1199,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono rounded-lg border ${
                             acc.resetRequired
                               ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
-                              : 'bg-[#7C3AED]/15 border-[#7C3AED]/40 text-[#DDD6FE]'
+                              : 'bg-[#E53935]/15 border-[#E53935]/40 text-[#DDD6FE]'
                           }`}
                         >
                           <Lock className="w-3 h-3" />
@@ -1212,9 +1212,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           type="button"
                           disabled={accountActionBusy === `${acc.email}:send_code`}
                           onClick={() => handleDeveloperAccountAction(acc.email, 'send_code')}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/15 rounded-lg min-h-[44px]"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/15 rounded-lg min-h-[44px]"
                         >
-                          <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                          <Mail className="w-3.5 h-3.5 text-[#EF4444]" />
                           <span>Send Gmail Code</span>
                         </button>
                         <button
@@ -1256,7 +1256,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                               className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono rounded-lg border ${
                                 acc.resetRequired
                                   ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
-                                  : 'bg-[#7C3AED]/15 border-[#7C3AED]/40 text-[#DDD6FE]'
+                                  : 'bg-[#E53935]/15 border-[#E53935]/40 text-[#DDD6FE]'
                               }`}
                             >
                               <Lock className="w-3 h-3" />
@@ -1278,9 +1278,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                                 type="button"
                                 disabled={accountActionBusy === `${acc.email}:send_code`}
                                 onClick={() => handleDeveloperAccountAction(acc.email, 'send_code')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/15 rounded-lg"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/15 rounded-lg"
                               >
-                                <Mail className="w-3 h-3 text-[#8B5CF6]" />
+                                <Mail className="w-3 h-3 text-[#EF4444]" />
                                 <span>Send Gmail Code</span>
                               </button>
                               <button
@@ -1302,9 +1302,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             )}
           </div>
 
-          <div className="bg-[#111118] border border-white/[0.08] rounded-xl overflow-hidden">
+          <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08]">
-              <h3 className="font-display font-bold text-sm text-[#F4F4F6]">
+              <h3 className="font-semibold text-sm text-[#F4F4F6]">
                 Google-Authenticated Customer Profiles ({customers.length})
               </h3>
             </div>
@@ -1319,7 +1319,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         <p className="font-semibold text-sm text-[#F4F4F6] truncate">{c.displayName || 'Artist'}</p>
                         <span className="text-[11px] text-emerald-400 font-medium shrink-0">Google Verified</span>
                       </div>
-                      {c.artistName && <p className="text-xs text-[#8B5CF6] truncate">{c.artistName}</p>}
+                      {c.artistName && <p className="text-xs text-[#EF4444] truncate">{c.artistName}</p>}
                       <p className="font-mono text-xs text-[#D4D4D8] truncate">{c.email}</p>
                       <p className="text-xs text-[#A1A1AA]">
                         {c.country || 'Worldwide'} {c.phone ? `· ${c.phone}` : ''}
@@ -1343,7 +1343,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         <tr key={c.uid}>
                           <td className="px-4 py-3">
                             <p className="font-semibold text-[#F4F4F6]">{c.displayName || 'Artist'}</p>
-                            {c.artistName && <p className="text-xs text-[#8B5CF6]">{c.artistName}</p>}
+                            {c.artistName && <p className="text-xs text-[#EF4444]">{c.artistName}</p>}
                           </td>
                           <td className="px-4 py-3 font-mono text-xs text-[#D4D4D8]">{c.email}</td>
                           <td className="px-4 py-3 text-xs text-[#A1A1AA]">
@@ -1368,7 +1368,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={handleCreateDiscount}
-            className="lg:col-span-5 min-w-0 bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
+            className="lg:col-span-5 min-w-0 bg-[#111114] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
           >
             <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
               Create Promotional Discount
@@ -1381,7 +1381,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 placeholder="BOOMIN25"
-                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono uppercase"
+                className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] font-mono uppercase"
               />
             </div>
             <div className="space-y-1.5">
@@ -1393,7 +1393,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 required
                 value={promoPercent}
                 onChange={(e) => setPromoPercent(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono"
+                className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] font-mono"
               />
             </div>
             <div className="space-y-1.5">
@@ -1402,12 +1402,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 type="text"
                 value={promoDesc}
                 onChange={(e) => setPromoDesc(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
               />
             </div>
             <button
               type="submit"
-              className="w-full px-5 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[44px]"
+              className="w-full px-5 py-3 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg min-h-[44px]"
             >
               Add Promo Code
             </button>
@@ -1417,7 +1417,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             {discounts.map((d) => (
               <div
                 key={d.id}
-                className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 flex items-center justify-between"
+                className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 flex items-center justify-between"
               >
                 <div>
                   <p className="font-mono font-bold text-base text-[#F4F4F6]">
@@ -1449,7 +1449,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <div className="grid lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={handleGrantProducer}
-              className="lg:col-span-5 min-w-0 bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
+              className="lg:col-span-5 min-w-0 bg-[#111114] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
             >
               <div className="space-y-1">
                 <p className="text-[11px] font-mono uppercase tracking-wider text-[#3B82F6]">
@@ -1474,7 +1474,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   value={producerEmail}
                   onChange={(e) => setProducerEmail(e.target.value)}
                   placeholder="producer@gmail.com"
-                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                 />
               </div>
 
@@ -1490,7 +1490,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     value={producerName}
                     onChange={(e) => setProducerName(e.target.value)}
                     placeholder="e.g. TRAPEX Main"
-                    className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                    className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -1501,7 +1501,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     id="producer-role"
                     value={newProducerRole}
                     onChange={(e) => setNewProducerRole(e.target.value as ProducerRoleType)}
-                    className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                    className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                   >
                     <option value="main">Main Producer</option>
                     <option value="backup">Backup Producer</option>
@@ -1519,19 +1519,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
             <div className="lg:col-span-7 min-w-0 space-y-3">
               {producers.length === 0 ? (
-                <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
+                <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
                   No separate Main or Backup producer accounts granted yet. Add their Google emails on the left to unlock Producer Studio access.
                 </div>
               ) : (
                 producers.map((p) => (
                   <div
                     key={p.email}
-                    className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="font-display font-bold text-base text-[#F4F4F6] truncate">
+                      <p className="font-semibold text-base text-[#F4F4F6] truncate">
                         {p.displayName} ·{' '}
-                        <span className={p.roleType === 'main' ? 'text-[#3B82F6]' : 'text-[#8B5CF6]'}>
+                        <span className={p.roleType === 'main' ? 'text-[#3B82F6]' : 'text-[#EF4444]'}>
                           {p.roleType === 'main' ? 'Main Producer' : 'Backup Producer'}
                         </span>
                       </p>
@@ -1543,7 +1543,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleToggleProducerRole(p)}
-                        className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-white/15 bg-[#181824] text-[#D4D4D8] hover:text-white"
+                        className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-white/15 bg-[#17171C] text-[#D4D4D8] hover:text-white"
                       >
                         Switch to {p.roleType === 'main' ? 'Backup' : 'Main'}
                       </button>
@@ -1577,7 +1577,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <div className="grid lg:grid-cols-12 gap-6 items-start border-t border-white/[0.08] pt-8">
             <form
               onSubmit={handleApproveCashier}
-              className="lg:col-span-5 min-w-0 bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
+              className="lg:col-span-5 min-w-0 bg-[#111114] border border-white/[0.08] rounded-xl p-4 sm:p-6 space-y-4"
             >
               <div className="space-y-1">
                 <p className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
@@ -1602,7 +1602,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   value={cashierEmail}
                   onChange={(e) => setCashierEmail(e.target.value)}
                   placeholder="cashier@gmail.com"
-                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                 />
               </div>
 
@@ -1617,13 +1617,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   value={cashierName}
                   onChange={(e) => setCashierName(e.target.value)}
                   placeholder="e.g. Kampala Studio Desk"
-                  className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full px-5 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[44px]"
+                className="w-full px-5 py-3 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg min-h-[44px]"
               >
                 Approve Cashier Access
               </button>
@@ -1631,7 +1631,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenCashierDesk}
-                className="w-full px-5 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-[#D4D4D8] border border-white/10 rounded-lg"
+                className="w-full px-5 py-2.5 text-xs font-semibold bg-[#17171C] hover:bg-[#22222A] text-[#D4D4D8] border border-white/10 rounded-lg"
               >
                 Open Cashier Verification Desk
               </button>
@@ -1639,17 +1639,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
             <div className="lg:col-span-7 min-w-0 space-y-3">
               {cashiers.length === 0 ? (
-                <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
+                <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
                   No separate cashier accounts added yet. Developer Admin and active Producers can also verify orders directly in the Cashier Desk.
                 </div>
               ) : (
                 cashiers.map((c) => (
                   <div
                     key={c.email}
-                    className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="font-display font-bold text-base text-[#F4F4F6] truncate">
+                      <p className="font-semibold text-base text-[#F4F4F6] truncate">
                         {c.displayName}
                       </p>
                       <p className="font-mono text-xs text-[#A1A1AA] truncate">
@@ -1689,10 +1689,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {tab === 'studio' && (
         <form
           onSubmit={handleSaveStudioInfo}
-          className="bg-[#111118] border border-white/[0.08] rounded-2xl p-5 sm:p-8 space-y-8"
+          className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 sm:p-8 space-y-8"
         >
           <div className="space-y-1 border-b border-white/[0.08] pb-5">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#EF4444]">
               Meet TRAPEX BOOMIN Directory
             </p>
             <h2 className="font-display font-bold text-xl text-[#F4F4F6]">
@@ -1706,7 +1706,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Physical Address & Hours */}
             <div className="space-y-4">
-              <h3 className="font-display font-bold text-sm text-[#F4F4F6] uppercase tracking-wider">
+              <h3 className="font-semibold text-sm text-[#F4F4F6] uppercase tracking-wider">
                 Physical Studio Address &amp; Contact
               </h3>
 
@@ -1721,7 +1721,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   maxLength={120}
                   value={studioDraft.studioName}
                   onChange={(e) => setStudioDraft({ ...studioDraft, studioName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
                 />
               </div>
 
@@ -1737,7 +1737,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   value={studioDraft.streetAddress}
                   onChange={(e) => setStudioDraft({ ...studioDraft, streetAddress: e.target.value })}
                   placeholder="e.g. Mankindye, Kampala"
-                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
                 />
               </div>
 
@@ -1753,7 +1753,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   value={studioDraft.cityCountry}
                   onChange={(e) => setStudioDraft({ ...studioDraft, cityCountry: e.target.value })}
                   placeholder="Kampala, Uganda"
-                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
                 />
               </div>
 
@@ -1768,7 +1768,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   value={studioDraft.landmarkNote}
                   onChange={(e) => setStudioDraft({ ...studioDraft, landmarkNote: e.target.value })}
                   placeholder="Nearby landmark or studio visit note..."
-                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
                 />
               </div>
 
@@ -1784,7 +1784,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     value={studioDraft.bookingEmail}
                     onChange={(e) => setStudioDraft({ ...studioDraft, bookingEmail: e.target.value })}
                     placeholder="booking@trapexboomin.com"
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -1798,7 +1798,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     value={studioDraft.whatsappNumber}
                     onChange={(e) => setStudioDraft({ ...studioDraft, whatsappNumber: e.target.value })}
                     placeholder="+256 700 000 000"
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] font-mono min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] font-mono min-h-[44px]"
                   />
                 </div>
               </div>
@@ -1806,7 +1806,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
             {/* Social Media Platform Links */}
             <div className="space-y-4">
-              <h3 className="font-display font-bold text-sm text-[#F4F4F6] uppercase tracking-wider">
+              <h3 className="font-semibold text-sm text-[#F4F4F6] uppercase tracking-wider">
                 Social Media Platform Links
               </h3>
 
@@ -1835,7 +1835,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       })
                     }
                     placeholder={field.placeholder}
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
                   />
                 </div>
               ))}
@@ -1849,7 +1849,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             <button
               type="submit"
               disabled={savingStudio}
-              className="px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-lg min-h-[44px]"
+              className="px-6 py-3 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-lg min-h-[44px]"
             >
               {savingStudio ? 'Saving Address & Socials...' : 'Save Studio Address & Social Links'}
             </button>
@@ -1858,7 +1858,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       )}
 
       {tab === 'studio' && (
-        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-7 space-y-5">
+        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-7 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
             <div className="space-y-1">
               <p className="text-xs font-mono uppercase tracking-[0.2em] text-red-400 flex items-center gap-1.5">
@@ -1878,7 +1878,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             <button
               type="button"
               onClick={() => loadYoutubeManager(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[40px] self-start sm:self-auto"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#17171C] hover:bg-[#22222A] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[40px] self-start sm:self-auto"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh Feed</span>
@@ -1897,7 +1897,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 value={ytVideoUrl}
                 onChange={(e) => setYtVideoUrl(e.target.value)}
                 placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
               />
             </div>
 
@@ -1909,7 +1909,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 id="yt-linked-beat-select"
                 value={ytLinkedBeatId}
                 onChange={(e) => setYtLinkedBeatId(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] min-h-[44px]"
               >
                 <option value="">No beat linked</option>
                 {beats.map((b) => (
@@ -1940,7 +1940,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 {ytPinnedVideos.map((vid) => (
                   <div
                     key={vid.videoId}
-                    className="p-3 rounded-xl bg-[#09090D] border border-white/10 flex items-center justify-between gap-3 min-w-0"
+                    className="p-3 rounded-xl bg-[#0A0A0C] border border-white/10 flex items-center justify-between gap-3 min-w-0"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img

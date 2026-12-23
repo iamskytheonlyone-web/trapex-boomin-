@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Search, X } from 'lucide-react';
+import { ArrowUpDown, LayoutGrid, List, Search, X } from 'lucide-react';
 import { Beat, CurrencyCode, Genre } from '../types';
 import { GENRES } from '../data/initialCatalog';
 import { BeatCard } from './BeatCard';
@@ -33,6 +33,7 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [bpmFilter, setBpmFilter] = useState<BpmFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const filteredBeats = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -43,7 +44,7 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
       if (bpmFilter === 'mid' && (beat.bpm < 105 || beat.bpm > 135)) return false;
       if (bpmFilter === 'fast' && beat.bpm <= 135) return false;
       if (q) {
-        const hay = `${beat.title} ${beat.genre} ${beat.musicalKey} ${beat.bpm} ${beat.tags.join(' ')}`.toLowerCase();
+        const hay = `${beat.title} ${beat.genre} ${beat.musicalKey} ${beat.bpm} ${beat.mood || ''} ${beat.tags.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -71,20 +72,20 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
   return (
     <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-7 sm:space-y-8 pb-24 overflow-x-clip">
       {/* Header Row */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/[0.09] pb-6">
         <div className="space-y-1.5">
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#F4F4F6]">
-            Beat Marketplace
+          <h1 className="font-display text-4xl sm:text-5xl text-[#F4F4F6] uppercase tracking-wide">
+            BEATS
           </h1>
-          <p className="text-sm text-[#A1A1AA]">
-            Preview untagged studio instrumentals, filter by genre or tempo, and license in seconds.
+          <p className="text-sm text-[#9A9AA4]">
+            Full tracklist of available instrumentals. Filter by genre, mood, or tempo.
           </p>
         </div>
 
         {/* Currency Switcher */}
         <div className="flex items-center gap-2 self-start md:self-auto">
-          <span className="text-xs text-[#A1A1AA]">Currency:</span>
-          <div className="inline-flex p-1 bg-[#111118] border border-white/10 rounded-lg">
+          <span className="text-xs font-mono uppercase tracking-wider text-[#9A9AA4]">Currency</span>
+          <div className="inline-flex p-1 bg-[#111114] border border-white/10 rounded-lg">
             {(['UGX', 'USD'] as CurrencyCode[]).map((code) => (
               <button
                 key={code}
@@ -92,8 +93,8 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
                 onClick={() => onChangeCurrency(code)}
                 className={`px-3 py-1.5 text-xs font-mono font-semibold rounded-md transition-colors ${
                   currency === code
-                    ? 'bg-[#7C3AED] text-white'
-                    : 'text-[#A1A1AA] hover:text-white'
+                    ? 'bg-[#E53935] text-white'
+                    : 'text-[#9A9AA4] hover:text-white'
                 }`}
               >
                 {code}
@@ -103,85 +104,113 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
         </div>
       </div>
 
-      {/* Search, Tempo & Sort Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div className="md:col-span-6 relative">
-          <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by beat title, key (e.g. C# Minor), BPM, or mood..."
-            aria-label="Search beats"
-            className="w-full pl-10 pr-9 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6] placeholder:text-[#71717A] min-h-[44px]"
-          />
-          {searchQuery && (
+      {/* Store Toolbar matching reference HTML */}
+      <div className="store-toolbar p-3 sm:p-4 space-y-3" role="search">
+        <div className="flex items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-[#9A9AA4] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search beats by title, key, BPM, or tag"
+              aria-label="Search beats"
+              className="w-full pl-10 pr-9 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-lg text-[#F4F4F6] placeholder:text-[#71717A] min-h-[44px]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#9A9AA4] hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="inline-flex p-1 bg-[#0A0A0C] border border-white/10 rounded-lg shrink-0" role="group" aria-label="Layout">
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#A1A1AA] hover:text-white"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="md:col-span-3">
-          <select
-            value={bpmFilter}
-            onChange={(e) => setBpmFilter(e.target.value as BpmFilter)}
-            aria-label="Filter by BPM range"
-            className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6] min-h-[44px]"
-          >
-            <option value="all">All Tempos (BPM)</option>
-            <option value="slow">Slow (&lt; 105 BPM)</option>
-            <option value="mid">Mid (105 – 135 BPM)</option>
-            <option value="fast">Fast (136+ BPM)</option>
-          </select>
-        </div>
-
-        <div className="md:col-span-3 relative">
-          <ArrowUpDown className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            aria-label="Sort beats"
-            className="w-full pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6] min-h-[44px]"
-          >
-            <option value="featured">Sort: Featured</option>
-            <option value="trending">Sort: Trending</option>
-            <option value="newest">Sort: New Releases</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="bpm-asc">BPM: Low to High</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Genre Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {(['All', ...GENRES] as const).map((genre) => {
-          const active = selectedGenre === genre;
-          return (
-            <button
-              key={genre}
-              type="button"
-              onClick={() => onSelectGenre(genre)}
-              className={`px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
-                active
-                  ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
-                  : 'bg-[#111118] border-white/10 text-[#A1A1AA] hover:text-white hover:border-white/25'
+              onClick={() => setViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
+              aria-label="Grid view"
+              className={`p-2 rounded-md transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
+                viewMode === 'grid' ? 'bg-[#E53935] text-white' : 'text-[#9A9AA4] hover:text-white'
               }`}
             >
-              {genre}
+              <LayoutGrid className="w-4 h-4" />
             </button>
-          );
-        })}
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-pressed={viewMode === 'list'}
+              aria-label="List view"
+              className={`p-2 rounded-md transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
+                viewMode === 'list' ? 'bg-[#E53935] text-white' : 'text-[#9A9AA4] hover:text-white'
+              }`}
+            >
+              <List className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+          <div className="lg:col-span-6 flex items-center gap-2 overflow-x-auto pb-0.5">
+            {(['All', ...GENRES] as const).map((genre) => {
+              const active = selectedGenre === genre;
+              return (
+                <button
+                  key={genre}
+                  type="button"
+                  onClick={() => onSelectGenre(genre)}
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
+                    active
+                      ? 'bg-[#E53935] border-[#E53935] text-white'
+                      : 'bg-[#0A0A0C] border-white/10 text-[#9A9AA4] hover:text-white hover:border-white/25'
+                  }`}
+                >
+                  {genre}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="lg:col-span-3">
+            <select
+              value={bpmFilter}
+              onChange={(e) => setBpmFilter(e.target.value as BpmFilter)}
+              aria-label="Filter by BPM range"
+              className="w-full px-3.5 py-2 text-base sm:text-xs bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-md text-[#F4F4F6] min-h-[40px]"
+            >
+              <option value="all">BPM: All Tempos</option>
+              <option value="slow">BPM: Under 105</option>
+              <option value="mid">BPM: 105 – 135</option>
+              <option value="fast">BPM: 136+</option>
+            </select>
+          </div>
+
+          <div className="lg:col-span-3 relative">
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#9A9AA4] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label="Sort beats"
+              className="w-full pl-9 pr-3 py-2 text-base sm:text-xs bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-md text-[#F4F4F6] min-h-[40px]"
+            >
+              <option value="featured">Sort: Featured</option>
+              <option value="trending">Sort: Trending</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="bpm-asc">BPM: Low to High</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       {/* Results Count */}
-      <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
+      <div className="flex items-center justify-between text-xs text-[#9A9AA4]">
         <span className="font-mono tabular-nums">
           Showing {filteredBeats.length} {filteredBeats.length === 1 ? 'beat' : 'beats'}
         </span>
@@ -193,20 +222,20 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
               setBpmFilter('all');
               setSearchQuery('');
             }}
-            className="text-[#8B5CF6] hover:text-[#A78BFA] font-medium"
+            className="text-[#EF4444] hover:text-[#F87171] font-medium"
           >
             Reset all filters
           </button>
         )}
       </div>
 
-      {/* Beats Grid */}
+      {/* Beats Grid or List */}
       {filteredBeats.length === 0 ? (
-        <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-12 text-center space-y-3">
-          <p className="font-display font-bold text-lg text-[#F4F4F6]">
+        <div className="bg-[#111114] border border-white/[0.09] rounded-xl p-12 text-center space-y-3">
+          <p className="font-semibold text-lg text-[#F4F4F6]">
             No instrumentals matched your filters
           </p>
-          <p className="text-sm text-[#A1A1AA]">
+          <p className="text-sm text-[#9A9AA4]">
             Try clearing your search query or switching to All genres.
           </p>
           <button
@@ -216,17 +245,33 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
               setBpmFilter('all');
               setSearchQuery('');
             }}
-            className="px-5 py-2.5 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+            className="btn-primary-red px-5 py-2.5 text-sm font-semibold rounded-md"
           >
             Show All Beats
           </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      ) : viewMode === 'list' ? (
+        <div className="space-y-3">
           {filteredBeats.map((beat) => (
             <BeatCard
               key={beat.id}
               beat={beat}
+              view="list"
+              isCurrentTrack={currentBeat?.id === beat.id}
+              isPlaying={isPlaying}
+              currency={currency}
+              onTogglePlay={onTogglePlay}
+              onBuyBeat={onBuyBeat}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {filteredBeats.map((beat) => (
+            <BeatCard
+              key={beat.id}
+              beat={beat}
+              view="grid"
               isCurrentTrack={currentBeat?.id === beat.id}
               isPlaying={isPlaying}
               currency={currency}

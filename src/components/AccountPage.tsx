@@ -231,13 +231,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   if (!user && customAccount) {
     return (
       <section className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6 overflow-x-clip">
-        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-8 space-y-6">
+        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
             <div className="flex items-center gap-4">
               <img
                 src={customAccount.avatarUrl || STUDIO_DP_OPTIONS[0].url}
                 alt="Artist Profile Picture"
-                className="w-16 h-16 rounded-full object-cover object-top border-2 border-[#7C3AED] bg-[#09090D]"
+                className="w-16 h-16 rounded-full object-cover object-top border-2 border-[#E53935] bg-[#0A0A0C]"
               />
               <div>
                 <p className="text-xs font-mono text-emerald-400">Gmail Verified · Password Account</p>
@@ -250,7 +250,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-[#D4D4D8] border border-white/10 rounded-lg self-start"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-[#D4D4D8] border border-white/10 rounded-lg self-start"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -258,24 +258,24 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-[#09090D] border border-white/10">
+            <div className="p-3.5 rounded-xl bg-[#0A0A0C] border border-white/10">
               <p className="text-[#A1A1AA]">Country</p>
               <p className="font-semibold text-[#F4F4F6] mt-0.5">{customAccount.country || 'Worldwide'}</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#09090D] border border-white/10">
+            <div className="p-3.5 rounded-xl bg-[#0A0A0C] border border-white/10">
               <p className="text-[#A1A1AA]">Password Security</p>
               <p className="font-semibold text-emerald-400 mt-0.5">{customAccount.passwordStatus}</p>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#7C3AED]/10 border border-[#7C3AED]/30 space-y-3">
+          <div className="p-4 rounded-xl bg-[#E53935]/10 border border-[#E53935]/30 space-y-3">
             <p className="text-xs text-[#E4E4E7]">
               Connect Google Sign-In below whenever you are ready to submit beat checkout requests, sync your profile picture across devices, and download studio masters from your vault.
             </p>
             <button
               type="button"
               onClick={onSignIn}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Connect Google Account</span>
@@ -289,8 +289,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   if (!user) {
     return (
       <section className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 overflow-x-clip">
-        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-8 sm:p-12 text-center space-y-5">
-          <UserIcon className="w-10 h-10 text-[#8B5CF6] mx-auto" />
+        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-8 sm:p-12 text-center space-y-5">
+          <UserIcon className="w-10 h-10 text-[#EF4444] mx-auto" />
           <div className="space-y-2">
             <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F4F6]">
               Artist &amp; Customer Vault
@@ -302,7 +302,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           <button
             type="button"
             onClick={onSignIn}
-            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
+            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors min-h-[44px]"
           >
             <LogIn className="w-4 h-4" />
             <span>Sign In with Google</span>
@@ -329,7 +329,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const roleBadgeClass = isDeveloperAdmin
     ? 'bg-[#3B82F6]/15 border-[#3B82F6]/40 text-[#93C5FD]'
     : producerRole || isAdmin
-      ? 'bg-[#7C3AED]/15 border-[#7C3AED]/40 text-[#C4B5FD]'
+      ? 'bg-[#E53935]/15 border-[#E53935]/40 text-[#C4B5FD]'
       : isCashier
         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
         : 'bg-white/5 border-white/10 text-[#A1A1AA]';
@@ -342,7 +342,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           <img
             src={profile.avatarUrl || user.photoURL || STUDIO_DP_OPTIONS[0].url}
             alt="Artist Profile Picture"
-            className="w-16 h-16 rounded-full object-cover object-top border-2 border-[#7C3AED] bg-[#09090D] shrink-0"
+            className="w-16 h-16 rounded-full object-cover object-top border-2 border-[#E53935] bg-[#0A0A0C] shrink-0"
           />
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -382,7 +382,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           <button
             type="button"
             onClick={() => setTab('profile')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[42px]"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors min-h-[42px]"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Edit Profile / Pic</span>
@@ -390,7 +390,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111118] hover:bg-[#191924] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[42px]"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111114] hover:bg-[#191924] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[42px]"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
@@ -402,10 +402,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       {orders.some((o) => ['requested', 'pending', 'awaiting_payment', 'payment_sent'].includes(o.status)) && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-base text-[#F4F4F6]">
+            <h2 className="font-semibold text-base text-[#F4F4F6]">
               Live Beat Requests &amp; Payments
             </h2>
-            <span className="text-[11px] font-mono text-[#8B5CF6]">Updates automatically</span>
+            <span className="text-[11px] font-mono text-[#EF4444]">Updates automatically</span>
           </div>
 
           {paymentActionError && (
@@ -424,8 +424,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                     ord.status === 'awaiting_payment'
                       ? 'bg-emerald-500/10 border-emerald-500/40'
                       : ord.status === 'payment_sent'
-                        ? 'bg-[#7C3AED]/10 border-[#7C3AED]/40'
-                        : 'bg-[#111118] border-amber-500/30'
+                        ? 'bg-[#E53935]/10 border-[#E53935]/40'
+                        : 'bg-[#111114] border-amber-500/30'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -433,7 +433,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                       <p className="text-[11px] font-mono text-[#A1A1AA]">
                         Order #{ord.id.slice(-8)} · {ord.paymentProvider.replace('_', ' ')}
                       </p>
-                      <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                      <h3 className="font-semibold text-base text-[#F4F4F6]">
                         {ord.items.map((i) => `${i.beatTitle} (${i.licenseName})`).join(', ')}
                       </h3>
                     </div>
@@ -453,7 +453,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
                   {ord.status === 'awaiting_payment' && (
                     <div className="space-y-3">
-                      <div className="p-3 rounded-lg bg-[#09090D] border border-white/15 flex items-center justify-between gap-2">
+                      <div className="p-3 rounded-lg bg-[#0A0A0C] border border-white/15 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-[11px] font-mono text-emerald-400 uppercase">
                             Cashier Approved — Send Money To:
@@ -468,7 +468,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopyPayNumber(ord.id, ord.paymentNumber || '')}
-                          className="px-2.5 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg inline-flex items-center gap-1 shrink-0"
+                          className="px-2.5 py-1.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/10 rounded-lg inline-flex items-center gap-1 shrink-0"
                         >
                           {copiedOrderId === ord.id ? (
                             <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -485,13 +485,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                           value={txInputs[ord.id] ?? ''}
                           onChange={(e) => setTxInputs((prev) => ({ ...prev, [ord.id]: e.target.value }))}
                           placeholder="Transaction ID (Optional)"
-                          className="flex-1 px-3 py-2.5 text-base sm:text-xs bg-[#09090D] border border-white/15 focus:border-[#7C3AED] rounded-lg text-white font-mono outline-none"
+                          className="flex-1 px-3 py-2.5 text-base sm:text-xs bg-[#0A0A0C] border border-white/15 focus:border-[#E53935] rounded-lg text-white font-mono outline-none"
                         />
                         <button
                           type="button"
                           disabled={sendingPaymentId === ord.id}
                           onClick={() => handleBuyerConfirmMoneySent(ord)}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 text-white rounded-lg whitespace-nowrap min-h-[42px]"
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-50 text-white rounded-lg whitespace-nowrap min-h-[42px]"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>{sendingPaymentId === ord.id ? 'Sending...' : 'Money Sent'}</span>
@@ -502,7 +502,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
                   {ord.status === 'payment_sent' && (
                     <div className="flex items-start gap-2 text-xs text-[#D4D4D8] bg-black/25 p-3 rounded-lg">
-                      <Clock className="w-4 h-4 text-[#8B5CF6] shrink-0 mt-0.5 animate-pulse" />
+                      <Clock className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5 animate-pulse" />
                       <span>
                         {ord.paymentReference ? (
                           <>Payment Ref <strong className="font-mono text-white">{ord.paymentReference}</strong> sent to Cashier. </>
@@ -542,8 +542,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             onClick={() => setTab(t.id as typeof tab)}
             className={`px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
               tab === t.id
-                ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
-                : 'bg-[#111118] border-white/10 text-[#A1A1AA] hover:text-white'
+                ? 'bg-[#E53935] border-[#E53935] text-white'
+                : 'bg-[#111114] border-white/10 text-[#A1A1AA] hover:text-white'
             }`}
           >
             {t.label}
@@ -555,7 +555,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       {tab === 'downloads' && (
         <div className="space-y-4">
           {paidOrders.length === 0 ? (
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-10 text-center space-y-2">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-10 text-center space-y-2">
               <p className="font-display font-bold text-lg text-[#F4F4F6]">No verified beat downloads yet</p>
               <p className="text-sm text-[#A1A1AA]">
                 Once an approved studio cashier verifies your manual payment, your MP3, WAV, and STEM archives appear here immediately.
@@ -567,11 +567,11 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 order.items.map((item) => (
                   <div
                     key={`${order.id}-${item.beatId}`}
-                    className="bg-[#111118] border border-white/[0.08] rounded-xl p-5 space-y-4"
+                    className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-mono text-[#8B5CF6]">
+                        <p className="text-xs font-mono text-[#EF4444]">
                           {item.licenseName} · Order #{order.id.slice(-8)}
                         </p>
                         <h3 className="font-display font-bold text-lg text-[#F4F4F6]">{item.beatTitle}</h3>
@@ -587,7 +587,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                           key={fmt}
                           type="button"
                           onClick={() => onDownloadFile(order, item.beatId, fmt.toLowerCase() as 'mp3' | 'wav' | 'stems')}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Download {fmt}</span>
@@ -605,7 +605,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       {tab === 'orders' && (
         <div className="space-y-4">
           {orders.length === 0 ? (
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-10 text-center text-sm text-[#A1A1AA]">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-10 text-center text-sm text-[#A1A1AA]">
               No orders recorded on this account.
             </div>
           ) : (
@@ -613,12 +613,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               {orders.map((ord) => (
                 <div
                   key={ord.id}
-                  className="bg-[#111118] border border-white/[0.08] rounded-xl p-4 sm:p-5 space-y-3"
+                  className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 sm:p-5 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-mono text-[11px] text-[#8B5CF6] truncate">{ord.id}</p>
-                      <p className="font-display font-bold text-base text-[#F4F4F6]">
+                      <p className="font-mono text-[11px] text-[#EF4444] truncate">{ord.id}</p>
+                      <p className="font-semibold text-base text-[#F4F4F6]">
                         {ord.items.map((i) => `${i.beatTitle} (${i.licenseName})`).join(', ')}
                       </p>
                       <p className="text-xs text-[#A1A1AA] capitalize mt-0.5">
@@ -680,7 +680,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       {tab === 'licenses' && (
         <div className="space-y-4">
           {paidOrders.length === 0 ? (
-            <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-10 text-center text-sm text-[#A1A1AA]">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-10 text-center text-sm text-[#A1A1AA]">
               Purchase any beat license to generate your verifiable licensing agreement certificates here.
             </div>
           ) : (
@@ -690,12 +690,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 return (
                   <div
                     key={`lic-${order.id}-${item.beatId}`}
-                    className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-3"
+                    className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-[#8B5CF6]" />
-                        <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+                        <FileText className="w-4 h-4 text-[#EF4444]" />
+                        <h3 className="font-semibold text-base text-[#F4F4F6]">
                           {item.beatTitle} — {item.licenseName}
                         </h3>
                       </div>
@@ -703,7 +703,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                         Licensee: {order.customerName} · Ref: {order.paymentReference}
                       </span>
                     </div>
-                    <p className="text-xs text-[#A1A1AA] leading-relaxed bg-[#09090D] p-4 rounded-lg border border-white/10">
+                    <p className="text-xs text-[#A1A1AA] leading-relaxed bg-[#0A0A0C] p-4 rounded-lg border border-white/10">
                       {lic?.agreementText || 'Standard TRAPEX BOOMIN commercial licensing agreement.'}
                     </p>
                   </div>
@@ -717,7 +717,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       {tab === 'profile' && (
         <form
           onSubmit={handleSaveProfile}
-          className="max-w-xl bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-4"
+          className="max-w-xl bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-4"
         >
           <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Edit Profile &amp; Profile Picture</h2>
 
@@ -726,12 +726,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           )}
 
           {/* Profile Picture Upload in Edit Profile */}
-          <div className="p-4 rounded-xl bg-[#09090D] border border-white/10 space-y-3">
+          <div className="p-4 rounded-xl bg-[#0A0A0C] border border-white/10 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <img
                 src={profile.avatarUrl || user.photoURL || STUDIO_DP_OPTIONS[0].url}
                 alt="Your Profile Picture"
-                className="w-20 h-20 rounded-full object-cover object-top border-2 border-[#7C3AED] shrink-0 bg-[#111118]"
+                className="w-20 h-20 rounded-full object-cover object-top border-2 border-[#E53935] shrink-0 bg-[#111114]"
               />
               <div className="space-y-2 flex-1">
                 <div>
@@ -743,7 +743,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <label
                     htmlFor="profile-dp-upload"
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg cursor-pointer transition-colors"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{uploadingDp ? 'Uploading...' : 'Upload Profile Picture'}</span>
@@ -760,7 +760,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setProfile({ ...profile, avatarUrl: user.photoURL || '' })}
-                      className="px-3 py-2 text-xs font-medium bg-[#181824] hover:bg-[#242436] text-[#D4D4D8] border border-white/10 rounded-lg"
+                      className="px-3 py-2 text-xs font-medium bg-[#17171C] hover:bg-[#24242C] text-[#D4D4D8] border border-white/10 rounded-lg"
                     >
                       Use Google Photo
                     </button>
@@ -778,7 +778,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               type="text"
               value={profile.displayName}
               onChange={(e) => setProfile({ ...profile, displayName: e.target.value })}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
             />
           </div>
 
@@ -790,7 +790,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               value={profile.artistName}
               onChange={(e) => setProfile({ ...profile, artistName: e.target.value })}
               placeholder="e.g. Lil Nova"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
             />
           </div>
 
@@ -803,7 +803,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 value={profile.country}
                 onChange={(e) => setProfile({ ...profile, country: e.target.value })}
                 placeholder="e.g. USA, UK, Uganda, Nigeria"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
               />
             </div>
 
@@ -815,7 +815,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 value={profile.phone}
                 onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
                 placeholder="+1, +44, +256..."
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6]"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6]"
               />
             </div>
           </div>
@@ -823,7 +823,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           <button
             type="submit"
             disabled={savingProfile}
-            className="px-5 py-2.5 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
+            className="px-5 py-2.5 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors min-h-[44px]"
           >
             {savingProfile ? 'Saving...' : 'Save Profile'}
           </button>

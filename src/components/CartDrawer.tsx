@@ -230,7 +230,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       aria-label="Beat Request and Payment Drawer"
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end"
     >
-      <div className="bg-[#0D0D14] border-l border-white/10 w-full max-w-lg h-full flex flex-col shadow-2xl">
+      <div className="bg-[#0C0C10] border-l border-white/10 w-full max-w-lg h-full flex flex-col shadow-2xl">
         {/* Drawer Header */}
         <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
           <div>
@@ -295,7 +295,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-[#09090D] border border-white/15 flex items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-lg bg-[#0A0A0C] border border-white/15 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-[11px] text-[#A1A1AA]">Payment Number / Account</p>
                         <p className="font-mono font-bold text-base sm:text-lg text-white break-all">
@@ -305,7 +305,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyNumber(liveOrder.paymentNumber || '')}
-                        className="px-3 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg inline-flex items-center gap-1.5 shrink-0"
+                        className="px-3 py-1.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/10 rounded-lg inline-flex items-center gap-1.5 shrink-0"
                       >
                         {copiedNumber ? (
                           <>
@@ -336,7 +336,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </div>
 
                   {/* Buyer optionally enters transaction ID after sending money */}
-                  <div className="p-4 rounded-xl bg-[#111118] border border-white/10 space-y-3">
+                  <div className="p-4 rounded-xl bg-[#111114] border border-white/10 space-y-3">
                     <label htmlFor="drawer-tx-ref" className="block text-xs font-semibold text-[#F4F4F6]">
                       Already sent the money? Notify the cashier (Transaction ID is optional):
                     </label>
@@ -346,7 +346,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       value={sentRefInput}
                       onChange={(e) => setSentRefInput(e.target.value)}
                       placeholder="Transaction ID (Optional — or leave blank)"
-                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/15 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] font-mono outline-none"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/15 focus:border-[#E53935] rounded-lg text-[#F4F4F6] font-mono outline-none"
                     />
                     {checkoutError && (
                       <p className="text-xs text-amber-300">{checkoutError}</p>
@@ -355,7 +355,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => handleConfirmMoneySent(liveOrder)}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-lg transition-colors min-h-[44px]"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-lg transition-colors min-h-[44px]"
                     >
                       <Send className="w-4 h-4" />
                       <span>{busy ? 'Sending Confirmation...' : 'I Have Sent the Money — Notify Cashier'}</span>
@@ -366,8 +366,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
               {/* Step 3: Buyer sent money, waiting for cashier receipt check */}
               {liveOrder.status === 'payment_sent' && (
-                <div className="p-4 rounded-xl bg-[#7C3AED]/15 border border-[#7C3AED]/40 flex items-start gap-3">
-                  <Clock className="w-5 h-5 text-[#A78BFA] shrink-0 mt-0.5 animate-pulse" />
+                <div className="p-4 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-[#F87171] shrink-0 mt-0.5 animate-pulse" />
                   <div className="space-y-1 text-sm">
                     <p className="font-semibold text-[#F4F4F6]">
                       Payment Sent — Cashier Confirming Receipt
@@ -415,8 +415,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               )}
 
               {/* Summary card */}
-              <div className="p-4 rounded-xl bg-[#111118] border border-white/10 space-y-2.5 text-xs">
-                <p className="font-mono uppercase tracking-wider text-[#8B5CF6]">Request Summary</p>
+              <div className="p-4 rounded-xl bg-[#111114] border border-white/10 space-y-2.5 text-xs">
+                <p className="font-mono uppercase tracking-wider text-[#EF4444]">Request Summary</p>
                 <div className="flex justify-between text-[#A1A1AA]">
                   <span>Total</span>
                   <span className="font-mono font-bold text-[#F4F4F6]">
@@ -444,9 +444,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   onClose();
                   onGoToAccount();
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/15 rounded-lg transition-colors min-h-[44px]"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/15 rounded-lg transition-colors min-h-[44px]"
               >
-                <Download className="w-4 h-4 text-[#8B5CF6]" />
+                <Download className="w-4 h-4 text-[#EF4444]" />
                 <span>{liveOrder.status === 'paid' ? 'Download My Beat Now' : 'Track Live in My Account'}</span>
               </button>
             </div>
@@ -464,14 +464,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <span className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">
                   Selected Licenses
                 </span>
-                <div className="inline-flex p-0.5 bg-[#14141E] border border-white/10 rounded-lg">
+                <div className="inline-flex p-0.5 bg-[#141418] border border-white/10 rounded-lg">
                   {(['UGX', 'USD'] as CurrencyCode[]).map((code) => (
                     <button
                       key={code}
                       type="button"
                       onClick={() => onChangeCurrency(code)}
                       className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-md ${
-                        currency === code ? 'bg-[#7C3AED] text-white' : 'text-[#A1A1AA]'
+                        currency === code ? 'bg-[#E53935] text-white' : 'text-[#A1A1AA]'
                       }`}
                     >
                       {code}
@@ -484,14 +484,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {items.map((item) => (
                   <div
                     key={item.beat.id}
-                    className="p-3.5 rounded-xl bg-[#111118] border border-white/[0.08] flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-xl bg-[#111114] border border-white/[0.08] flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#181824] shrink-0">
+                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#17171C] shrink-0">
                         <BeatArtwork beat={item.beat} />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-display font-bold text-sm text-[#F4F4F6] truncate">
+                        <p className="font-semibold text-sm text-[#F4F4F6] truncate">
                           {item.beat.title}
                         </p>
                         <p className="text-xs text-[#A1A1AA] truncate">
@@ -529,12 +529,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                     placeholder="Enter code (e.g. BOOMIN20)"
-                    className="flex-1 px-3 py-2 text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] font-mono uppercase focus:border-[#7C3AED] focus:outline-none"
+                    className="flex-1 px-3 py-2 text-sm bg-[#111114] border border-white/10 rounded-lg text-[#F4F4F6] font-mono uppercase focus:border-[#E53935] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleApplyPromo}
-                    className="px-4 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#222234] text-white border border-white/10 rounded-lg"
+                    className="px-4 py-2 text-xs font-semibold bg-[#17171C] hover:bg-[#222234] text-white border border-white/10 rounded-lg"
                   >
                     Apply
                   </button>
@@ -568,11 +568,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         onClick={() => setPaymentMethod(m.id as ManualPaymentMethod)}
                         className={`p-3 sm:p-2.5 rounded-xl border text-left flex sm:block items-center gap-3 sm:space-y-1 transition-colors min-h-[44px] ${
                           active
-                            ? 'bg-[#7C3AED]/15 border-[#7C3AED] text-white'
-                            : 'bg-[#111118] border-white/10 text-[#A1A1AA]'
+                            ? 'bg-[#E53935]/15 border-[#E53935] text-white'
+                            : 'bg-[#111114] border-white/10 text-[#A1A1AA]'
                         }`}
                       >
-                        <Icon className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                        <Icon className="w-4 h-4 text-[#EF4444] shrink-0" />
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-[#F4F4F6] truncate">{m.label}</p>
                           <p className="text-[10px] text-[#A1A1AA] truncate">{m.sub}</p>
@@ -583,8 +583,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
 
                 {/* How Request Flow Works */}
-                <div className="p-3.5 rounded-xl bg-[#111118] border border-white/[0.08] text-xs text-[#D4D4D8] space-y-1.5 leading-relaxed">
-                  <p className="font-semibold text-[#8B5CF6]">How Beat Request Payment Works:</p>
+                <div className="p-3.5 rounded-xl bg-[#111114] border border-white/[0.08] text-xs text-[#D4D4D8] space-y-1.5 leading-relaxed">
+                  <p className="font-semibold text-[#EF4444]">How Beat Request Payment Works:</p>
                   <p>
                     1. Send your beat request below — a notification goes straight to our Cashier.
                   </p>
@@ -604,7 +604,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Artist / Billing Name"
                       aria-label="Artist or billing name"
-                      className="px-3 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+                      className="px-3 py-2.5 text-base sm:text-sm bg-[#111114] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#E53935] focus:outline-none"
                     />
                     <input
                       type="tel"
@@ -612,7 +612,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       onChange={(e) => setPayerPhone(e.target.value)}
                       placeholder="Your Phone (e.g. +2567...)"
                       aria-label="Your phone number"
-                      className="px-3 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+                      className="px-3 py-2.5 text-base sm:text-sm bg-[#111114] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#E53935] focus:outline-none"
                     />
                   </div>
                   <input
@@ -621,7 +621,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     onChange={(e) => setPaymentNote(e.target.value)}
                     placeholder="Optional note for the cashier"
                     aria-label="Optional cashier note"
-                    className="w-full px-3 py-2.5 text-base sm:text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+                    className="w-full px-3 py-2.5 text-base sm:text-sm bg-[#111114] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#E53935] focus:outline-none"
                   />
                 </div>
               </div>
@@ -637,7 +637,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* Footer Totals & Request CTA */}
         {!liveOrder && items.length > 0 && (
-          <div className="p-5 border-t border-white/[0.08] bg-[#111118] space-y-4">
+          <div className="p-5 border-t border-white/[0.08] bg-[#111114] space-y-4">
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#A1A1AA]">
                 <span>Subtotal</span>
@@ -659,7 +659,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               type="button"
               disabled={busy}
               onClick={handleRequestBeatOrder}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-lg transition-colors min-h-[44px]"
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-lg transition-colors min-h-[44px]"
             >
               <Send className="w-4 h-4" />
               <span>{busy ? 'Sending Request...' : 'Request Beat & Notify Cashier'}</span>

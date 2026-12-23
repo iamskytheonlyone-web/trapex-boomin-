@@ -121,14 +121,14 @@ export const OrderChatPanel: React.FC<OrderChatPanelProps> = ({
       : `Live Chat with ${counterpartLabel || 'Buyer'}`;
 
   return (
-    <div className="rounded-xl bg-[#09090D] border border-white/10 overflow-hidden">
+    <div className="rounded-xl bg-[#0A0A0C] border border-white/10 overflow-hidden">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         className="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] transition-colors min-h-[44px]"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <MessageCircle className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+          <MessageCircle className="w-4 h-4 text-[#EF4444] shrink-0" />
           <span className="text-xs font-semibold text-[#F4F4F6] truncate">{titleLabel}</span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
             Live
@@ -169,8 +169,8 @@ export const OrderChatPanel: React.FC<OrderChatPanelProps> = ({
                     <div
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed break-words ${
                         isMine
-                          ? 'bg-[#7C3AED] text-white rounded-br-sm'
-                          : 'bg-[#181824] text-[#F4F4F6] border border-white/10 rounded-bl-sm'
+                          ? 'bg-[#E53935] text-white rounded-br-sm'
+                          : 'bg-[#17171C] text-[#F4F4F6] border border-white/10 rounded-bl-sm'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 mb-0.5 text-[10px] opacity-80 font-mono">
@@ -202,7 +202,7 @@ export const OrderChatPanel: React.FC<OrderChatPanelProps> = ({
 
           <form
             onSubmit={handleSend}
-            className="p-2.5 border-t border-white/[0.08] bg-[#0D0D14] flex items-center gap-2"
+            className="p-2.5 border-t border-white/[0.08] bg-[#0C0C10] flex items-center gap-2"
           >
             <input
               type="text"
@@ -215,13 +215,13 @@ export const OrderChatPanel: React.FC<OrderChatPanelProps> = ({
                   : 'Reply to buyer...'
               }
               aria-label={titleLabel}
-              className="flex-1 min-w-0 px-3 py-2 text-base sm:text-xs bg-[#14141E] border border-white/15 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+              className="flex-1 min-w-0 px-3 py-2 text-base sm:text-xs bg-[#141418] border border-white/15 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
             />
             <button
               type="submit"
               disabled={sending || !draft.trim()}
               aria-label="Send message"
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-45 text-white rounded-lg transition-colors min-h-[40px] shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-45 text-white rounded-lg transition-colors min-h-[40px] shrink-0"
             >
               <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Send</span>

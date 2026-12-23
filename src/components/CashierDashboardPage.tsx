@@ -219,7 +219,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="space-y-1">
-          <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+          <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#EF4444]">
             Cashier Verification Desk
           </p>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F4F6]">
@@ -231,15 +231,15 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
-          <div className="px-3.5 py-2 rounded-lg bg-[#111118] border border-amber-500/30">
+          <div className="px-3.5 py-2 rounded-lg bg-[#111114] border border-amber-500/30">
             <span className="text-[#A1A1AA]">New Requests: </span>
             <span className="text-amber-300 font-bold tabular-nums">{requestedCount}</span>
           </div>
-          <div className="px-3.5 py-2 rounded-lg bg-[#111118] border border-[#7C3AED]/40">
+          <div className="px-3.5 py-2 rounded-lg bg-[#111114] border border-[#E53935]/40">
             <span className="text-[#A1A1AA]">Money Sent: </span>
-            <span className="text-[#A78BFA] font-bold tabular-nums">{sentCount}</span>
+            <span className="text-[#F87171] font-bold tabular-nums">{sentCount}</span>
           </div>
-          <div className="px-3.5 py-2 rounded-lg bg-[#111118] border border-emerald-500/30">
+          <div className="px-3.5 py-2 rounded-lg bg-[#111114] border border-emerald-500/30">
             <span className="text-[#A1A1AA]">Unlocked: </span>
             <span className="text-emerald-400 font-bold tabular-nums">{paidCount}</span>
           </div>
@@ -293,8 +293,8 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
               onClick={() => setStatusFilter(tab.id as typeof statusFilter)}
               className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
                 statusFilter === tab.id
-                  ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
-                  : 'bg-[#111118] border-white/10 text-[#A1A1AA] hover:text-white'
+                  ? 'bg-[#E53935] border-[#E53935] text-white'
+                  : 'bg-[#111114] border-white/10 text-[#A1A1AA] hover:text-white'
               }`}
             >
               {tab.label}
@@ -309,15 +309,15 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search order, artist, phone..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-[#111118] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-[#111114] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#E53935] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Orders List */}
       {filteredOrders.length === 0 ? (
-        <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-12 text-center space-y-2">
-          <ShieldCheck className="w-8 h-8 text-[#8B5CF6] mx-auto" />
+        <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-12 text-center space-y-2">
+          <ShieldCheck className="w-8 h-8 text-[#EF4444] mx-auto" />
           <p className="font-display font-bold text-lg text-[#F4F4F6]">
             No orders in this queue
           </p>
@@ -334,18 +334,18 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
             return (
               <article
                 key={order.id}
-                className={`bg-[#111118] border rounded-xl p-5 sm:p-6 space-y-4 ${
+                className={`bg-[#111114] border rounded-xl p-5 sm:p-6 space-y-4 ${
                   isRequestStage(order)
                     ? 'border-amber-500/40'
                     : order.status === 'payment_sent'
-                      ? 'border-[#7C3AED]/60'
+                      ? 'border-[#E53935]/60'
                       : 'border-white/[0.08]'
                 }`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                      <span className="text-[#8B5CF6] font-semibold">{order.id}</span>
+                      <span className="text-[#EF4444] font-semibold">{order.id}</span>
                       <span className="text-[#71717A]">·</span>
                       <span className="uppercase text-[#D4D4D8]">
                         {order.paymentProvider.replace('_', ' ')}
@@ -356,7 +356,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                           order.status === 'paid'
                             ? 'text-emerald-400'
                             : order.status === 'payment_sent'
-                              ? 'text-[#A78BFA]'
+                              ? 'text-[#F87171]'
                               : order.status === 'awaiting_payment'
                                 ? 'text-sky-300'
                                 : order.status === 'failed'
@@ -423,7 +423,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
 
                   <div className="text-left lg:text-right shrink-0">
                     <p className="text-xs text-[#A1A1AA]">Amount Due</p>
-                    <p className="font-display font-extrabold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+                    <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
                       {formatMoney(order.total, order.currency)}
                     </p>
                   </div>
@@ -440,7 +440,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
 
                 {/* STAGE 1 ACTION: Approve Request & Send Payment Number */}
                 {isRequestStage(order) && (
-                  <div className="pt-4 border-t border-white/[0.06] space-y-3 bg-[#09090D]/60 p-4 rounded-xl">
+                  <div className="pt-4 border-t border-white/[0.06] space-y-3 bg-[#0A0A0C]/60 p-4 rounded-xl">
                     <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
                       <PhoneForwarded className="w-4 h-4" />
                       <span>Approve Beat Request &amp; Send Payment Number to Buyer</span>
@@ -457,7 +457,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                             setPaymentNumberInputs((prev) => ({ ...prev, [order.id]: e.target.value }))
                           }
                           placeholder="+256 7XX XXX XXX"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/15 rounded-lg text-[#F4F4F6] font-mono focus:border-[#7C3AED] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/15 rounded-lg text-[#F4F4F6] font-mono focus:border-[#E53935] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -471,7 +471,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                             setPaymentNoteInputs((prev) => ({ ...prev, [order.id]: e.target.value }))
                           }
                           placeholder="e.g. Send MoMo in name of TRAPEX BOOMIN"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/15 rounded-lg text-[#F4F4F6] focus:border-[#7C3AED] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/15 rounded-lg text-[#F4F4F6] focus:border-[#E53935] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -481,7 +481,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleSendPaymentNumber(order)}
-                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 text-white rounded-lg transition-colors min-h-[42px]"
+                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-50 text-white rounded-lg transition-colors min-h-[42px]"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>{isBusy ? 'Sending...' : 'Approve Request & Send Payment Number'}</span>
@@ -490,7 +490,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleDeclineOrder(order)}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-red-500/20 text-[#D4D4D8] hover:text-red-300 border border-white/10 rounded-lg transition-colors min-h-[42px]"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#17171C] hover:bg-red-500/20 text-[#D4D4D8] hover:text-red-300 border border-white/10 rounded-lg transition-colors min-h-[42px]"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Decline</span>
@@ -510,7 +510,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                       }
                       placeholder="Transaction ID (Optional — leave blank to auto-confirm)"
                       aria-label="Receipt reference (optional)"
-                      className="flex-1 px-3.5 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/15 rounded-lg text-[#F4F4F6] font-mono focus:border-[#7C3AED] focus:outline-none"
+                      className="flex-1 px-3.5 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/15 rounded-lg text-[#F4F4F6] font-mono focus:border-[#E53935] focus:outline-none"
                     />
                     <div className="flex flex-col sm:flex-row gap-2">
                       <button
@@ -528,7 +528,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleDeclineOrder(order)}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#181824] hover:bg-red-500/20 text-[#D4D4D8] hover:text-red-300 border border-white/10 rounded-lg transition-colors min-h-[44px] whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#17171C] hover:bg-red-500/20 text-[#D4D4D8] hover:text-red-300 border border-white/10 rounded-lg transition-colors min-h-[44px] whitespace-nowrap"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Decline</span>

@@ -91,15 +91,15 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
 
   return (
     <section className={embedded ? 'w-full min-w-0' : 'max-w-7xl mx-auto px-4 sm:px-6 min-w-0'}>
-      <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-6 overflow-hidden">
+      <div className="bg-[#111114] border border-white/[0.09] rounded-2xl p-4 sm:p-8 space-y-6 overflow-hidden">
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-5 min-w-0">
           <div className="space-y-1.5 min-w-0">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-red-400 flex items-center gap-1.5">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#EF4444] flex items-center gap-1.5">
               <Youtube className="w-4 h-4 shrink-0" />
               <span>Official YouTube Studio</span>
             </p>
-            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#F4F4F6] break-words">
+            <h2 className="font-display text-2xl sm:text-3xl text-[#F4F4F6] uppercase tracking-wide break-words">
               {feed?.channel?.title && feed.channel.title !== 'TRAPEX BOOMIN'
                 ? feed.channel.title
                 : 'TRAPEX BOOMIN · Studio Drops & Type Beats'}
@@ -170,12 +170,12 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#09090D] border border-white/10 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0A0A0C] border border-white/10 min-w-0">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm sm:text-base font-display font-bold text-[#F4F4F6] truncate">
+                  <p className="text-sm sm:text-base font-semibold text-[#F4F4F6] truncate">
                     {activeVideo.title}
                   </p>
-                  <p className="text-xs font-mono text-[#A1A1AA] truncate">
+                  <p className="text-xs font-mono text-[#9A9AA4] truncate">
                     {activeVideo.authorName}
                     {activeVideo.views
                       ? ` · ${Number(activeVideo.views).toLocaleString('en-US')} views`
@@ -191,7 +191,7 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => onPlayBeat(linkedBeat)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[38px]"
+                      className="btn-primary-red inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md min-h-[38px]"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       <span>30s Preview</span>
@@ -201,7 +201,7 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => onBuyBeat(linkedBeat)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg min-h-[38px]"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-md min-h-[38px]"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
                       <span>License Beat</span>
@@ -211,7 +211,7 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
                     href={activeVideo.watchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-[#F4F4F6] border border-white/10 rounded-lg min-h-[38px]"
+                    className="btn-ghost-dark inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md min-h-[38px]"
                   >
                     <span>Watch on YouTube</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -222,7 +222,7 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
 
             {/* Video Selector List */}
             <div className="lg:col-span-4 min-w-0 space-y-2.5 max-h-[430px] overflow-y-auto pr-0.5">
-              <p className="text-[11px] font-mono uppercase tracking-wider text-[#A1A1AA]">
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#9A9AA4]">
                 Studio Playlist ({videos.length})
               </p>
               {videos.map((video) => {
@@ -237,8 +237,8 @@ export const YouTubeStudioSection: React.FC<YouTubeStudioSectionProps> = ({
                     }}
                     className={`w-full text-left p-2.5 rounded-xl border transition-colors flex items-center gap-3 min-w-0 ${
                       selected
-                        ? 'bg-[#7C3AED]/15 border-[#7C3AED] text-white'
-                        : 'bg-[#09090D] border-white/[0.08] hover:border-white/25 text-[#D4D4D8]'
+                        ? 'bg-[#E53935]/15 border-[#E53935] text-white'
+                        : 'bg-[#0A0A0C] border-white/[0.08] hover:border-white/25 text-[#D4D4D8]'
                     }`}
                   >
                     <div className="relative w-24 aspect-video rounded-lg overflow-hidden bg-black shrink-0 border border-white/10">

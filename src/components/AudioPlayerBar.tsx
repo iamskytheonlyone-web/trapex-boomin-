@@ -189,7 +189,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       className={
         hiddenUi
           ? 'hidden'
-          : 'fixed bottom-0 inset-x-0 z-40 bg-[#0D0D14]/95 backdrop-blur-lg border-t border-white/10 shadow-2xl'
+          : 'player-bar fixed bottom-0 inset-x-0 z-40 shadow-2xl'
       }
     >
       <audio
@@ -211,16 +211,16 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-[74px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 sm:gap-6">
         {/* Track Info */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-none sm:w-60">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-[#181824] shrink-0 border border-white/10">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-md overflow-hidden bg-[#17171C] shrink-0 border border-white/10">
             <BeatArtwork beat={currentBeat} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs sm:text-sm font-display font-bold text-[#F4F4F6] truncate">
+            <p className="text-xs sm:text-sm font-semibold text-[#F4F4F6] truncate">
               {currentBeat.title}
             </p>
             <p
               className={`text-[10px] sm:text-[11px] font-mono truncate ${
-                previewEnded ? 'text-amber-300 font-semibold' : 'text-[#A1A1AA]'
+                previewEnded ? 'text-amber-300 font-semibold' : 'text-[#9A9AA4]'
               }`}
             >
               {previewEnded
@@ -236,7 +236,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             type="button"
             onClick={onPrev}
             aria-label="Previous beat"
-            className="p-2 text-[#A1A1AA] hover:text-white transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
+            className="p-2 text-[#9A9AA4] hover:text-white transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
           >
             <SkipBack className="w-4 h-4" />
           </button>
@@ -245,7 +245,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             onClick={onTogglePlay}
             aria-label={isPlaying ? 'Pause' : previewEnded ? 'Replay 30s premiere' : 'Play 30s premiere'}
             title={isPlaying ? 'Pause' : previewEnded ? 'Replay 30s premiere' : 'Play 30s premiere'}
-            className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center transition-colors shadow-md shadow-[#7C3AED]/30"
+            className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#E53935] hover:bg-[#D32F2F] text-white flex items-center justify-center transition-colors shadow-md shadow-[#E53935]/30"
           >
             {isPlaying ? (
               <Pause className="w-4 h-4 fill-current" />
@@ -259,7 +259,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             type="button"
             onClick={onNext}
             aria-label="Next beat"
-            className="p-2 text-[#A1A1AA] hover:text-white transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
+            className="p-2 text-[#9A9AA4] hover:text-white transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
           >
             <SkipForward className="w-4 h-4" />
           </button>
@@ -267,7 +267,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
         {/* Interactive 30s Waveform Scrubber */}
         <div className="order-4 sm:order-2 w-full sm:w-auto sm:flex-1 flex items-center gap-2 min-w-0 sm:max-w-xl">
-          <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#A1A1AA] w-8 sm:w-9 text-right shrink-0">
+          <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#9A9AA4] w-8 sm:w-9 text-right shrink-0">
             {formatSeconds(clampedTime)}
           </span>
 
@@ -296,7 +296,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
                   key={idx}
                   className={`flex-1 rounded-full transition-colors ${
                     played
-                      ? 'bg-gradient-to-t from-[#7C3AED] to-[#3B82F6]'
+                      ? 'bg-[#E53935]'
                       : 'bg-white/15 group-hover:bg-white/25'
                   }`}
                   style={{ height: `${Math.round(heightNorm * 100)}%` }}
@@ -305,7 +305,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             })}
           </div>
 
-          <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#A1A1AA] w-8 sm:w-9 shrink-0">
+          <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[#9A9AA4] w-8 sm:w-9 shrink-0">
             {formatSeconds(previewDuration)}
           </span>
         </div>
@@ -317,7 +317,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? 'Unmute' : 'Mute'}
-              className="p-1.5 text-[#A1A1AA] hover:text-white transition-colors"
+              className="p-1.5 text-[#9A9AA4] hover:text-white transition-colors"
             >
               {muted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -332,7 +332,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
                 setVolume(Number(e.target.value));
               }}
               aria-label="Volume"
-              className="w-20 accent-[#7C3AED] cursor-pointer"
+              className="w-20 accent-[#E53935] cursor-pointer"
             />
           </div>
 
@@ -340,14 +340,14 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             type="button"
             disabled={currentBeat.isExclusiveSold}
             onClick={() => onBuyCurrent(currentBeat)}
-            className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold disabled:bg-white/10 text-white rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
+            className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold disabled:bg-white/10 text-white rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
               previewEnded && !currentBeat.isExclusiveSold
                 ? 'bg-emerald-600 hover:bg-emerald-500 ring-2 ring-emerald-400/50'
-                : 'bg-[#7C3AED] hover:bg-[#6D28D9]'
+                : 'bg-[#E53935] hover:bg-[#D32F2F]'
             }`}
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">
+            <span className="hidden sm:inline font-mono tabular-nums">
               {currentBeat.isExclusiveSold
                 ? 'Sold'
                 : previewEnded

@@ -27,14 +27,14 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#09090D] text-[#F4F4F6] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-[#111118] border border-white/10 rounded-xl p-8 space-y-4">
+        <div className="min-h-screen bg-[#0A0A0C] text-[#F4F4F6] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#111114] border border-white/10 rounded-xl p-8 space-y-4">
             <h2 className="text-xl font-bold font-display">Something interrupted playback</h2>
             <p className="text-sm text-[#A1A1AA] leading-relaxed">{this.state.message}</p>
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, message: '' })}
-              className="px-5 py-2.5 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+              className="px-5 py-2.5 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors"
             >
               Return to Store
             </button>

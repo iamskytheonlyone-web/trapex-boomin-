@@ -531,11 +531,11 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       {/* Left 8 Columns: Full Producer Release Form */}
       <form
         onSubmit={handleSubmit}
-        className="lg:col-span-8 min-w-0 bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-8"
+        className="lg:col-span-8 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-8"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#EF4444]">
               Producer Release Studio
             </p>
             <h2 className="font-display font-bold text-xl sm:text-2xl text-[#F4F4F6]">
@@ -570,14 +570,14 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         )}
 
         {uploadingAsset && (
-          <div className="p-3.5 rounded-xl bg-[#09090D] border border-[#7C3AED]/40 space-y-2">
+          <div className="p-3.5 rounded-xl bg-[#0A0A0C] border border-[#E53935]/40 space-y-2">
             <div className="flex items-center justify-between text-xs font-mono text-[#D4D4D8]">
               <span>Uploading {uploadingAsset.toUpperCase()} file...</span>
               <span>{uploadProgress}%</span>
             </div>
             <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#7C3AED] to-[#3B82F6] transition-all duration-150"
+                className="h-full bg-gradient-to-r from-[#E53935] to-[#3B82F6] transition-all duration-150"
                 style={{ width: `${Math.max(4, uploadProgress)}%` }}
               />
             </div>
@@ -601,13 +601,13 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           }}
           className={`rounded-xl border border-dashed p-4 sm:p-5 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
             dragTarget === 'quick-beat'
-              ? 'border-[#7C3AED] bg-[#7C3AED]/15'
-              : 'border-[#7C3AED]/40 bg-[#7C3AED]/[0.06]'
+              ? 'border-[#E53935] bg-[#E53935]/15'
+              : 'border-[#E53935]/40 bg-[#E53935]/[0.06]'
           }`}
         >
           <div className="space-y-1 min-w-0">
-            <p className="text-xs sm:text-sm font-display font-bold text-[#F4F4F6] flex items-center gap-2">
-              <FileAudio className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+            <p className="text-xs sm:text-sm font-semibold text-[#F4F4F6] flex items-center gap-2">
+              <FileAudio className="w-4 h-4 text-[#EF4444] shrink-0" />
               <span>Quick Upload: MP3 or WAV Beat</span>
             </p>
             <p className="text-xs text-[#A1A1AA]">
@@ -615,7 +615,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[42px]">
+            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg min-h-[42px]">
               <Upload className="w-3.5 h-3.5" />
               <span>Upload MP3</span>
               <input
@@ -649,7 +649,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         {/* 1. Identity & Buyer Notes */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#D4D4D8]">
-            <Music2 className="w-4 h-4 text-[#8B5CF6]" />
+            <Music2 className="w-4 h-4 text-[#EF4444]" />
             <span>1. Track Identity &amp; Buyer Story</span>
           </div>
 
@@ -666,7 +666,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Midnight Kampala"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
               />
             </div>
 
@@ -682,7 +682,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 value={producer}
                 onChange={(e) => setProducer(e.target.value)}
                 placeholder="TRAPEX BOOMIN"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
               />
             </div>
           </div>
@@ -696,7 +696,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 id="studio-genre"
                 value={genre}
                 onChange={(e) => setGenre(e.target.value as Genre)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
               >
                 {GENRES.map((g) => (
                   <option key={g} value={g}>
@@ -718,7 +718,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 value={mood}
                 onChange={(e) => setMood(e.target.value)}
                 placeholder="e.g. Dark & Aggressive"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
               />
               <datalist id="mood-presets">
                 {MOOD_PRESETS.map((m) => (
@@ -742,7 +742,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe the 808 pocket, hook energy, vocal headroom, or artist style fit (e.g. Built at 142 BPM with sliding subs and open hook space)."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
             />
           </div>
         </div>
@@ -759,7 +759,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               <label htmlFor="studio-bpm" className="text-xs text-[#A1A1AA]">
                 Tempo (BPM) *
               </label>
-              <div className="flex items-center bg-[#09090D] border border-white/10 rounded-lg overflow-hidden">
+              <div className="flex items-center bg-[#0A0A0C] border border-white/10 rounded-lg overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setBpm((v) => Math.max(40, v - 1))}
@@ -801,7 +801,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 maxLength={24}
                 value={musicalKey}
                 onChange={(e) => setMusicalKey(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+                className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
               />
               <datalist id="musical-keys-list">
                 {MUSICAL_KEYS.map((k) => (
@@ -822,7 +822,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 required
                 value={durationSec}
                 onChange={(e) => setDurationSec(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] font-mono outline-none"
+                className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] font-mono outline-none"
               />
             </div>
 
@@ -839,9 +839,9 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 required
                 value={priceUgx}
                 onChange={(e) => setPriceUgx(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] font-mono outline-none"
+                className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] font-mono outline-none"
               />
-              <p className="text-[11px] font-mono text-[#8B5CF6]">
+              <p className="text-[11px] font-mono text-[#EF4444]">
                 ≈ {formatMoney(ugxToUsd(priceUgx || 0), 'USD')}
               </p>
             </div>
@@ -851,7 +851,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
               <span className="inline-flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Tag className="w-3.5 h-3.5 text-[#EF4444]" />
                 <span>Search &amp; Style Tags ({tags.length}/8)</span>
               </span>
             </div>
@@ -868,12 +868,12 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                   }
                 }}
                 placeholder="Type a tag (e.g. Sliding 808, Guitar) and press Add"
-                className="flex-1 px-3 py-2 text-sm bg-[#09090D] border border-white/10 rounded-lg text-[#F4F4F6] outline-none"
+                className="flex-1 px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] outline-none"
               />
               <button
                 type="button"
                 onClick={() => addTag(tagInput)}
-                className="px-4 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-white border border-white/10 rounded-lg whitespace-nowrap"
+                className="px-4 py-2 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/10 rounded-lg whitespace-nowrap"
               >
                 Add Tag
               </button>
@@ -884,7 +884,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 {tags.map((t) => (
                   <span
                     key={t}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#7C3AED]/15 border border-[#7C3AED]/40 text-xs text-[#E4E4E7]"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E53935]/15 border border-[#E53935]/40 text-xs text-[#E4E4E7]"
                   >
                     <span>{t}</span>
                     <button
@@ -906,7 +906,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                   key={suggestion}
                   type="button"
                   onClick={() => addTag(suggestion)}
-                  className="text-[11px] font-mono px-2 py-1 rounded bg-[#09090D] hover:bg-white/5 border border-white/[0.07] text-[#A1A1AA] hover:text-white"
+                  className="text-[11px] font-mono px-2 py-1 rounded bg-[#0A0A0C] hover:bg-white/5 border border-white/[0.07] text-[#A1A1AA] hover:text-white"
                 >
                   + {suggestion}
                 </button>
@@ -918,7 +918,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         {/* 3. Drag & Drop Studio Asset Uploads */}
         <div className="space-y-4 border-t border-white/[0.08] pt-6">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#D4D4D8]">
-            <Upload className="w-4 h-4 text-[#8B5CF6]" />
+            <Upload className="w-4 h-4 text-[#EF4444]" />
             <span>3. Cover Artwork &amp; Master Audio Files</span>
           </div>
 
@@ -933,13 +933,13 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               onDrop={(e) => handleDrop(e, 'artwork')}
               className={`rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
                 dragTarget === 'artwork'
-                  ? 'border-[#7C3AED] bg-[#7C3AED]/10'
-                  : 'border-white/15 bg-[#09090D]'
+                  ? 'border-[#E53935] bg-[#E53935]/10'
+                  : 'border-white/15 bg-[#0A0A0C]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F6]">
-                  <ImageIcon className="w-4 h-4 text-[#8B5CF6]" />
+                  <ImageIcon className="w-4 h-4 text-[#EF4444]" />
                   <span>Beat Cover Picture *</span>
                 </div>
                 {artworkUrl && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
@@ -986,7 +986,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 value={artworkUrl}
                 onChange={(e) => setArtworkUrl(e.target.value)}
                 placeholder="Or paste cover image URL"
-                className="w-full px-2.5 py-1.5 text-xs bg-[#111118] border border-white/10 rounded text-[#A1A1AA]"
+                className="w-full px-2.5 py-1.5 text-xs bg-[#111114] border border-white/10 rounded text-[#A1A1AA]"
               />
             </div>
 
@@ -1000,13 +1000,13 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               onDrop={(e) => handleDrop(e, 'preview')}
               className={`rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
                 dragTarget === 'preview'
-                  ? 'border-[#7C3AED] bg-[#7C3AED]/10'
-                  : 'border-white/15 bg-[#09090D]'
+                  ? 'border-[#E53935] bg-[#E53935]/10'
+                  : 'border-white/15 bg-[#0A0A0C]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F6]">
-                  <FileAudio className="w-4 h-4 text-[#8B5CF6]" />
+                  <FileAudio className="w-4 h-4 text-[#EF4444]" />
                   <span>MP3 / WAV Beat File (Preview &amp; Lease)</span>
                 </div>
                 {(mp3FileName || customPreviewUrl.trim()) && (
@@ -1052,7 +1052,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 value={customPreviewUrl}
                 onChange={(e) => setCustomPreviewUrl(e.target.value)}
                 placeholder="Or paste web MP3/WAV audio URL (https://...)"
-                className="w-full px-2.5 py-1.5 text-xs bg-[#111118] border border-white/10 rounded text-[#A1A1AA]"
+                className="w-full px-2.5 py-1.5 text-xs bg-[#111114] border border-white/10 rounded text-[#A1A1AA]"
               />
 
               <p className="text-[11px] font-mono text-[#71717A] truncate">
@@ -1073,7 +1073,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               className={`rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
                 dragTarget === 'wav'
                   ? 'border-[#3B82F6] bg-[#3B82F6]/10'
-                  : 'border-white/15 bg-[#09090D]'
+                  : 'border-white/15 bg-[#0A0A0C]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -1135,7 +1135,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               className={`rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
                 dragTarget === 'stems'
                   ? 'border-[#3B82F6] bg-[#3B82F6]/10'
-                  : 'border-white/15 bg-[#09090D]'
+                  : 'border-white/15 bg-[#0A0A0C]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -1185,39 +1185,39 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         {/* 4. Storefront Placement & Deliverable Flags */}
         <div className="space-y-4 border-t border-white/[0.08] pt-6">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#D4D4D8]">
-            <Sparkles className="w-4 h-4 text-[#8B5CF6]" />
+            <Sparkles className="w-4 h-4 text-[#EF4444]" />
             <span>4. Storefront Visibility &amp; Deliverables</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs text-[#D4D4D8]">
-            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#09090D] border border-white/10 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#0A0A0C] border border-white/10 cursor-pointer">
               <input
                 type="checkbox"
                 checked={featured}
                 onChange={(e) => setFeatured(e.target.checked)}
-                className="accent-[#7C3AED]"
+                className="accent-[#E53935]"
               />
               <span>Featured Showcase</span>
             </label>
-            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#09090D] border border-white/10 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#0A0A0C] border border-white/10 cursor-pointer">
               <input
                 type="checkbox"
                 checked={trending}
                 onChange={(e) => setTrending(e.target.checked)}
-                className="accent-[#7C3AED]"
+                className="accent-[#E53935]"
               />
               <span>Trending Rotation</span>
             </label>
-            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#09090D] border border-white/10 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#0A0A0C] border border-white/10 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isNewRelease}
                 onChange={(e) => setIsNewRelease(e.target.checked)}
-                className="accent-[#7C3AED]"
+                className="accent-[#E53935]"
               />
               <span>New Release</span>
             </label>
-            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#09090D] border border-white/10 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#0A0A0C] border border-white/10 cursor-pointer">
               <input
                 type="checkbox"
                 checked={hasWav}
@@ -1226,7 +1226,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               />
               <span>WAV Master Ready</span>
             </label>
-            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#09090D] border border-white/10 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#0A0A0C] border border-white/10 cursor-pointer">
               <input
                 type="checkbox"
                 checked={hasStems}
@@ -1235,7 +1235,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               />
               <span>Stems Available</span>
             </label>
-            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#09090D] border border-white/10 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#0A0A0C] border border-white/10 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isPublished}
@@ -1250,7 +1250,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         <button
           type="submit"
           disabled={saving || Boolean(uploadingAsset)}
-          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-50 text-white rounded-xl transition-colors min-h-[48px]"
+          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-50 text-white rounded-xl transition-colors min-h-[48px]"
         >
           <Plus className="w-4 h-4" />
           <span>
@@ -1265,29 +1265,29 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
 
       {/* Right 4 Columns: Live Buyer Card & License Sheet Preview */}
       <aside className="lg:col-span-4 min-w-0 space-y-4 lg:sticky lg:top-24">
-        <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-5 space-y-4">
+        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#EF4444]">
                 Live Buyer Preview
               </p>
-              <h3 className="font-display font-bold text-base text-[#F4F4F6]">
+              <h3 className="font-semibold text-base text-[#F4F4F6]">
                 Marketplace Card View
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setIsAuditioning((p) => !p)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-white border border-white/10 rounded-lg"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#17171C] hover:bg-[#22222A] text-white border border-white/10 rounded-lg"
             >
               {isAuditioning ? (
                 <>
-                  <Pause className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <Pause className="w-3.5 h-3.5 text-[#EF4444]" />
                   <span>Stop Audio</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <Play className="w-3.5 h-3.5 text-[#EF4444]" />
                   <span>Test Audio</span>
                 </>
               )}
@@ -1303,14 +1303,14 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
             onBuyBeat={() => {}}
           />
 
-          <div className="p-3.5 rounded-xl bg-[#09090D] border border-white/[0.06] space-y-2 text-xs">
+          <div className="p-3.5 rounded-xl bg-[#0A0A0C] border border-white/[0.06] space-y-2 text-xs">
             <p className="font-mono uppercase tracking-wider text-[11px] text-[#A1A1AA]">
               Buyer License Sheet Details
             </p>
             <p className="text-[#D4D4D8] leading-relaxed">
               {description.trim() || 'Add artist notes above to highlight hook pockets, 808 style, or vocal fit for buyers.'}
             </p>
-            <div className="pt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-[#8B5CF6]">
+            <div className="pt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-[#EF4444]">
               <span>Mood: {mood || '—'}</span>
               <span>·</span>
               <span>Duration: {formatDuration(durationSec)}</span>

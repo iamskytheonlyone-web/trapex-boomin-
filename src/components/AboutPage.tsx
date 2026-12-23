@@ -58,12 +58,12 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       {/* Split Intro */}
       <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
         <div className="lg:col-span-6 min-w-0 flex flex-col justify-center space-y-6">
-          <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+          <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#EF4444]">
             Meet TRAPEX BOOMIN
           </p>
           <h1
-            className="font-display font-extrabold text-[#F4F4F6] leading-[1.08]"
-            style={{ fontSize: 'clamp(1.85rem, 3.8vw, 3.25rem)', textWrap: 'balance' }}
+            className="font-display uppercase tracking-wide text-[#F4F4F6] leading-[0.98]"
+            style={{ fontSize: 'clamp(2.2rem, 4.4vw, 3.75rem)', textWrap: 'balance' }}
           >
             Engineered for artists ready to command the room.
           </h1>
@@ -78,7 +78,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('store')}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors min-h-[44px]"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors min-h-[44px]"
             >
               <span>Explore Beat Store</span>
               <ArrowRight className="w-4 h-4" />
@@ -86,14 +86,14 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('contact')}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold bg-[#111118] hover:bg-[#191924] text-[#F4F4F6] border border-white/10 rounded-lg transition-colors min-h-[44px]"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold bg-[#111114] hover:bg-[#191924] text-[#F4F4F6] border border-white/10 rounded-lg transition-colors min-h-[44px]"
             >
               <span>Book Custom Production</span>
             </button>
           </div>
         </div>
 
-        <div className="lg:col-span-6 min-w-0 rounded-2xl overflow-hidden border border-white/10 bg-[#111118] min-h-[260px] sm:min-h-[340px] max-h-[500px]">
+        <div className="lg:col-span-6 min-w-0 rounded-2xl overflow-hidden border border-white/10 bg-[#111114] min-h-[260px] sm:min-h-[340px] max-h-[500px]">
           <img
             src="/assets/aistudio/images_578a0713.jpg"
             alt="TRAPEX BOOMIN producer in studio with KRK Rokit monitors and audio interface"
@@ -108,11 +108,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         className="grid lg:grid-cols-12 gap-6 items-stretch border-t border-white/[0.08] pt-10 sm:pt-12"
       >
         {/* Physical Studio Address Card */}
-        <div className="lg:col-span-5 min-w-0 bg-[#111118] border border-[#7C3AED]/35 rounded-2xl p-4 sm:p-7 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 min-w-0 bg-[#111114] border border-[#E53935]/35 rounded-2xl p-4 sm:p-7 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#EF4444]">
                   Studio Location &amp; Visit Info
                 </p>
                 <h2 className="font-display font-bold text-xl sm:text-2xl text-[#F4F4F6]">
@@ -123,17 +123,17 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                 <button
                   type="button"
                   onClick={onEditStudio}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#181824] hover:bg-[#242436] text-[#F4F4F6] border border-white/15 rounded-lg shrink-0 min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-[#F4F4F6] border border-white/15 rounded-lg shrink-0 min-h-[40px]"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                  <Edit3 className="w-3.5 h-3.5 text-[#EF4444]" />
                   <span>Edit</span>
                 </button>
               )}
             </div>
 
-            <div className="p-4 rounded-xl bg-[#09090D] border border-white/10 space-y-2.5">
+            <div className="p-4 rounded-xl bg-[#0A0A0C] border border-white/10 space-y-2.5">
               <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-[#8B5CF6] shrink-0 mt-0.5" />
+                <MapPin className="w-5 h-5 text-[#EF4444] shrink-0 mt-0.5" />
                 <div className="space-y-1 min-w-0">
                   <p className="text-sm sm:text-base font-semibold text-[#F4F4F6] leading-snug">
                     {studioInfo.streetAddress}
@@ -173,7 +173,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             <button
               type="button"
               onClick={handleCopyAddress}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold bg-[#181824] hover:bg-[#232334] text-[#F4F4F6] border border-white/15 rounded-lg min-h-[44px]"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold bg-[#17171C] hover:bg-[#22222A] text-[#F4F4F6] border border-white/15 rounded-lg min-h-[44px]"
             >
               {copiedAddress ? (
                 <>
@@ -182,7 +182,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                 </>
               ) : (
                 <>
-                  <Copy className="w-4 h-4 text-[#8B5CF6]" />
+                  <Copy className="w-4 h-4 text-[#EF4444]" />
                   <span>Copy Studio Address</span>
                 </>
               )}
@@ -191,7 +191,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               href={mapsHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[44px]"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg min-h-[44px]"
             >
               <MapPin className="w-4 h-4" />
               <span>Open in Google Maps</span>
@@ -201,7 +201,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         </div>
 
         {/* Social Media Platforms Directory */}
-        <div className="lg:col-span-7 min-w-0 bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-7 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-7 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-7 flex flex-col justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div className="space-y-1">
@@ -220,7 +220,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </div>
 
           {socialLinks.length === 0 ? (
-            <div className="p-6 rounded-xl bg-[#09090D] border border-white/10 text-xs text-[#A1A1AA]">
+            <div className="p-6 rounded-xl bg-[#0A0A0C] border border-white/10 text-xs text-[#A1A1AA]">
               No social media links configured yet.
             </div>
           ) : (
@@ -250,8 +250,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({
 
       {/* Studio Pillars */}
       <div className="grid md:grid-cols-3 gap-6 border-t border-white/[0.08] pt-10 sm:pt-12">
-        <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-3">
-          <Headphones className="w-5 h-5 text-[#8B5CF6]" />
+        <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-3">
+          <Headphones className="w-5 h-5 text-[#EF4444]" />
           <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
             Analog-Grade Sound Design
           </h2>
@@ -260,7 +260,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </p>
         </div>
 
-        <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-3">
+        <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-3">
           <Globe2 className="w-5 h-5 text-[#3B82F6]" />
           <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
             Global &amp; Uganda Ready
@@ -270,8 +270,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </p>
         </div>
 
-        <div className="bg-[#111118] border border-white/[0.08] rounded-xl p-6 space-y-3">
-          <Sparkles className="w-5 h-5 text-[#8B5CF6]" />
+        <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-3">
+          <Sparkles className="w-5 h-5 text-[#EF4444]" />
           <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
             Clear Rights &amp; Stems
           </h2>
@@ -282,11 +282,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       </div>
 
       {/* Brand Manifesto */}
-      <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 sm:p-12 text-center space-y-4">
+      <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-6 sm:p-12 text-center space-y-4">
         <img
           src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
           alt="TRAPEX BOOMIN official emblem"
-          className="w-24 h-24 rounded-2xl object-cover mx-auto border border-white/15 bg-[#09090D] shadow-2xl"
+          className="w-24 h-24 rounded-2xl object-cover mx-auto border border-white/15 bg-[#0A0A0C] shadow-2xl"
         />
         <p className="font-display font-extrabold text-xl sm:text-3xl text-[#F4F4F6] tracking-tight">
           TRAPEX BOOMIN — MAKE HITS. MAKE MOVES. MAKE HISTORY.
@@ -296,11 +296,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       {/* Developer Credits */}
       <div
         id="developer-credits"
-        className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-5 min-w-0 overflow-hidden"
+        className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-5 min-w-0 overflow-hidden"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4 min-w-0">
           <div className="space-y-1 min-w-0">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6] flex items-center gap-1.5">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#EF4444] flex items-center gap-1.5">
               <Code2 className="w-3.5 h-3.5" />
               <span>Developer Credits</span>
             </p>
@@ -337,7 +337,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               href="https://instagram.com/iam_sky104"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#8B5CF6] hover:text-[#A78BFA] underline decoration-[#8B5CF6]/40"
+              className="text-[#EF4444] hover:text-[#F87171] underline decoration-[#EF4444]/40"
             >
               @iam_sky104
             </a>
@@ -352,7 +352,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               href="https://instagram.com/iam_sky104"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#F4F4F6] hover:text-[#8B5CF6] font-semibold underline decoration-white/25"
+              className="text-[#F4F4F6] hover:text-[#EF4444] font-semibold underline decoration-white/25"
             >
               @iam_sky104
             </a>{' '}

@@ -66,11 +66,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
   return (
     <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-12 pb-24 overflow-x-clip">
       <div className="space-y-2 border-b border-white/[0.08] pb-6 max-w-2xl">
-        <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B5CF6]">
+        <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#EF4444]">
           Contact &amp; Licensing Support
         </p>
-        <h1 className="font-display font-extrabold text-2xl sm:text-4xl text-[#F4F4F6]">
-          Connect With TRAPEX BOOMIN
+        <h1 className="font-display uppercase tracking-wide text-4xl sm:text-5xl text-[#F4F4F6]">
+          CONTACT
         </h1>
         <p className="text-sm sm:text-base text-[#A1A1AA]">
           Questions about custom exclusives, stem delivery, Uganda Mobile Money checkout, or mixing services? Reach our studio team directly.
@@ -81,7 +81,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
         {/* Contact Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-7 min-w-0 bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-5"
+          className="lg:col-span-7 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-8 space-y-5"
         >
           <h2 className="font-display font-bold text-xl text-[#F4F4F6]">Send a Message</h2>
 
@@ -115,7 +115,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6]"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-lg text-[#F4F4F6]"
               />
             </div>
 
@@ -130,7 +130,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="artist@domain.com"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6]"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-lg text-[#F4F4F6]"
               />
             </div>
           </div>
@@ -146,7 +146,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Exclusive Rights inquiry, Custom Beat, or Order Support"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-lg text-[#F4F4F6]"
             />
           </div>
 
@@ -161,14 +161,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Share the beat title, licensing tier, or custom project details..."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] focus:outline-none rounded-lg text-[#F4F4F6]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-lg text-[#F4F4F6]"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-lg transition-colors min-h-[44px]"
+            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-lg transition-colors min-h-[44px]"
           >
             <Send className="w-4 h-4" />
             <span>{submitting ? 'Sending...' : 'Send Inquiry'}</span>
@@ -177,12 +177,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
 
         {/* Direct Channels, Address, WhatsApp, Socials & Support */}
         <div className="lg:col-span-5 min-w-0 space-y-6">
-          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-4 sm:p-6 space-y-5">
+          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-6 space-y-5">
             <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Direct Channels &amp; Studio Address</h2>
 
             <div className="space-y-4 text-sm">
               <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-[#8B5CF6] shrink-0 mt-0.5" />
+                <MapPin className="w-5 h-5 text-[#EF4444] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-medium text-[#F4F4F6]">{studioInfo.studioName}</p>
                   <p className="text-xs text-[#D4D4D8]">{studioInfo.streetAddress}</p>
@@ -193,7 +193,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
                     href={buildMapsHref(studioInfo)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5CF6] hover:text-[#A78BFA] pt-0.5"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#EF4444] hover:text-[#F87171] pt-0.5"
                   >
                     <span>Open in Google Maps</span>
                     <ExternalLink className="w-3 h-3" />
@@ -202,7 +202,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
               </div>
 
               <div className="flex items-start gap-3">
-                <Mail className="w-5 h-5 text-[#8B5CF6] shrink-0 mt-0.5" />
+                <Mail className="w-5 h-5 text-[#EF4444] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium text-[#F4F4F6]">Business &amp; Licensing Email</p>
                   <a
@@ -254,7 +254,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ user, studioInfo }) =>
           </div>
 
           {/* Customer Support FAQ */}
-          <div className="bg-[#111118] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-6 space-y-4">
             <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Customer Support</h2>
             <div className="space-y-3 text-xs text-[#A1A1AA] leading-relaxed">
               <div>

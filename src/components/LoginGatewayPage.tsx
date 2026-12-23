@@ -308,25 +308,25 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#09090D] text-[#F4F4F6] flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#0A0A0C] text-[#F4F4F6] flex flex-col">
       {/* Compact Top Bar */}
-      <header className="border-b border-white/[0.08] bg-[#09090D]/90 backdrop-blur-md">
+      <header className="border-b border-white/[0.08] bg-[#0A0A0C]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <img
               src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
               alt="TRAPEX BOOMIN emblem"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover border border-white/15 bg-[#09090D] shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover border border-white/15 bg-[#0A0A0C] shrink-0"
             />
             <span className="font-display font-extrabold text-base sm:text-xl tracking-tight text-[#F4F4F6] truncate">
-              TRAPEX <span className="text-[#8B5CF6]">BOOMIN</span>
+              TRAPEX <span className="text-[#EF4444]">BOOMIN</span>
             </span>
           </div>
 
           <button
             type="button"
             onClick={onContinueAsGuest}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-[#14141E] hover:bg-[#1E1E2D] text-[#D4D4D8] hover:text-white border border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-[#141418] hover:bg-[#1E1E2D] text-[#D4D4D8] hover:text-white border border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
           >
             <span>Explore Store</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -338,14 +338,14 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
       <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 lg:py-12 grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
         {/* Left Column: Worldwide Brand Intro */}
         <div className="lg:col-span-6 min-w-0 space-y-4 sm:space-y-6 text-center lg:text-left">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111118] border border-white/10">
-            <Globe className="w-4 h-4 text-[#8B5CF6]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111114] border border-white/10">
+            <Globe className="w-4 h-4 text-[#EF4444]" />
             <span className="text-xs font-mono text-[#D4D4D8]">Worldwide Beat Marketplace</span>
           </div>
 
           <div className="space-y-3">
             <h1 className="font-display font-extrabold text-2xl sm:text-5xl tracking-tight leading-[1.08] text-[#F4F4F6]">
-              YOUR NEXT HIT <span className="text-[#8B5CF6]">STARTS HERE.</span>
+              YOUR NEXT HIT <span className="text-[#EF4444]">STARTS HERE.</span>
             </h1>
             <p className="text-sm sm:text-base text-[#A1A1AA] max-w-lg mx-auto lg:mx-0 leading-relaxed">
               Sign in or create an artist account from anywhere in the world to request beats, complete verified checkout, and download untagged studio masters.
@@ -355,13 +355,13 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
 
         {/* Right Column: Sign In / Sign Up Card */}
         <div className="lg:col-span-6 min-w-0 w-full max-w-md mx-auto">
-          <div className="bg-[#111118] border border-white/[0.1] rounded-2xl p-4 sm:p-8 shadow-2xl space-y-5 sm:space-y-6">
+          <div className="bg-[#111114] border border-white/[0.1] rounded-2xl p-4 sm:p-8 shadow-2xl space-y-5 sm:space-y-6">
             {/* Brand Emblem & Title */}
             <div className="text-center space-y-2">
               <img
                 src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
                 alt="TRAPEX BOOMIN logo"
-                className="w-16 h-16 rounded-full mx-auto object-cover border-2 border-[#7C3AED] shadow-lg shadow-[#7C3AED]/25 bg-[#09090D]"
+                className="w-16 h-16 rounded-full mx-auto object-cover border-2 border-[#E53935] shadow-lg shadow-[#E53935]/25 bg-[#0A0A0C]"
               />
               <h2 className="font-display font-extrabold text-2xl text-[#F4F4F6]">
                 {authMode === 'signin' ? 'Sign in to TRAPEX BOOMIN' : 'Create your Artist Account'}
@@ -374,7 +374,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
             </div>
 
             {/* Sign In / Sign Up Tabs */}
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-[#09090D] border border-white/10">
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0A0A0C] border border-white/10">
               <button
                 type="button"
                 onClick={() => {
@@ -385,7 +385,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                 }}
                 className={`py-2.5 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
                   authMode === 'signin'
-                    ? 'bg-[#7C3AED] text-white'
+                    ? 'bg-[#E53935] text-white'
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
@@ -402,7 +402,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                 }}
                 className={`py-2.5 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
                   authMode === 'signup'
-                    ? 'bg-[#7C3AED] text-white'
+                    ? 'bg-[#E53935] text-white'
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
@@ -422,8 +422,8 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                 }}
                 className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
                   authMethod === 'google'
-                    ? 'bg-[#171726] border-[#7C3AED] text-white'
-                    : 'bg-[#09090D] border-white/10 text-[#A1A1AA] hover:text-white'
+                    ? 'bg-[#171726] border-[#E53935] text-white'
+                    : 'bg-[#0A0A0C] border-white/10 text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 Google Account
@@ -437,8 +437,8 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                 }}
                 className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-colors inline-flex items-center justify-center gap-1.5 ${
                   authMethod === 'password'
-                    ? 'bg-[#171726] border-[#7C3AED] text-white'
-                    : 'bg-[#09090D] border-white/10 text-[#A1A1AA] hover:text-white'
+                    ? 'bg-[#171726] border-[#E53935] text-white'
+                    : 'bg-[#0A0A0C] border-white/10 text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 <KeyRound className="w-3.5 h-3.5" />
@@ -479,7 +479,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                       href={`https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Open Firebase Authorized Domains Settings</span>
@@ -494,7 +494,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         href={typeof window !== 'undefined' ? window.location.href : '#'}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open in New Tab to {authMode === 'signup' ? 'Sign Up' : 'Sign In'}</span>
@@ -504,7 +504,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         type="button"
                         onClick={handleTryRedirectFallback}
                         disabled={submitting}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Use Full-Page Google Sign-In</span>
@@ -527,7 +527,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                       {savedAccounts.map((acc) => (
                         <div
                           key={acc.email}
-                          className="relative group bg-[#161622] hover:bg-[#1E1E2F] border border-white/10 hover:border-[#7C3AED] rounded-xl p-2.5 flex items-center gap-2.5 transition-colors"
+                          className="relative group bg-[#161622] hover:bg-[#1E1E2F] border border-white/10 hover:border-[#E53935] rounded-xl p-2.5 flex items-center gap-2.5 transition-colors"
                         >
                           <button
                             type="button"
@@ -538,7 +538,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                             <img
                               src={acc.avatarUrl || STUDIO_DP_OPTIONS[0].url}
                               alt={`${acc.displayName} profile picture`}
-                              className="w-10 h-10 rounded-full object-cover object-top border border-[#8B5CF6] shrink-0"
+                              className="w-10 h-10 rounded-full object-cover object-top border border-[#EF4444] shrink-0"
                             />
                             <div className="min-w-0">
                               <p className="text-xs font-semibold text-[#F4F4F6] truncate">
@@ -575,14 +575,14 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         value={emailHint}
                         onChange={(e) => setEmailHint(e.target.value)}
                         placeholder="you@gmail.com"
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#7C3AED]/25"
+                      className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#E53935]/25"
                     >
                       <LogIn className="w-4 h-4" />
                       <span>{submitting ? 'Signing in...' : 'Sign In with Google'}</span>
@@ -601,19 +601,19 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         value={emailHint}
                         onChange={(e) => setEmailHint(e.target.value)}
                         placeholder="you@gmail.com"
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                       />
                     </div>
 
                     {resetMode && (
-                      <div className="space-y-2 p-3 rounded-xl bg-[#09090D] border border-white/10">
+                      <div className="space-y-2 p-3 rounded-xl bg-[#0A0A0C] border border-white/10">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs text-[#D4D4D8]">Gmail Verification Code</span>
                           <button
                             type="button"
                             disabled={sendingCode}
                             onClick={() => handleRequestGmailCode('reset')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-lg"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-lg"
                           >
                             <Mail className="w-3 h-3" />
                             <span>{sendingCode ? 'Sending...' : codeSent ? 'Resend Code' : 'Send 6-Digit Code'}</span>
@@ -627,7 +627,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                           value={verificationCode}
                           onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                           placeholder="Enter 6-digit code from Gmail"
-                          className="w-full px-3 py-2 text-sm font-mono tracking-widest bg-[#111118] border border-white/10 focus:border-[#7C3AED] rounded-lg text-[#F4F4F6] outline-none"
+                          className="w-full px-3 py-2 text-sm font-mono tracking-widest bg-[#111114] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
                         />
                       </div>
                     )}
@@ -645,7 +645,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter your password"
-                          className="w-full px-3.5 py-2.5 pr-10 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                          className="w-full px-3.5 py-2.5 pr-10 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                         />
                         <button
                           type="button"
@@ -666,7 +666,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                           setAuthError(null);
                           setAuthNotice('');
                         }}
-                        className="text-xs text-[#8B5CF6] hover:text-white font-medium"
+                        className="text-xs text-[#EF4444] hover:text-white font-medium"
                       >
                         {resetMode ? 'Back to Password Sign In' : 'Forgot password? Send Gmail code'}
                       </button>
@@ -675,7 +675,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#7C3AED]/25"
+                      className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#E53935]/25"
                     >
                       <KeyRound className="w-4 h-4" />
                       <span>
@@ -694,7 +694,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setAuthMode('signup')}
-                    className="text-[#8B5CF6] hover:text-white font-semibold"
+                    className="text-[#EF4444] hover:text-white font-semibold"
                   >
                     Sign up
                   </button>
@@ -719,7 +719,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
                         placeholder="Your full name"
-                        className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                        className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                       />
                     </div>
                     <div className="space-y-1">
@@ -733,7 +733,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         value={artistName}
                         onChange={(e) => setArtistName(e.target.value)}
                         placeholder="e.g. Lil Nova"
-                        className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                        className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                       />
                     </div>
                   </div>
@@ -750,7 +750,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         value={country}
                         onChange={(e) => setCountry(e.target.value)}
                         placeholder="e.g. USA, UK, Uganda"
-                        className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                        className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                       />
                     </div>
                     <div className="space-y-1">
@@ -764,7 +764,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+1, +44, +256..."
-                        className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                        className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                       />
                     </div>
                   </div>
@@ -781,14 +781,14 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                           value={emailHint}
                           onChange={(e) => setEmailHint(e.target.value)}
                           placeholder="you@gmail.com"
-                          className="w-full px-3 py-2 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                          className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#7C3AED]/25"
+                        className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#E53935]/25"
                       >
                         <UserPlus className="w-4 h-4" />
                         <span>{submitting ? 'Creating Account...' : 'Sign Up with Google'}</span>
@@ -808,15 +808,15 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                             value={emailHint}
                             onChange={(e) => setEmailHint(e.target.value)}
                             placeholder="you@gmail.com"
-                            className="flex-1 px-3 py-2.5 text-base sm:text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                            className="flex-1 px-3 py-2.5 text-base sm:text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                           />
                           <button
                             type="button"
                             disabled={sendingCode}
                             onClick={() => handleRequestGmailCode('signup')}
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold bg-[#1B1B2B] hover:bg-[#27273D] border border-[#7C3AED]/50 text-white rounded-xl whitespace-nowrap min-h-[42px]"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold bg-[#1B1B2B] hover:bg-[#27273D] border border-[#E53935]/50 text-white rounded-xl whitespace-nowrap min-h-[42px]"
                           >
-                            <Mail className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                            <Mail className="w-3.5 h-3.5 text-[#EF4444]" />
                             <span>{sendingCode ? 'Sending...' : codeSent ? 'Resend' : 'Send Code'}</span>
                           </button>
                         </div>
@@ -836,7 +836,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
                               placeholder="Create password"
-                              className="w-full px-3 py-2 pr-9 text-sm bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                              className="w-full px-3 py-2 pr-9 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                             />
                             <button
                               type="button"
@@ -864,7 +864,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                               setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                             }
                             placeholder="000000"
-                            className="w-full px-3 py-2 text-sm font-mono tracking-widest bg-[#09090D] border border-white/10 focus:border-[#7C3AED] rounded-xl text-[#F4F4F6] outline-none"
+                            className="w-full px-3 py-2 text-sm font-mono tracking-widest bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-xl text-[#F4F4F6] outline-none"
                           />
                         </div>
                       </div>
@@ -872,7 +872,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#7C3AED]/25"
+                        className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-bold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-60 text-white rounded-xl transition-colors min-h-[48px] shadow-lg shadow-[#E53935]/25"
                       >
                         <UserPlus className="w-4 h-4" />
                         <span>{submitting ? 'Verifying & Creating...' : 'Verify Gmail Code & Sign Up'}</span>
@@ -886,7 +886,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setAuthMode('signin')}
-                    className="text-[#8B5CF6] hover:text-white font-semibold"
+                    className="text-[#EF4444] hover:text-white font-semibold"
                   >
                     Sign in
                   </button>
@@ -904,7 +904,7 @@ export const LoginGatewayPage: React.FC<LoginGatewayPageProps> = ({
                 Continue as Guest (Preview Marketplace)
               </button>
               <p className="text-[11px] text-[#71717A] flex items-center justify-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-[#8B5CF6]" />
+                <Sparkles className="w-3 h-3 text-[#EF4444]" />
                 <span>Verified Google auth for Customers, Cashiers &amp; Producers</span>
               </p>
             </div>
