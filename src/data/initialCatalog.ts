@@ -78,7 +78,11 @@ export function buildPreviewUrl(
   }
 ): string {
   const custom = (beat.previewUrl || '').trim();
-  if (/^https?:\/\//i.test(custom) || custom.startsWith('firestore://media/')) {
+  if (
+    /^https?:\/\//i.test(custom) ||
+    custom.startsWith('firestore://media/') ||
+    custom.startsWith('/api/media/preview/')
+  ) {
     return custom.slice(0, 500);
   }
   const params = new URLSearchParams({

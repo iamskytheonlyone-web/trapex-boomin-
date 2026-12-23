@@ -104,10 +104,13 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   const [isNewRelease, setIsNewRelease] = useState(true);
   const [isPublished, setIsPublished] = useState(true);
 
-  const [uploadingAsset, setUploadingAsset] = useState<'' | BeatAssetType>('');
+  const [uploadingSlot, setUploadingSlot] = useState<
+    '' | 'artwork' | 'premiere' | 'mp3' | 'wav' | 'stems'
+  >('');
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [uploadError, setUploadError] = useState('');
   const [uploadNotice, setUploadNotice] = useState('');
+  const [premiereDisplayLabel, setPremiereDisplayLabel] = useState('');
   const [mp3DisplayLabel, setMp3DisplayLabel] = useState('');
   const [wavDisplayLabel, setWavDisplayLabel] = useState('');
   const [stemDisplayLabel, setStemDisplayLabel] = useState('');
@@ -135,6 +138,31 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     };
   }, []);
 
+  const isCustomPremiereUrl = (raw?: string): boolean => {
+    const val = (raw || '').trim();
+    return (
+      /^https?:\/\//i.test(val) ||
+      isFirestoreMediaUrl(val) ||
+      val.startsWith('/api/media/preview/')
+    );
+  };
+
+  const describePremiereUrl = (raw?: string): string => {
+    const val = (raw || '').trim();
+    if (!val) return '';
+    if (isFirestoreMediaUrl(val)) return 'Uploaded Premiere (Cloud)';
+    if (val.startsWith('/api/media/preview/')) {
+      return decodeURIComponent(val.replace('/api/media/preview/', '')) || 'Uploaded Premiere';
+    }
+    try {
+      const parsed = new URL(val);
+      const last = parsed.pathname.split('/').filter(Boolean).pop();
+      return last ? decodeURIComponent(last) : parsed.hostname;
+    } catch {
+      return 'Custom Premiere URL';
+    }
+  };
+
   useEffect(() => {
     if (editingBeat) {
       setTitle(editingBeat.title);
@@ -148,12 +176,11 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       setPriceUgx(usdToUgx(editingBeat.basePrice || ugxToUsd(100000)));
       setTags(editingBeat.tags || []);
       setArtworkUrl(editingBeat.artworkUrl || '');
-      setCustomPreviewUrl(
-        /^https?:\/\//i.test(editingBeat.previewUrl || '') ||
-          isFirestoreMediaUrl(editingBeat.previewUrl)
-          ? editingBeat.previewUrl
-          : ''
-      );
+      const hydratedPremiere = isCustomPremiereUrl(editingBeat.previewUrl)
+        ? editingBeat.previewUrl
+        : '';
+      setCustomPreviewUrl(hydratedPremiere);
+      setPremiereDisplayLabel(describePremiereUrl(hydratedPremiere));
       setMp3FileName(editingBeat.mp3FileName || '');
       setWavFileName(editingBeat.wavFileName || '');
       setStemFileName(editingBeat.stemFileName || '');
@@ -190,6 +217,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     setTagInput('');
     setArtworkUrl('');
     setCustomPreviewUrl('');
+    setPremiereDisplayLabel('');
     setMp3FileName('');
     setWavFileName('');
     setStemFileName('');
@@ -240,31 +268,41 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     }
   };
 
-  const handleUploadAsset = async (file: File | undefined, assetType: BeatAssetType) => {
+  type UploadSlot = 'artwork' | 'premiere' | 'mp3' | 'wav' | 'stems';
+
+  const handleUploadAsset = async (file: File | undefined, slot: UploadSlot) => {
     if (!file) return;
     if (!user) {
       setUploadError('Please sign in with an approved Producer or Admin account to upload files.');
       return;
     }
 
+    const assetType: BeatAssetType =
+      slot === 'premiere' || slot === 'mp3' ? 'preview' : slot;
+
     setUploadError('');
     setUploadNotice('');
-    setUploadingAsset(assetType);
+    setUploadingSlot(slot);
     setUploadProgress(0);
 
-    const isAudioSlot = assetType === 'preview' || assetType === 'wav';
+    const isAudioSlot = slot === 'premiere' || slot === 'mp3' || slot === 'wav';
     const fileLabel = `${file.name} (${formatBytes(file.size)})`;
 
     if (isAudioSlot) {
-      detectAudioDuration(file);
+      // Only update track length from full MP3/WAV masters, or from Premiere if no full master exists yet
+      if (slot !== 'premiere' || (!mp3FileName && !wavFileName)) {
+        detectAudioDuration(file);
+      }
       applyFilenameMetaIfEmpty(file);
-      // Instant local audition so the producer can hear the uploaded MP3/WAV immediately
-      replaceLocalAuditionUrl(URL.createObjectURL(file));
+      // Audition the uploaded premiere immediately; only override audition with full MP3/WAV if no custom premiere exists
+      if (slot === 'premiere' || !customPreviewUrl.trim()) {
+        replaceLocalAuditionUrl(URL.createObjectURL(file));
+      }
     }
 
     try {
       const needsWavPreviewCopy =
-        assetType === 'wav' && !mp3FileName && !customPreviewUrl.trim();
+        slot === 'wav' && !mp3FileName && !customPreviewUrl.trim();
       const result = await uploadBeatAssetHybrid({
         user,
         file,
@@ -283,43 +321,60 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         result.storageTarget === 'firebase_storage' ||
         result.storageTarget === 'firestore_cloud';
 
-      if (assetType === 'artwork') {
+      if (slot === 'artwork') {
         setArtworkUrl(result.url);
         setUploadNotice(`Cover artwork uploaded (${fileLabel}) to ${targetLabel}.`);
       }
 
-      if (assetType === 'preview') {
+      if (slot === 'premiere') {
+        const ext = inferAudioExt(file);
+        const premiereUrl = result.url || (result.fileName ? `/api/media/preview/${result.fileName}` : '');
+        setCustomPreviewUrl(premiereUrl);
+        setPremiereDisplayLabel(fileLabel);
+        setIsAuditioning(false);
+        setUploadNotice(
+          `30s Premiere ${ext === '.wav' ? 'WAV' : 'MP3'} uploaded (${fileLabel}) to ${targetLabel}. Listeners will hear this clip in the store player.`
+        );
+      }
+
+      if (slot === 'mp3') {
         const ext = inferAudioExt(file);
         setMp3FileName(result.fileName);
         setMp3DisplayLabel(fileLabel);
-        if (isCloudUrlTarget && result.url) {
+        const hasDedicatedPremiere = Boolean(
+          customPreviewUrl.trim() && !premiereDisplayLabel.includes('Auto Premiere')
+        );
+        if (!hasDedicatedPremiere && result.url) {
           setCustomPreviewUrl(result.url);
-        } else {
-          setCustomPreviewUrl('');
+          setPremiereDisplayLabel(`${fileLabel} · Auto Premiere`);
         }
         if (ext === '.wav' && !wavFileName) {
           setHasWav(true);
         }
         setIsAuditioning(false);
         setUploadNotice(
-          `${ext === '.wav' ? 'WAV' : 'MP3'} beat uploaded (${fileLabel}) to ${targetLabel}. Ready to preview & publish.`
+          hasDedicatedPremiere
+            ? `Full ${ext === '.wav' ? 'WAV' : 'MP3'} beat uploaded (${fileLabel}) to ${targetLabel}. Your custom 30s Premiere stays unchanged.`
+            : `${ext === '.wav' ? 'WAV' : 'MP3'} beat uploaded (${fileLabel}) to ${targetLabel}. Ready to preview & publish.`
         );
       }
 
-      if (assetType === 'wav') {
+      if (slot === 'wav') {
         setWavFileName(result.fileName);
         setWavDisplayLabel(fileLabel);
         setHasWav(true);
-        if (isCloudUrlTarget && result.url && !customPreviewUrl.trim()) {
+        const hasPremiereAlready = Boolean(customPreviewUrl.trim());
+        if (isCloudUrlTarget && result.url && !hasPremiereAlready) {
           setCustomPreviewUrl(result.url);
-        } else if (result.previewFileName && !mp3FileName) {
+          setPremiereDisplayLabel(`${fileLabel} · Auto Premiere`);
+        } else if (result.previewFileName && !mp3FileName && !hasPremiereAlready) {
           setMp3FileName(result.previewFileName);
           setMp3DisplayLabel(`${fileLabel} · Preview`);
         }
         setUploadNotice(`WAV master uploaded (${fileLabel}) to ${targetLabel}.`);
       }
 
-      if (assetType === 'stems') {
+      if (slot === 'stems') {
         setStemFileName(result.fileName);
         setStemDisplayLabel(fileLabel);
         setHasStems(true);
@@ -327,20 +382,20 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       }
     } catch (err) {
       setUploadError(
-        err instanceof Error ? err.message : `Could not upload ${assetType} file.`
+        err instanceof Error ? err.message : `Could not upload ${slot} file.`
       );
     } finally {
-      setUploadingAsset('');
+      setUploadingSlot('');
       setUploadProgress(0);
       setDragTarget('');
     }
   };
 
-  const handleDrop = (e: React.DragEvent, assetType: BeatAssetType) => {
+  const handleDrop = (e: React.DragEvent, slot: UploadSlot) => {
     e.preventDefault();
     setDragTarget('');
     const file = e.dataTransfer.files?.[0];
-    if (file) handleUploadAsset(file, assetType);
+    if (file) handleUploadAsset(file, slot);
   };
 
   const addTag = (raw: string) => {
@@ -614,10 +669,12 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           </div>
         )}
 
-        {uploadingAsset && (
+        {uploadingSlot && (
           <div className="p-3.5 rounded-xl bg-[#0A0A0C] border border-[#E53935]/40 space-y-2">
             <div className="flex items-center justify-between text-xs font-mono text-[#D4D4D8]">
-              <span>Uploading {uploadingAsset.toUpperCase()} file...</span>
+              <span>
+                Uploading {uploadingSlot === 'premiere' ? '30S PREMIERE' : uploadingSlot.toUpperCase()} file...
+              </span>
               <span>{uploadProgress}%</span>
             </div>
             <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
@@ -629,7 +686,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           </div>
         )}
 
-        {/* Quick MP3 / WAV Beat Drop */}
+        {/* Quick Premiere / MP3 / WAV Beat Drop */}
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -642,7 +699,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
             const file = e.dataTransfer.files?.[0];
             if (!file) return;
             const ext = inferAudioExt(file);
-            handleUploadAsset(file, ext === '.wav' ? 'wav' : 'preview');
+            handleUploadAsset(file, ext === '.wav' ? 'wav' : 'mp3');
           }}
           className={`rounded-xl border border-dashed p-4 sm:p-5 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
             dragTarget === 'quick-beat'
@@ -653,14 +710,28 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           <div className="space-y-1 min-w-0">
             <p className="text-xs sm:text-sm font-semibold text-[#F4F4F6] flex items-center gap-2">
               <FileAudio className="w-4 h-4 text-[#EF4444] shrink-0" />
-              <span>Quick Upload: MP3 or WAV Beat</span>
+              <span>Quick Upload: Premiere, MP3 or WAV</span>
             </p>
             <p className="text-xs text-[#A1A1AA]">
-              Drop or select an .MP3 or .WAV beat file (up to 120 MB) to auto-fill title, duration, and BPM.
+              Upload your tagged 30s premiere clip, full .MP3 beat, or .WAV master to get started fast.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg min-h-[42px]">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Upload Premiere</span>
+              <input
+                type="file"
+                accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  handleUploadAsset(file, 'premiere');
+                }}
+              />
+            </label>
+            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] border border-white/15 text-white rounded-lg min-h-[42px]">
               <Upload className="w-3.5 h-3.5" />
               <span>Upload MP3</span>
               <input
@@ -670,7 +741,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = '';
-                  handleUploadAsset(file, 'preview');
+                  handleUploadAsset(file, 'mp3');
                 }}
               />
             </label>
@@ -964,7 +1035,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         <div className="space-y-4 border-t border-white/[0.08] pt-6">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#D4D4D8]">
             <Upload className="w-4 h-4 text-[#EF4444]" />
-            <span>3. Cover Artwork &amp; Master Audio Files</span>
+            <span>3. Cover Artwork, 30s Premiere &amp; Master Audio Files</span>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
@@ -1013,7 +1084,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               )}
 
               <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8]">
-                {uploadingAsset === 'artwork'
+                {uploadingSlot === 'artwork'
                   ? 'Uploading Cover Pic...'
                   : artworkUrl
                     ? 'Change / Upload New Pic'
@@ -1035,16 +1106,112 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               />
             </div>
 
-            {/* MP3 / WAV Beat Preview & Lease Dropzone */}
+            {/* Dedicated 30s Premiere Audio Dropzone */}
             <div
               onDragOver={(e) => {
                 e.preventDefault();
-                setDragTarget('preview');
+                setDragTarget('premiere');
               }}
               onDragLeave={() => setDragTarget('')}
-              onDrop={(e) => handleDrop(e, 'preview')}
+              onDrop={(e) => handleDrop(e, 'premiere')}
               className={`rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
-                dragTarget === 'preview'
+                dragTarget === 'premiere'
+                  ? 'border-[#E53935] bg-[#E53935]/15'
+                  : 'border-[#E53935]/40 bg-[#E53935]/[0.04]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F6]">
+                  <Sparkles className="w-4 h-4 text-[#EF4444]" />
+                  <span>30s Premiere Audio (Store Player)</span>
+                </div>
+                {customPreviewUrl.trim() && (
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomPreviewUrl('');
+                        setPremiereDisplayLabel('');
+                        replaceLocalAuditionUrl('');
+                        setIsAuditioning(false);
+                      }}
+                      aria-label="Remove uploaded 30s premiere"
+                      className="p-0.5 text-[#A1A1AA] hover:text-red-400"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#E53935]/15 hover:bg-[#E53935]/25 border border-[#E53935]/40 text-xs text-[#F4F4F6] font-medium truncate">
+                {uploadingSlot === 'premiere'
+                  ? `Uploading Premiere (${uploadProgress}%)...`
+                  : premiereDisplayLabel
+                  ? `Ready: ${premiereDisplayLabel}`
+                  : 'Drop 30s Premiere MP3 or WAV'}
+                <input
+                  type="file"
+                  accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handleUploadAsset(file, 'premiere');
+                  }}
+                />
+              </label>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={customPreviewUrl}
+                  onChange={(e) => {
+                    setCustomPreviewUrl(e.target.value);
+                    setPremiereDisplayLabel(describePremiereUrl(e.target.value));
+                  }}
+                  placeholder="Or paste Premiere audio URL (https://...)"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-[#111114] border border-white/10 rounded text-[#A1A1AA]"
+                />
+                {customPreviewUrl.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAuditioning((p) => !p)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#E53935] hover:bg-[#D32F2F] text-white text-[11px] font-semibold shrink-0"
+                  >
+                    {isAuditioning ? (
+                      <>
+                        <Pause className="w-3 h-3 fill-current" />
+                        <span>Stop</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>Play</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <p className="text-[11px] font-mono text-[#A1A1AA]">
+                {customPreviewUrl.trim()
+                  ? 'Plays as the 30-second premiere in the storefront player.'
+                  : 'Upload a tagged 30s teaser clip separately from the full downloadable beat.'}
+              </p>
+            </div>
+
+            {/* Full MP3 Lease Download Dropzone */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragTarget('mp3');
+              }}
+              onDragLeave={() => setDragTarget('')}
+              onDrop={(e) => handleDrop(e, 'mp3')}
+              className={`rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
+                dragTarget === 'mp3'
                   ? 'border-[#E53935] bg-[#E53935]/10'
                   : 'border-white/15 bg-[#0A0A0C]'
               }`}
@@ -1052,9 +1219,9 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F6]">
                   <FileAudio className="w-4 h-4 text-[#EF4444]" />
-                  <span>MP3 / WAV Beat File (Preview &amp; Lease)</span>
+                  <span>Full MP3 Beat (Lease Download)</span>
                 </div>
-                {(mp3FileName || customPreviewUrl.trim()) && (
+                {mp3FileName && (
                   <div className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     <button
@@ -1062,8 +1229,6 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                       onClick={() => {
                         setMp3FileName('');
                         setMp3DisplayLabel('');
-                        setCustomPreviewUrl('');
-                        if (!wavFileName) replaceLocalAuditionUrl('');
                       }}
                       aria-label="Remove uploaded MP3 beat"
                       className="p-0.5 text-[#A1A1AA] hover:text-red-400"
@@ -1075,11 +1240,11 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               </div>
 
               <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8] truncate">
-                {uploadingAsset === 'preview'
-                  ? `Uploading MP3/WAV (${uploadProgress}%)...`
+                {uploadingSlot === 'mp3'
+                  ? `Uploading Full MP3 (${uploadProgress}%)...`
                   : mp3DisplayLabel || mp3FileName
                   ? `Ready: ${mp3DisplayLabel || mp3FileName}`
-                  : 'Drop MP3 or WAV Beat (max 120 MB)'}
+                  : 'Drop Full .MP3 Beat (max 12 MB cloud / 120 MB server)'}
                 <input
                   type="file"
                   accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave"
@@ -1087,23 +1252,15 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = '';
-                    handleUploadAsset(file, 'preview');
+                    handleUploadAsset(file, 'mp3');
                   }}
                 />
               </label>
 
-              <input
-                type="text"
-                value={customPreviewUrl}
-                onChange={(e) => setCustomPreviewUrl(e.target.value)}
-                placeholder="Or paste web MP3/WAV audio URL (https://...)"
-                className="w-full px-2.5 py-1.5 text-xs bg-[#111114] border border-white/10 rounded text-[#A1A1AA]"
-              />
-
               <p className="text-[11px] font-mono text-[#71717A] truncate">
-                {mp3FileName || customPreviewUrl.trim()
-                  ? 'Real beat audio linked for 30s premiere & downloads.'
-                  : 'Optional: uses studio synth preview if omitted.'}
+                {mp3FileName
+                  ? 'Full untagged MP3 ready for buyer downloads.'
+                  : 'Auto-links as premiere preview if no separate 30s Premiere is uploaded.'}
               </p>
             </div>
 
@@ -1145,11 +1302,11 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               </div>
 
               <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8] truncate">
-                {uploadingAsset === 'wav'
+                {uploadingSlot === 'wav'
                   ? `Uploading WAV (${uploadProgress}%)...`
                   : wavDisplayLabel || wavFileName
                   ? `Ready: ${wavDisplayLabel || wavFileName}`
-                  : 'Drop 24-Bit .WAV Master (max 120 MB)'}
+                  : 'Drop 24-Bit .WAV Master (max 12 MB cloud / 120 MB server)'}
                 <input
                   type="file"
                   accept=".wav,audio/wav,audio/x-wav,audio/wave"
@@ -1165,7 +1322,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               <p className="text-[11px] font-mono text-[#71717A] truncate">
                 {wavFileName
                   ? 'Full WAV ready for WAV, Trackout & Exclusive buyers.'
-                  : 'Auto-links as beat preview if no MP3 is uploaded.'}
+                  : 'Auto-links as beat preview if no Premiere or MP3 is uploaded.'}
               </p>
             </div>
 
@@ -1177,7 +1334,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               }}
               onDragLeave={() => setDragTarget('')}
               onDrop={(e) => handleDrop(e, 'stems')}
-              className={`rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
+              className={`sm:col-span-2 rounded-xl border border-dashed p-4 transition-colors space-y-3 ${
                 dragTarget === 'stems'
                   ? 'border-[#3B82F6] bg-[#3B82F6]/10'
                   : 'border-white/15 bg-[#0A0A0C]'
@@ -1207,7 +1364,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               </div>
 
               <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8] truncate">
-                {uploadingAsset === 'stems'
+                {uploadingSlot === 'stems'
                   ? `Uploading Stems (${uploadProgress}%)...`
                   : stemDisplayLabel || stemFileName
                   ? `Ready: ${stemDisplayLabel || stemFileName}`
@@ -1294,7 +1451,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
 
         <button
           type="submit"
-          disabled={saving || Boolean(uploadingAsset)}
+          disabled={saving || Boolean(uploadingSlot)}
           className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-50 text-white rounded-xl transition-colors min-h-[48px]"
         >
           <Plus className="w-4 h-4" />
