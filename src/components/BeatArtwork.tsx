@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Beat } from '../types';
+import {
+  extractFirestoreMediaId,
+  getCachedFirestoreMediaBlobUrl,
+  isFirestoreMediaUrl,
+  resolveFirestoreMedia,
+} from '../lib/firestoreAudio';
 
 interface BeatArtworkProps {
   beat: Pick<Beat, 'id' | 'title' | 'genre' | 'bpm' | 'musicalKey' | 'artworkUrl'>;
@@ -18,12 +24,45 @@ const GENRE_ACCENTS: Record<string, { primary: string; secondary: string }> = {
 
 export const BeatArtwork: React.FC<BeatArtworkProps> = ({ beat, className = '' }) => {
   const [imgFailed, setImgFailed] = useState(false);
+  const [resolvedFsUrl, setResolvedFsUrl] = useState<string>(() => {
+    if (isFirestoreMediaUrl(beat.artworkUrl)) {
+      return getCachedFirestoreMediaBlobUrl(extractFirestoreMediaId(beat.artworkUrl));
+    }
+    return '';
+  });
   const accent = GENRE_ACCENTS[beat.genre] || GENRE_ACCENTS.Trap;
 
-  if (beat.artworkUrl && !imgFailed) {
+  useEffect(() => {
+    setImgFailed(false);
+    if (!isFirestoreMediaUrl(beat.artworkUrl)) {
+      setResolvedFsUrl('');
+      return;
+    }
+    const mediaId = extractFirestoreMediaId(beat.artworkUrl);
+    const cached = getCachedFirestoreMediaBlobUrl(mediaId);
+    if (cached) {
+      setResolvedFsUrl(cached);
+      return;
+    }
+    let cancelled = false;
+    resolveFirestoreMedia(mediaId).then((resolved) => {
+      if (!cancelled && resolved?.blobUrl) {
+        setResolvedFsUrl(resolved.blobUrl);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [beat.artworkUrl]);
+
+  const effectiveSrc = isFirestoreMediaUrl(beat.artworkUrl)
+    ? resolvedFsUrl
+    : beat.artworkUrl;
+
+  if (effectiveSrc && !imgFailed) {
     return (
       <img
-        src={beat.artworkUrl}
+        src={effectiveSrc}
         alt={`${beat.title} — ${beat.genre} beat cover artwork by TRAPEX BOOMIN`}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}

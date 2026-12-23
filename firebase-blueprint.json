@@ -238,6 +238,32 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["videoId", "title", "authorName", "thumbnailUrl", "watchUrl", "embedUrl", "createdAt"]
+    },
+    "BeatAudioAsset": {
+      "title": "BeatAudioAsset",
+      "description": "Metadata for an uploaded MP3, WAV, or artwork asset stored as chunked Firestore docs when Firebase Storage or Express is unavailable.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "assetType": { "type": "string", "enum": ["preview", "wav", "artwork"] },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sizeBytes": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "uploadedBy": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fileName", "assetType", "mimeType", "sizeBytes", "chunkCount", "uploadedBy", "createdAt"]
+    },
+    "BeatAudioChunk": {
+      "title": "BeatAudioChunk",
+      "description": "Single base64-encoded binary slice (<= 600 KB raw) belonging to a BeatAudioAsset.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 920000 }
+      },
+      "required": ["index", "data"]
     }
   },
   "firestore": {
@@ -288,6 +314,14 @@
     "/youtubeVideos/{videoId}": {
       "schema": { "$ref": "#/entities/YouTubeVideo" },
       "description": "Pinned YouTube studio and type-beat videos displayed inside the site player; readable by visitors and editable by admins/producers."
+    },
+    "/beatAudio/{audioId}": {
+      "schema": { "$ref": "#/entities/BeatAudioAsset" },
+      "description": "Public beat preview audio/artwork metadata managed by admins and approved producers."
+    },
+    "/beatAudio/{audioId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/BeatAudioChunk" },
+      "description": "Ordered base64 binary chunks for built-in cloud MP3/WAV/artwork playback when Firebase Storage is unavailable."
     }
   }
 }

@@ -42,6 +42,11 @@ import {
   probeBackendAudioSupport,
   synthesizeBeatWavBlob,
 } from './lib/clientAudio';
+import {
+  extractFirestoreMediaId,
+  isFirestoreMediaUrl,
+  resolveFirestoreMedia,
+} from './lib/firestoreAudio';
 import { ExternalLink, MapPin } from 'lucide-react';
 import {
   auth,
@@ -806,7 +811,35 @@ export default function App() {
           showToast(err.error || 'Download failed.');
           return;
         }
-        // Static hosting fallback: deliver direct web file or browser-synthesized master WAV
+        // Static hosting fallback: deliver real Firestore-uploaded file, direct web URL, or synthesized master WAV
+        const mp3RefName = itemInfo?.mp3FileName || beatInfo?.mp3FileName || '';
+        const wavRefName = itemInfo?.wavFileName || beatInfo?.wavFileName || '';
+        const extractFsIdFromName = (name: string) => {
+          const m = /^fs_(med_[a-zA-Z0-9_]+)\./.exec(name);
+          return m ? m[1] : '';
+        };
+        const fsMediaId =
+          (format === 'wav' ? extractFsIdFromName(wavRefName) : extractFsIdFromName(mp3RefName)) ||
+          (isFirestoreMediaUrl(beatInfo?.previewUrl) ? extractFirestoreMediaId(beatInfo?.previewUrl) : '') ||
+          extractFsIdFromName(mp3RefName) ||
+          extractFsIdFromName(wavRefName);
+
+        if (fsMediaId && (format === 'mp3' || format === 'wav')) {
+          const resolved = await resolveFirestoreMedia(fsMediaId);
+          if (resolved?.blob) {
+            const safeTitle = (itemInfo?.beatTitle || beatInfo?.title || beatId).replace(/[^a-zA-Z0-9_-]+/g, '_');
+            const realExt = resolved.fileName.toLowerCase().endsWith('.wav') ? 'wav' : 'mp3';
+            const a = document.createElement('a');
+            a.href = resolved.blobUrl;
+            a.download = `${safeTitle}_${format}.${realExt}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast(`Downloading ${a.download}`);
+            return;
+          }
+        }
+
         const extWeb =
           beatInfo?.previewUrl && /^https?:\/\//i.test(beatInfo.previewUrl)
             ? normalizeWebAudioUrl(beatInfo.previewUrl)

@@ -315,6 +315,29 @@ service cloud.firestore {
       data.createdAt is timestamp;
     }
 
+    function isValidBeatAudioAsset(data) {
+      return data.keys().hasAll([
+        'id', 'fileName', 'assetType', 'mimeType', 'sizeBytes', 'chunkCount', 'uploadedBy', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'fileName', 'assetType', 'mimeType', 'sizeBytes', 'chunkCount', 'uploadedBy', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+      data.assetType in ['preview', 'wav', 'artwork'] &&
+      data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80 &&
+      data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 12582912 &&
+      data.chunkCount is number && data.chunkCount >= 1 && data.chunkCount <= 24 &&
+      data.uploadedBy is string && data.uploadedBy.size() >= 3 && data.uploadedBy.size() <= 160 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidBeatAudioChunk(data) {
+      return data.keys().hasAll(['index', 'data']) &&
+      data.keys().hasOnly(['index', 'data']) &&
+      data.index is number && data.index >= 0 && data.index <= 23 &&
+      data.data is string && data.data.size() >= 1 && data.data.size() <= 920000;
+    }
+
     // --- Collection Rules ---
     match /beats/{beatId} {
       allow get: if isValidId(beatId) && (existing().isPublished == true || isAdmin());
@@ -525,6 +548,25 @@ service cloud.firestore {
         incoming().videoId == videoId &&
         incoming().createdAt == request.time;
       allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    match /beatAudio/{audioId} {
+      allow get: if isValidId(audioId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(audioId) && isValidBeatAudioAsset(incoming()) &&
+        incoming().id == audioId &&
+        incoming().uploadedBy == request.auth.token.email.lower() &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(audioId);
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(audioId) && isValidId(chunkId);
+        allow list: if isValidId(audioId) && existing().index is number;
+        allow create: if isAdmin() && isValidId(audioId) && isValidId(chunkId) && isValidBeatAudioChunk(incoming());
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(audioId) && isValidId(chunkId);
+      }
     }
   }
 }

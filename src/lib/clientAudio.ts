@@ -281,7 +281,11 @@ export function getSynthesizedBeatBlobUrl(
 export function normalizeWebAudioUrl(rawUrl: string): string {
   const trimmed = (rawUrl || '').trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('blob:') || trimmed.startsWith('data:audio/')) {
+  if (
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('data:audio/') ||
+    trimmed.startsWith('firestore://media/')
+  ) {
     return trimmed;
   }
   if (trimmed.startsWith('/')) {
@@ -343,7 +347,12 @@ export function hasUploadedAudioFile(
   beat: Pick<Beat, 'previewUrl'> & { mp3FileName?: string; wavFileName?: string }
 ): boolean {
   const raw = (beat.previewUrl || '').trim();
-  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:') || raw.startsWith('data:audio/')) {
+  if (
+    /^https?:\/\//i.test(raw) ||
+    raw.startsWith('blob:') ||
+    raw.startsWith('data:audio/') ||
+    raw.startsWith('firestore://media/')
+  ) {
     return true;
   }
   if (raw.startsWith('/api/media/preview/')) {

@@ -8,6 +8,12 @@ import {
   probeBackendAudioSupport,
 } from '../lib/clientAudio';
 import { BeatArtwork } from './BeatArtwork';
+import {
+  extractFirestoreMediaId,
+  getCachedFirestoreMediaBlobUrl,
+  isFirestoreMediaUrl,
+  resolveFirestoreMedia,
+} from '../lib/firestoreAudio';
 
 const PREVIEW_LIMIT_SEC = 30;
 
@@ -49,9 +55,16 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   const [volume, setVolume] = useState(0.85);
   const [muted, setMuted] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
+  const [isLoadingMedia, setIsLoadingMedia] = useState(false);
   const lastTrackedBeatRef = useRef<string | null>(null);
   const previewReachedRef = useRef<boolean>(false);
   const fallbackUsedRef = useRef<boolean>(false);
+  const loadingMediaKeyRef = useRef<string | null>(null);
+  const isPlayingRef = useRef<boolean>(isPlaying);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
 
   useEffect(() => {
     probeBackendAudioSupport().then((hasBackend) => {
@@ -86,18 +99,62 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
     if (!el || !currentBeat) return;
 
     const trackKey = `${currentBeat.id}|${currentBeat.previewUrl}`;
+    const isFsMedia = isFirestoreMediaUrl(currentBeat.previewUrl);
+
     if (el.getAttribute('data-beat-key') !== trackKey) {
       el.setAttribute('data-beat-key', trackKey);
       fallbackUsedRef.current = false;
-      el.src = getInstantPlayableAudioUrl(currentBeat);
-      el.load();
+      loadingMediaKeyRef.current = null;
+      setIsLoadingMedia(false);
       setCurrentTime(0);
       setDuration(0);
       setPreviewEnded(false);
       previewReachedRef.current = false;
+
+      if (isFsMedia) {
+        const mediaId = extractFirestoreMediaId(currentBeat.previewUrl);
+        const cachedBlobUrl = getCachedFirestoreMediaBlobUrl(mediaId);
+        if (cachedBlobUrl) {
+          el.src = cachedBlobUrl;
+          el.load();
+        } else {
+          el.removeAttribute('src');
+          loadingMediaKeyRef.current = trackKey;
+          setIsLoadingMedia(true);
+          resolveFirestoreMedia(mediaId).then((resolved) => {
+            if (el.getAttribute('data-beat-key') !== trackKey) return;
+            loadingMediaKeyRef.current = null;
+            setIsLoadingMedia(false);
+            if (resolved?.blobUrl) {
+              el.src = resolved.blobUrl;
+              el.load();
+            } else {
+              fallbackUsedRef.current = true;
+              el.src = getSynthesizedBeatBlobUrl(currentBeat, PREVIEW_LIMIT_SEC);
+              el.load();
+            }
+            if (isPlayingRef.current) {
+              el.play().catch(() => {
+                // Ignore autoplay restriction until next gesture
+              });
+            }
+          });
+        }
+      } else {
+        el.src = getInstantPlayableAudioUrl(currentBeat);
+        el.load();
+      }
     }
 
     if (isPlaying) {
+      if (loadingMediaKeyRef.current === trackKey) {
+        // Wait for async Firestore media resolution to start playback
+        if (lastTrackedBeatRef.current !== currentBeat.id) {
+          lastTrackedBeatRef.current = currentBeat.id;
+          onPlayCountIncrement?.(currentBeat.id);
+        }
+        return;
+      }
       if (el.currentTime >= previewDuration - 0.35 || el.ended) {
         try {
           el.currentTime = 0;
@@ -110,7 +167,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       }
       el.play().catch(() => {
         // Fallback to browser-synthesized WAV if direct route failed before error fired
-        if (!fallbackUsedRef.current) {
+        if (!fallbackUsedRef.current && loadingMediaKeyRef.current !== trackKey) {
           fallbackUsedRef.current = true;
           el.src = getSynthesizedBeatBlobUrl(currentBeat, PREVIEW_LIMIT_SEC);
           el.load();
@@ -150,6 +207,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
   const handleAudioError = (el: HTMLAudioElement) => {
     if (!currentBeat || fallbackUsedRef.current) return;
+    const trackKey = `${currentBeat.id}|${currentBeat.previewUrl}`;
+    if (loadingMediaKeyRef.current === trackKey) return;
     fallbackUsedRef.current = true;
     const blobUrl = getSynthesizedBeatBlobUrl(currentBeat, PREVIEW_LIMIT_SEC);
     if (el.src !== blobUrl) {
@@ -223,9 +282,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
                 previewEnded ? 'text-amber-300 font-semibold' : 'text-[#9A9AA4]'
               }`}
             >
-              {previewEnded
-                ? '30s Premiere Ended · Purchase Beat'
-                : `30s Premiere · ${currentBeat.genre} · ${currentBeat.bpm} BPM`}
+              {isLoadingMedia
+                ? 'Loading audio preview…'
+                : previewEnded
+                  ? '30s Premiere Ended · Purchase Beat'
+                  : `30s Premiere · ${currentBeat.genre} · ${currentBeat.bpm} BPM`}
             </p>
           </div>
         </div>

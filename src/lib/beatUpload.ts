@@ -4,6 +4,7 @@
 import { User } from 'firebase/auth';
 import { getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { storage } from './firebase';
+import { uploadFileToFirestoreMedia } from './firestoreAudio';
 
 export type BeatAssetType = 'artwork' | 'preview' | 'wav' | 'stems';
 
@@ -13,7 +14,7 @@ export interface BeatUploadResult {
   url: string;
   sizeBytes: number;
   format: string;
-  storageTarget: 'server' | 'firebase_storage';
+  storageTarget: 'server' | 'firebase_storage' | 'firestore_cloud';
 }
 
 export interface ParsedAudioMeta {
@@ -260,6 +261,29 @@ async function uploadViaFirebaseStorage(
   };
 }
 
+let firebaseStorageAvailable: boolean | null = null;
+
+async function isFirebaseStorageBucketReady(): Promise<boolean> {
+  if (firebaseStorageAvailable !== null) return firebaseStorageAvailable;
+  const bucket = storage.app.options.storageBucket || '';
+  if (!bucket) {
+    firebaseStorageAvailable = false;
+    return false;
+  }
+  try {
+    const res = await fetch(
+      `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o?maxResults=1`,
+      { signal: AbortSignal.timeout(2500) }
+    );
+    // 404 means the bucket has not been created/enabled in Firebase Console.
+    // 401/403/200 means the bucket exists (rules will authorize the signed-in admin upload).
+    firebaseStorageAvailable = res.status !== 404;
+  } catch {
+    firebaseStorageAvailable = false;
+  }
+  return firebaseStorageAvailable;
+}
+
 export async function uploadBeatAssetHybrid(params: {
   user: User;
   file: File;
@@ -274,6 +298,7 @@ export async function uploadBeatAssetHybrid(params: {
     throw new Error(validationError);
   }
 
+  // 1. Live Express server (AI Studio full-stack hosting: up to 120 MB on disk)
   const idToken = await user.getIdToken();
   const expressAttempt = await uploadViaExpress(
     file,
@@ -291,18 +316,35 @@ export async function uploadBeatAssetHybrid(params: {
     throw new Error(expressAttempt.message);
   }
 
-  // Express backend unavailable (static Netlify web hosting): try Firebase Cloud Storage directly
-  try {
-    return await uploadViaFirebaseStorage(file, assetType, onProgress);
-  } catch (storageErr) {
-    const code = (storageErr as { code?: string })?.code || '';
-    if (code === 'storage/unauthorized' || code === 'storage/unauthenticated') {
-      throw new Error(
-        'Cloud Storage denied the upload. Enable Firebase Storage rules for your admin email, or paste a hosted MP3/WAV URL below.'
-      );
+  // 2. Firebase Cloud Storage (if enabled on the Firebase project: up to 120 MB)
+  const bucketReady = await isFirebaseStorageBucketReady();
+  if (bucketReady) {
+    try {
+      return await uploadViaFirebaseStorage(file, assetType, onProgress);
+    } catch {
+      // Fall through cleanly to built-in Firestore cloud upload
     }
-    throw new Error(
-      `Direct ${assetType.toUpperCase()} upload needs the live server or Firebase Storage enabled. You can still paste a hosted MP3/WAV URL below.`
-    );
   }
+
+  // 3. Built-in Firestore Cloud Media (zero setup, works on Netlify & AI Studio for MP3/WAV <= 12 MB & artwork)
+  if (assetType === 'preview' || assetType === 'wav' || assetType === 'artwork') {
+    const cloudRes = await uploadFileToFirestoreMedia({
+      user,
+      file,
+      assetType,
+      onProgress,
+    });
+    return {
+      fileName: cloudRes.fileName,
+      previewFileName: assetType === 'preview' || (assetType === 'wav' && alsoUseAsPreview) ? cloudRes.fileName : '',
+      url: cloudRes.url,
+      sizeBytes: cloudRes.sizeBytes,
+      format: cloudRes.format,
+      storageTarget: 'firestore_cloud',
+    };
+  }
+
+  throw new Error(
+    'Large Trackout ZIP archives need the live server or Firebase Storage enabled. You can still attach a Dropbox or Google Drive link below.'
+  );
 }

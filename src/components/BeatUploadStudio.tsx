@@ -41,6 +41,12 @@ import {
   parseBeatMetadataFromFileName,
   uploadBeatAssetHybrid,
 } from '../lib/beatUpload';
+import {
+  extractFirestoreMediaId,
+  getCachedFirestoreMediaBlobUrl,
+  isFirestoreMediaUrl,
+  resolveFirestoreMedia,
+} from '../lib/firestoreAudio';
 import { BeatCard } from './BeatCard';
 
 interface BeatUploadStudioProps {
@@ -143,7 +149,10 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       setTags(editingBeat.tags || []);
       setArtworkUrl(editingBeat.artworkUrl || '');
       setCustomPreviewUrl(
-        /^https?:\/\//i.test(editingBeat.previewUrl || '') ? editingBeat.previewUrl : ''
+        /^https?:\/\//i.test(editingBeat.previewUrl || '') ||
+          isFirestoreMediaUrl(editingBeat.previewUrl)
+          ? editingBeat.previewUrl
+          : ''
       );
       setMp3FileName(editingBeat.mp3FileName || '');
       setWavFileName(editingBeat.wavFileName || '');
@@ -265,7 +274,14 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       });
 
       const targetLabel =
-        result.storageTarget === 'firebase_storage' ? 'cloud storage' : 'studio server';
+        result.storageTarget === 'firebase_storage'
+          ? 'cloud storage'
+          : result.storageTarget === 'firestore_cloud'
+            ? 'built-in cloud storage'
+            : 'studio server';
+      const isCloudUrlTarget =
+        result.storageTarget === 'firebase_storage' ||
+        result.storageTarget === 'firestore_cloud';
 
       if (assetType === 'artwork') {
         setArtworkUrl(result.url);
@@ -276,7 +292,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         const ext = inferAudioExt(file);
         setMp3FileName(result.fileName);
         setMp3DisplayLabel(fileLabel);
-        if (result.storageTarget === 'firebase_storage' && result.url) {
+        if (isCloudUrlTarget && result.url) {
           setCustomPreviewUrl(result.url);
         } else {
           setCustomPreviewUrl('');
@@ -294,7 +310,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         setWavFileName(result.fileName);
         setWavDisplayLabel(fileLabel);
         setHasWav(true);
-        if (result.storageTarget === 'firebase_storage' && result.url && !customPreviewUrl.trim()) {
+        if (isCloudUrlTarget && result.url && !customPreviewUrl.trim()) {
           setCustomPreviewUrl(result.url);
         } else if (result.previewFileName && !mp3FileName) {
           setMp3FileName(result.previewFileName);
@@ -387,10 +403,34 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   useEffect(() => {
     const audio = auditionAudioRef.current;
     if (!audio) return;
+    let cancelled = false;
+
     if (isAuditioning) {
-      audio.src =
-        localAuditionUrl ||
-        getInstantPlayableAudioUrl({
+      if (localAuditionUrl) {
+        audio.src = localAuditionUrl;
+        audio.play().catch(() => setIsAuditioning(false));
+      } else if (isFirestoreMediaUrl(previewUrl)) {
+        const mediaId = extractFirestoreMediaId(previewUrl);
+        const cached = getCachedFirestoreMediaBlobUrl(mediaId);
+        if (cached) {
+          audio.src = cached;
+          audio.play().catch(() => setIsAuditioning(false));
+        } else {
+          resolveFirestoreMedia(mediaId).then((resolved) => {
+            if (cancelled) return;
+            audio.src =
+              resolved?.blobUrl ||
+              getSynthesizedBeatBlobUrl({
+                id: draftId,
+                genre,
+                bpm: Number(bpm) || 140,
+                musicalKey: musicalKey || 'C# Minor',
+              });
+            audio.play().catch(() => setIsAuditioning(false));
+          });
+        }
+      } else {
+        audio.src = getInstantPlayableAudioUrl({
           id: draftId,
           genre,
           bpm: Number(bpm) || 140,
@@ -399,10 +439,15 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           mp3FileName,
           wavFileName,
         });
-      audio.play().catch(() => setIsAuditioning(false));
+        audio.play().catch(() => setIsAuditioning(false));
+      }
     } else {
       audio.pause();
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [isAuditioning, localAuditionUrl, draftId, genre, bpm, musicalKey, previewUrl, mp3FileName, wavFileName]);
 
   const handleSubmit = async (e: React.FormEvent) => {
