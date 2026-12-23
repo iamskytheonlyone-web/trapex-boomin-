@@ -339,8 +339,27 @@ export async function probeBackendAudioSupport(): Promise<boolean> {
   return probeInFlight;
 }
 
+export function hasUploadedAudioFile(
+  beat: Pick<Beat, 'previewUrl'> & { mp3FileName?: string; wavFileName?: string }
+): boolean {
+  const raw = (beat.previewUrl || '').trim();
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:') || raw.startsWith('data:audio/')) {
+    return true;
+  }
+  if (raw.startsWith('/api/media/preview/')) {
+    return true;
+  }
+  if (raw.includes('file=') || raw.includes('wavFile=')) {
+    return true;
+  }
+  return Boolean(beat.mp3FileName || beat.wavFileName);
+}
+
 export function getInstantPlayableAudioUrl(
-  beat: Pick<Beat, 'id' | 'genre' | 'bpm' | 'musicalKey' | 'previewUrl'>
+  beat: Pick<Beat, 'id' | 'genre' | 'bpm' | 'musicalKey' | 'previewUrl'> & {
+    mp3FileName?: string;
+    wavFileName?: string;
+  }
 ): string {
   const raw = (beat.previewUrl || '').trim();
   if (raw.startsWith('blob:') || raw.startsWith('data:audio/')) {
@@ -352,11 +371,11 @@ export function getInstantPlayableAudioUrl(
   if (raw.startsWith('/assets/') || raw.startsWith('/src/')) {
     return raw;
   }
-  // If backend Express server was verified to serve audio/*, use its route (supports uploaded MP3/WAV)
-  if (raw.startsWith('/api/') && backendAudioAvailable === true) {
+  // If beat has a real uploaded MP3/WAV file on the server, always try it first unless backend is confirmed unavailable
+  if (raw.startsWith('/api/') && (backendAudioAvailable === true || (backendAudioAvailable === null && hasUploadedAudioFile(beat)))) {
     return raw;
   }
-  // Otherwise (static Netlify web hosting or unknown), synthesize real 30s studio WAV instantly
+  // Otherwise (static Netlify web hosting or synth catalog beat), synthesize real 30s studio WAV instantly
   return getSynthesizedBeatBlobUrl(beat, 30);
 }
 

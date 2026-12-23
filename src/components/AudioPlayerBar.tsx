@@ -56,7 +56,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   useEffect(() => {
     probeBackendAudioSupport().then((hasBackend) => {
       const el = audioRef.current;
-      if (hasBackend && el && currentBeat?.mp3FileName && el.paused && currentBeat.previewUrl.startsWith('/api/')) {
+      const hasUploaded = Boolean(currentBeat?.mp3FileName || currentBeat?.wavFileName);
+      if (hasBackend && el && hasUploaded && el.paused && currentBeat?.previewUrl.startsWith('/api/')) {
         el.src = currentBeat.previewUrl;
         el.load();
       }

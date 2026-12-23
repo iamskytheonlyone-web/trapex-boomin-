@@ -34,6 +34,13 @@ import {
   getSynthesizedBeatBlobUrl,
   normalizeWebAudioUrl,
 } from '../lib/clientAudio';
+import {
+  BeatAssetType,
+  formatBytes,
+  inferAudioExt,
+  parseBeatMetadataFromFileName,
+  uploadBeatAssetHybrid,
+} from '../lib/beatUpload';
 import { BeatCard } from './BeatCard';
 
 interface BeatUploadStudioProps {
@@ -91,13 +98,36 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   const [isNewRelease, setIsNewRelease] = useState(true);
   const [isPublished, setIsPublished] = useState(true);
 
-  const [uploadingAsset, setUploadingAsset] = useState<'' | 'artwork' | 'preview' | 'wav' | 'stems'>('');
+  const [uploadingAsset, setUploadingAsset] = useState<'' | BeatAssetType>('');
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [uploadError, setUploadError] = useState('');
+  const [uploadNotice, setUploadNotice] = useState('');
+  const [mp3DisplayLabel, setMp3DisplayLabel] = useState('');
+  const [wavDisplayLabel, setWavDisplayLabel] = useState('');
+  const [stemDisplayLabel, setStemDisplayLabel] = useState('');
+  const [localAuditionUrl, setLocalAuditionUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [dragTarget, setDragTarget] = useState<string>('');
   const [isAuditioning, setIsAuditioning] = useState(false);
 
   const auditionAudioRef = useRef<HTMLAudioElement | null>(null);
+  const localAuditionRef = useRef<string>('');
+
+  const replaceLocalAuditionUrl = (nextUrl: string) => {
+    if (localAuditionRef.current && localAuditionRef.current !== nextUrl) {
+      URL.revokeObjectURL(localAuditionRef.current);
+    }
+    localAuditionRef.current = nextUrl;
+    setLocalAuditionUrl(nextUrl);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (localAuditionRef.current) {
+        URL.revokeObjectURL(localAuditionRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (editingBeat) {
@@ -125,6 +155,12 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       setIsNewRelease(editingBeat.isNewRelease);
       setIsPublished(editingBeat.isPublished);
       setUploadError('');
+      setUploadNotice('');
+      setUploadProgress(0);
+      setMp3DisplayLabel(editingBeat.mp3FileName || '');
+      setWavDisplayLabel(editingBeat.wavFileName || '');
+      setStemDisplayLabel(editingBeat.stemFileName || '');
+      replaceLocalAuditionUrl('');
       setIsAuditioning(false);
     } else {
       resetFields();
@@ -148,6 +184,9 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     setMp3FileName('');
     setWavFileName('');
     setStemFileName('');
+    setMp3DisplayLabel('');
+    setWavDisplayLabel('');
+    setStemDisplayLabel('');
     setHasWav(true);
     setHasStems(true);
     setFeatured(true);
@@ -155,6 +194,9 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     setIsNewRelease(true);
     setIsPublished(true);
     setUploadError('');
+    setUploadNotice('');
+    setUploadProgress(0);
+    replaceLocalAuditionUrl('');
     setIsAuditioning(false);
   };
 
@@ -176,68 +218,109 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     }
   };
 
-  const handleUploadAsset = async (
-    file: File | undefined,
-    assetType: 'artwork' | 'preview' | 'wav' | 'stems'
-  ) => {
-    if (!file || !user) return;
-    setUploadError('');
-    setUploadingAsset(assetType);
+  const applyFilenameMetaIfEmpty = (file: File) => {
+    const meta = parseBeatMetadataFromFileName(file.name);
+    if (meta.title && !title.trim()) {
+      setTitle(meta.title);
+    }
+    if (meta.bpm) {
+      setBpm(meta.bpm);
+    }
+    if (meta.musicalKey) {
+      setMusicalKey(meta.musicalKey);
+    }
+  };
 
-    if (assetType === 'preview' || assetType === 'wav') {
+  const handleUploadAsset = async (file: File | undefined, assetType: BeatAssetType) => {
+    if (!file) return;
+    if (!user) {
+      setUploadError('Please sign in with an approved Producer or Admin account to upload files.');
+      return;
+    }
+
+    setUploadError('');
+    setUploadNotice('');
+    setUploadingAsset(assetType);
+    setUploadProgress(0);
+
+    const isAudioSlot = assetType === 'preview' || assetType === 'wav';
+    const fileLabel = `${file.name} (${formatBytes(file.size)})`;
+
+    if (isAudioSlot) {
       detectAudioDuration(file);
+      applyFilenameMetaIfEmpty(file);
+      // Instant local audition so the producer can hear the uploaded MP3/WAV immediately
+      replaceLocalAuditionUrl(URL.createObjectURL(file));
     }
 
     try {
-      const idToken = await user.getIdToken();
-      const form = new FormData();
-      form.append('file', file);
-      form.append('assetType', assetType);
-
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${idToken}` },
-        body: form,
+      const needsWavPreviewCopy =
+        assetType === 'wav' && !mp3FileName && !customPreviewUrl.trim();
+      const result = await uploadBeatAssetHybrid({
+        user,
+        file,
+        assetType,
+        alsoUseAsPreview: needsWavPreviewCopy,
+        onProgress: (pct) => setUploadProgress(pct),
       });
-      const ct = (res.headers.get('content-type') || '').toLowerCase();
-      if (!ct.includes('application/json')) {
-        setUploadError(
-          `Direct file upload requires the full-stack server. Paste a hosted web URL instead for ${assetType}.`
-        );
-        return;
-      }
-      const data = await res.json();
-      if (!res.ok) {
-        setUploadError(data.error || `Failed to upload ${assetType}.`);
-        return;
+
+      const targetLabel =
+        result.storageTarget === 'firebase_storage' ? 'cloud storage' : 'studio server';
+
+      if (assetType === 'artwork') {
+        setArtworkUrl(result.url);
+        setUploadNotice(`Cover artwork uploaded (${fileLabel}) to ${targetLabel}.`);
       }
 
-      if (assetType === 'artwork') setArtworkUrl(data.url);
       if (assetType === 'preview') {
-        setMp3FileName(data.fileName);
-        setCustomPreviewUrl('');
+        const ext = inferAudioExt(file);
+        setMp3FileName(result.fileName);
+        setMp3DisplayLabel(fileLabel);
+        if (result.storageTarget === 'firebase_storage' && result.url) {
+          setCustomPreviewUrl(result.url);
+        } else {
+          setCustomPreviewUrl('');
+        }
+        if (ext === '.wav' && !wavFileName) {
+          setHasWav(true);
+        }
         setIsAuditioning(false);
+        setUploadNotice(
+          `${ext === '.wav' ? 'WAV' : 'MP3'} beat uploaded (${fileLabel}) to ${targetLabel}. Ready to preview & publish.`
+        );
       }
+
       if (assetType === 'wav') {
-        setWavFileName(data.fileName);
+        setWavFileName(result.fileName);
+        setWavDisplayLabel(fileLabel);
         setHasWav(true);
+        if (result.storageTarget === 'firebase_storage' && result.url && !customPreviewUrl.trim()) {
+          setCustomPreviewUrl(result.url);
+        } else if (result.previewFileName && !mp3FileName) {
+          setMp3FileName(result.previewFileName);
+          setMp3DisplayLabel(`${fileLabel} · Preview`);
+        }
+        setUploadNotice(`WAV master uploaded (${fileLabel}) to ${targetLabel}.`);
       }
+
       if (assetType === 'stems') {
-        setStemFileName(data.fileName);
+        setStemFileName(result.fileName);
+        setStemDisplayLabel(fileLabel);
         setHasStems(true);
+        setUploadNotice(`Trackout stems uploaded (${fileLabel}) to ${targetLabel}.`);
       }
-    } catch {
-      setUploadError(`Network error uploading ${assetType} file.`);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : `Could not upload ${assetType} file.`
+      );
     } finally {
       setUploadingAsset('');
+      setUploadProgress(0);
       setDragTarget('');
     }
   };
 
-  const handleDrop = (
-    e: React.DragEvent,
-    assetType: 'artwork' | 'preview' | 'wav' | 'stems'
-  ) => {
+  const handleDrop = (e: React.DragEvent, assetType: BeatAssetType) => {
     e.preventDefault();
     setDragTarget('');
     const file = e.dataTransfer.files?.[0];
@@ -269,6 +352,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     bpm: Number(bpm) || 140,
     musicalKey: musicalKey || 'C# Minor',
     mp3FileName,
+    wavFileName,
     previewUrl: normalizedExternalAudio,
   });
 
@@ -304,18 +388,22 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     const audio = auditionAudioRef.current;
     if (!audio) return;
     if (isAuditioning) {
-      audio.src = getInstantPlayableAudioUrl({
-        id: draftId,
-        genre,
-        bpm: Number(bpm) || 140,
-        musicalKey: musicalKey || 'C# Minor',
-        previewUrl,
-      });
+      audio.src =
+        localAuditionUrl ||
+        getInstantPlayableAudioUrl({
+          id: draftId,
+          genre,
+          bpm: Number(bpm) || 140,
+          musicalKey: musicalKey || 'C# Minor',
+          previewUrl,
+          mp3FileName,
+          wavFileName,
+        });
       audio.play().catch(() => setIsAuditioning(false));
     } else {
       audio.pause();
     }
-  }, [isAuditioning, draftId, genre, bpm, musicalKey, previewUrl]);
+  }, [isAuditioning, localAuditionUrl, draftId, genre, bpm, musicalKey, previewUrl, mp3FileName, wavFileName]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -337,6 +425,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       bpm: Number(bpm) || 140,
       musicalKey: musicalKey.trim() || 'C# Minor',
       mp3FileName,
+      wavFileName,
       previewUrl: normalizedExternalAudio,
     });
 
@@ -472,6 +561,90 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
             {uploadError}
           </div>
         )}
+
+        {uploadNotice && (
+          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{uploadNotice}</span>
+          </div>
+        )}
+
+        {uploadingAsset && (
+          <div className="p-3.5 rounded-xl bg-[#09090D] border border-[#7C3AED]/40 space-y-2">
+            <div className="flex items-center justify-between text-xs font-mono text-[#D4D4D8]">
+              <span>Uploading {uploadingAsset.toUpperCase()} file...</span>
+              <span>{uploadProgress}%</span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#7C3AED] to-[#3B82F6] transition-all duration-150"
+                style={{ width: `${Math.max(4, uploadProgress)}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Quick MP3 / WAV Beat Drop */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragTarget('quick-beat');
+          }}
+          onDragLeave={() => setDragTarget('')}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragTarget('');
+            const file = e.dataTransfer.files?.[0];
+            if (!file) return;
+            const ext = inferAudioExt(file);
+            handleUploadAsset(file, ext === '.wav' ? 'wav' : 'preview');
+          }}
+          className={`rounded-xl border border-dashed p-4 sm:p-5 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+            dragTarget === 'quick-beat'
+              ? 'border-[#7C3AED] bg-[#7C3AED]/15'
+              : 'border-[#7C3AED]/40 bg-[#7C3AED]/[0.06]'
+          }`}
+        >
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs sm:text-sm font-display font-bold text-[#F4F4F6] flex items-center gap-2">
+              <FileAudio className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+              <span>Quick Upload: MP3 or WAV Beat</span>
+            </p>
+            <p className="text-xs text-[#A1A1AA]">
+              Drop or select an .MP3 or .WAV beat file (up to 120 MB) to auto-fill title, duration, and BPM.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg min-h-[42px]">
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload MP3</span>
+              <input
+                type="file"
+                accept=".mp3,audio/mpeg,audio/mp3"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  handleUploadAsset(file, 'preview');
+                }}
+              />
+            </label>
+            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg min-h-[42px]">
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload WAV</span>
+              <input
+                type="file"
+                accept=".wav,audio/wav,audio/x-wav,audio/wave"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  handleUploadAsset(file, 'wav');
+                }}
+              />
+            </label>
+          </div>
+        </div>
 
         {/* 1. Identity & Buyer Notes */}
         <div className="space-y-4">
@@ -817,7 +990,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               />
             </div>
 
-            {/* MP3 Preview Master Dropzone */}
+            {/* MP3 / WAV Beat Preview & Lease Dropzone */}
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -834,22 +1007,43 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F6]">
                   <FileAudio className="w-4 h-4 text-[#8B5CF6]" />
-                  <span>Tagged MP3 Preview / Lease</span>
+                  <span>MP3 / WAV Beat File (Preview &amp; Lease)</span>
                 </div>
-                {mp3FileName && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+                {(mp3FileName || customPreviewUrl.trim()) && (
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMp3FileName('');
+                        setMp3DisplayLabel('');
+                        setCustomPreviewUrl('');
+                        if (!wavFileName) replaceLocalAuditionUrl('');
+                      }}
+                      aria-label="Remove uploaded MP3 beat"
+                      className="p-0.5 text-[#A1A1AA] hover:text-red-400"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8]">
+              <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8] truncate">
                 {uploadingAsset === 'preview'
-                  ? 'Uploading MP3...'
-                  : mp3FileName
-                  ? `Uploaded: ${mp3FileName}`
-                  : 'Drop MP3/WAV Preview or Browse'}
+                  ? `Uploading MP3/WAV (${uploadProgress}%)...`
+                  : mp3DisplayLabel || mp3FileName
+                  ? `Ready: ${mp3DisplayLabel || mp3FileName}`
+                  : 'Drop MP3 or WAV Beat (max 120 MB)'}
                 <input
                   type="file"
-                  accept=".mp3,.wav,audio/*"
+                  accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave"
                   className="hidden"
-                  onChange={(e) => handleUploadAsset(e.target.files?.[0], 'preview')}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handleUploadAsset(file, 'preview');
+                  }}
                 />
               </label>
 
@@ -863,7 +1057,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
 
               <p className="text-[11px] font-mono text-[#71717A] truncate">
                 {mp3FileName || customPreviewUrl.trim()
-                  ? 'Web audio preview linked & ready to stream.'
+                  ? 'Real beat audio linked for 30s premiere & downloads.'
                   : 'Optional: uses studio synth preview if omitted.'}
               </p>
             </div>
@@ -885,24 +1079,49 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F6]">
                   <Layers className="w-4 h-4 text-[#3B82F6]" />
-                  <span>24-Bit WAV Master</span>
+                  <span>24-Bit WAV Master File</span>
                 </div>
-                {wavFileName && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+                {wavFileName && (
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWavFileName('');
+                        setWavDisplayLabel('');
+                      }}
+                      aria-label="Remove uploaded WAV master"
+                      className="p-0.5 text-[#A1A1AA] hover:text-red-400"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8]">
+              <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8] truncate">
                 {uploadingAsset === 'wav'
-                  ? 'Uploading WAV...'
-                  : wavFileName
-                  ? `Ready: ${wavFileName}`
-                  : 'Drop 24-Bit WAV or Browse'}
+                  ? `Uploading WAV (${uploadProgress}%)...`
+                  : wavDisplayLabel || wavFileName
+                  ? `Ready: ${wavDisplayLabel || wavFileName}`
+                  : 'Drop 24-Bit .WAV Master (max 120 MB)'}
                 <input
                   type="file"
-                  accept=".wav,audio/wav"
+                  accept=".wav,audio/wav,audio/x-wav,audio/wave"
                   className="hidden"
-                  onChange={(e) => handleUploadAsset(e.target.files?.[0], 'wav')}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handleUploadAsset(file, 'wav');
+                  }}
                 />
               </label>
+
+              <p className="text-[11px] font-mono text-[#71717A] truncate">
+                {wavFileName
+                  ? 'Full WAV ready for WAV, Trackout & Exclusive buyers.'
+                  : 'Auto-links as beat preview if no MP3 is uploaded.'}
+              </p>
             </div>
 
             {/* Trackout Stems ZIP Dropzone */}
@@ -924,20 +1143,39 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                   <FolderArchive className="w-4 h-4 text-[#3B82F6]" />
                   <span>Trackout Stems Archive</span>
                 </div>
-                {stemFileName && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+                {stemFileName && (
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStemFileName('');
+                        setStemDisplayLabel('');
+                      }}
+                      aria-label="Remove uploaded stems archive"
+                      className="p-0.5 text-[#A1A1AA] hover:text-red-400"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8]">
+              <label className="block cursor-pointer text-center py-3 px-3 rounded-lg bg-[#14141F] hover:bg-[#1B1B2A] border border-white/10 text-xs text-[#D4D4D8] truncate">
                 {uploadingAsset === 'stems'
-                  ? 'Uploading Stems...'
-                  : stemFileName
-                  ? `Ready: ${stemFileName}`
-                  : 'Drop Stems .ZIP / .WAV or Browse'}
+                  ? `Uploading Stems (${uploadProgress}%)...`
+                  : stemDisplayLabel || stemFileName
+                  ? `Ready: ${stemDisplayLabel || stemFileName}`
+                  : 'Drop Stems .ZIP / .WAV (max 120 MB)'}
                 <input
                   type="file"
-                  accept=".zip,.wav"
+                  accept=".zip,.wav,application/zip,audio/wav"
                   className="hidden"
-                  onChange={(e) => handleUploadAsset(e.target.files?.[0], 'stems')}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handleUploadAsset(file, 'stems');
+                  }}
                 />
               </label>
             </div>

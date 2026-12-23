@@ -74,6 +74,7 @@ export const MOOD_PRESETS = [
 export function buildPreviewUrl(
   beat: Pick<Beat, 'id' | 'genre' | 'bpm' | 'musicalKey' | 'mp3FileName'> & {
     previewUrl?: string;
+    wavFileName?: string;
   }
 ): string {
   const custom = (beat.previewUrl || '').trim();
@@ -87,6 +88,8 @@ export function buildPreviewUrl(
   });
   if (beat.mp3FileName) {
     params.set('file', beat.mp3FileName);
+  } else if (beat.wavFileName) {
+    params.set('wavFile', beat.wavFileName);
   }
   return `/api/audio/preview/${encodeURIComponent(beat.id)}?${params.toString()}`;
 }

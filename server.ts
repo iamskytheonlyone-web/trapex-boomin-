@@ -474,9 +474,57 @@ function sendRangeBuffer(req: Request, res: Response, buf: Buffer, mimeType: str
   res.send(buf);
 }
 
+function sendRangeFile(req: Request, res: Response, filePath: string, mimeType: string) {
+  const stat = fs.statSync(filePath);
+  const total = stat.size;
+  const range = req.headers.range;
+  if (range) {
+    const match = /bytes=(\d+)-(\d*)/.exec(range);
+    if (match) {
+      const start = Math.min(parseInt(match[1], 10), Math.max(0, total - 1));
+      const end = match[2] ? Math.min(parseInt(match[2], 10), total - 1) : total - 1;
+      res.status(206).set({
+        'Content-Range': `bytes ${start}-${end}/${total}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(end - start + 1),
+        'Content-Type': mimeType,
+        'Cache-Control': 'public, max-age=3600',
+      });
+      fs.createReadStream(filePath, { start, end }).pipe(res);
+      return;
+    }
+  }
+  res.status(200).set({
+    'Accept-Ranges': 'bytes',
+    'Content-Length': String(total),
+    'Content-Type': mimeType,
+    'Cache-Control': 'public, max-age=3600',
+  });
+  fs.createReadStream(filePath).pipe(res);
+}
+
+function getAudioMimeType(filePath: string): string {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.wav') return 'audio/wav';
+  return 'audio/mpeg';
+}
+
+function resolveUploadExtension(originalName: string, mimeType: string): string {
+  const rawExt = path.extname(originalName || '').toLowerCase();
+  if (rawExt) return rawExt;
+  const mime = (mimeType || '').toLowerCase();
+  if (mime === 'audio/mpeg' || mime === 'audio/mp3' || mime === 'audio/x-mpeg') return '.mp3';
+  if (mime === 'audio/wav' || mime === 'audio/x-wav' || mime === 'audio/wave' || mime === 'audio/vnd.wave') return '.wav';
+  if (mime === 'image/jpeg') return '.jpg';
+  if (mime === 'image/png') return '.png';
+  if (mime === 'image/webp') return '.webp';
+  if (mime === 'application/zip' || mime === 'application/x-zip-compressed') return '.zip';
+  return '';
+}
+
 const uploadStorage = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 45 * 1024 * 1024 },
+  limits: { fileSize: 120 * 1024 * 1024 },
 });
 
 const TIER_FORMATS: Record<string, string[]> = {
@@ -808,10 +856,16 @@ async function startServer() {
     if (uploadedFile) {
       const safeFile = resolveSafePath(PREVIEW_DIR, uploadedFile);
       if (safeFile && fs.existsSync(safeFile)) {
-        const buf = fs.readFileSync(safeFile);
-        const ext = path.extname(safeFile).toLowerCase();
-        const mime = ext === '.wav' ? 'audio/wav' : 'audio/mpeg';
-        sendRangeBuffer(req, res, buf, mime);
+        sendRangeFile(req, res, safeFile, getAudioMimeType(safeFile));
+        return;
+      }
+    }
+
+    const uploadedWav = typeof req.query.wavFile === 'string' ? req.query.wavFile : '';
+    if (uploadedWav) {
+      const safeWav = resolveSafePath(MASTERS_DIR, uploadedWav);
+      if (safeWav && fs.existsSync(safeWav)) {
+        sendRangeFile(req, res, safeWav, 'audio/wav');
         return;
       }
     }
@@ -848,9 +902,7 @@ async function startServer() {
       res.status(404).json({ error: 'Preview file not found.' });
       return;
     }
-    const buf = fs.readFileSync(safePath);
-    const ext = path.extname(safePath).toLowerCase();
-    sendRangeBuffer(req, res, buf, ext === '.wav' ? 'audio/wav' : 'audio/mpeg');
+    sendRangeFile(req, res, safePath, getAudioMimeType(safePath));
   });
 
   // Upload user Display Picture (DP) during login or profile update
@@ -1347,37 +1399,73 @@ async function startServer() {
     res.json({ ok: true, pinnedVideos: updated });
   });
 
-  // Producer & Developer Admin file upload (MP3 preview, WAV master, STEM archive, Cover artwork)
-  app.post('/api/admin/upload', requireProducerOrAdmin, uploadStorage.single('file'), (req: AuthedRequest, res) => {
-    const file = req.file;
-    const assetType = String(req.body?.assetType || '');
-    if (!file) {
-      res.status(400).json({ error: 'No file attached.' });
-      return;
-    }
-    const ext = path.extname(file.originalname).toLowerCase();
-    const targetConfig: Record<string, { dir: string; exts: string[]; publicPrefix?: string }> = {
-      preview: { dir: PREVIEW_DIR, exts: ['.mp3', '.wav'], publicPrefix: '/api/media/preview/' },
-      wav: { dir: MASTERS_DIR, exts: ['.wav'] },
-      stems: { dir: STEMS_DIR, exts: ['.zip', '.wav'] },
-      artwork: { dir: ARTWORK_DIR, exts: ['.jpg', '.jpeg', '.png', '.webp'], publicPrefix: '/api/media/artwork/' },
-    };
-    const cfg = targetConfig[assetType];
-    if (!cfg || !cfg.exts.includes(ext)) {
-      res.status(400).json({ error: `Invalid asset type or extension (${ext}) for ${assetType}.` });
-      return;
-    }
-    const safeName = `${assetType}-${crypto.randomUUID()}${ext}`;
-    const dest = resolveSafePath(cfg.dir, safeName);
-    if (!dest) {
-      res.status(400).json({ error: 'Invalid destination path.' });
-      return;
-    }
-    fs.writeFileSync(dest, file.buffer);
-    res.json({
-      fileName: safeName,
-      url: cfg.publicPrefix ? `${cfg.publicPrefix}${safeName}` : '',
-      sizeBytes: file.size,
+  // Producer & Developer Admin file upload (MP3 beat, WAV master, STEM archive, Cover artwork)
+  app.post('/api/admin/upload', requireProducerOrAdmin, (req: AuthedRequest, res) => {
+    uploadStorage.single('file')(req, res, (uploadErr: unknown) => {
+      if (uploadErr) {
+        const errCode = (uploadErr as { code?: string })?.code;
+        if (errCode === 'LIMIT_FILE_SIZE') {
+          res.status(413).json({ error: 'File exceeds the 120 MB upload limit.' });
+          return;
+        }
+        res.status(400).json({ error: 'Could not process uploaded file.' });
+        return;
+      }
+
+      const file = req.file;
+      const assetType = String(req.body?.assetType || '');
+      const alsoUseAsPreview = String(req.body?.alsoUseAsPreview || '') === '1';
+      if (!file) {
+        res.status(400).json({ error: 'No file attached.' });
+        return;
+      }
+
+      const ext = resolveUploadExtension(file.originalname, file.mimetype);
+      const targetConfig: Record<string, { dir: string; exts: string[]; publicPrefix?: string }> = {
+        preview: { dir: PREVIEW_DIR, exts: ['.mp3', '.wav'], publicPrefix: '/api/media/preview/' },
+        wav: { dir: MASTERS_DIR, exts: ['.wav'] },
+        stems: { dir: STEMS_DIR, exts: ['.zip', '.wav'] },
+        artwork: { dir: ARTWORK_DIR, exts: ['.jpg', '.jpeg', '.png', '.webp'], publicPrefix: '/api/media/artwork/' },
+      };
+      const cfg = targetConfig[assetType];
+      if (!cfg || !cfg.exts.includes(ext)) {
+        const expected = cfg ? cfg.exts.join(', ').toUpperCase() : 'valid asset';
+        res.status(400).json({
+          error: `Unsupported file format (${ext || 'unknown'}). Please upload ${expected} for ${assetType}.`,
+        });
+        return;
+      }
+
+      const safeName = `${assetType}-${crypto.randomUUID()}${ext}`;
+      const dest = resolveSafePath(cfg.dir, safeName);
+      if (!dest) {
+        res.status(400).json({ error: 'Invalid destination path.' });
+        return;
+      }
+
+      fs.writeFileSync(dest, file.buffer);
+
+      let previewFileName = '';
+      let publicUrl = cfg.publicPrefix ? `${cfg.publicPrefix}${safeName}` : '';
+
+      // When uploading a WAV beat directly as the main track, also expose a preview copy so buyers hear it immediately
+      if (assetType === 'wav' && alsoUseAsPreview) {
+        previewFileName = `preview-${crypto.randomUUID()}.wav`;
+        const previewDest = resolveSafePath(PREVIEW_DIR, previewFileName);
+        if (previewDest) {
+          fs.writeFileSync(previewDest, file.buffer);
+          publicUrl = `/api/media/preview/${previewFileName}`;
+        }
+      }
+
+      res.json({
+        fileName: safeName,
+        previewFileName: previewFileName || (assetType === 'preview' ? safeName : ''),
+        url: publicUrl,
+        sizeBytes: file.size,
+        mimeType: file.mimetype || getAudioMimeType(safeName),
+        format: ext.replace('.', '').toUpperCase(),
+      });
     });
   });
 
@@ -1574,13 +1662,24 @@ async function startServer() {
       .replace(/\s+/g, '_');
 
     // Check if Admin uploaded a custom master or stem file
-    if (format === 'wav' && typeof beatMeta?.wavFileName === 'string' && beatMeta.wavFileName) {
-      const customWav = resolveSafePath(MASTERS_DIR, beatMeta.wavFileName);
-      if (customWav && fs.existsSync(customWav)) {
-        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN_MASTER.wav"`);
-        res.setHeader('Content-Type', 'audio/wav');
-        res.sendFile(customWav);
-        return;
+    if (format === 'wav') {
+      if (typeof beatMeta?.wavFileName === 'string' && beatMeta.wavFileName) {
+        const customWav = resolveSafePath(MASTERS_DIR, beatMeta.wavFileName);
+        if (customWav && fs.existsSync(customWav)) {
+          res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN_MASTER.wav"`);
+          res.setHeader('Content-Type', 'audio/wav');
+          res.sendFile(customWav);
+          return;
+        }
+      }
+      if (typeof beatMeta?.mp3FileName === 'string' && beatMeta.mp3FileName.toLowerCase().endsWith('.wav')) {
+        const previewWav = resolveSafePath(PREVIEW_DIR, beatMeta.mp3FileName);
+        if (previewWav && fs.existsSync(previewWav)) {
+          res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN_MASTER.wav"`);
+          res.setHeader('Content-Type', 'audio/wav');
+          res.sendFile(previewWav);
+          return;
+        }
       }
     }
     if (format === 'stems' && typeof beatMeta?.stemFileName === 'string' && beatMeta.stemFileName) {
@@ -1594,7 +1693,9 @@ async function startServer() {
     if (format === 'mp3' && typeof beatMeta?.mp3FileName === 'string' && beatMeta.mp3FileName) {
       const customMp3 = resolveSafePath(PREVIEW_DIR, beatMeta.mp3FileName);
       if (customMp3 && fs.existsSync(customMp3)) {
-        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN.mp3"`);
+        const ext = path.extname(customMp3).toLowerCase() === '.wav' ? '.wav' : '.mp3';
+        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN${ext}"`);
+        res.setHeader('Content-Type', getAudioMimeType(customMp3));
         res.sendFile(customMp3);
         return;
       }
