@@ -778,118 +778,158 @@ export default function App() {
       showToast('Please sign in to download purchased files.');
       return;
     }
-    try {
-      const idToken = await user.getIdToken();
-      const beatInfo = beats.find((b) => b.id === beatId);
-      const itemInfo = order.items.find((i) => i.beatId === beatId);
-      const res = await fetch('/api/downloads/file', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          orderId: order.id,
-          beatId,
-          format,
-          verificationToken: order.verificationToken,
-          beatMeta: {
-            title: itemInfo?.beatTitle || beatInfo?.title,
-            genre: itemInfo?.genre || beatInfo?.genre,
-            bpm: itemInfo?.bpm || beatInfo?.bpm,
-            musicalKey: itemInfo?.musicalKey || beatInfo?.musicalKey,
-            mp3FileName: itemInfo?.mp3FileName || beatInfo?.mp3FileName,
-            wavFileName: itemInfo?.wavFileName || beatInfo?.wavFileName,
-            stemFileName: itemInfo?.stemFileName || beatInfo?.stemFileName,
-          },
-        }),
-      });
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-      if (!res.ok || contentType.includes('text/html')) {
-        if (res.status >= 400 && !contentType.includes('text/html')) {
-          const err = await res.json().catch(() => ({ error: 'Download denied.' }));
-          showToast(err.error || 'Download failed.');
-          return;
-        }
-        // Static hosting fallback: deliver real Firestore-uploaded file, direct web URL, or synthesized master WAV
-        const mp3RefName = itemInfo?.mp3FileName || beatInfo?.mp3FileName || '';
-        const wavRefName = itemInfo?.wavFileName || beatInfo?.wavFileName || '';
-        const extractFsIdFromName = (name: string) => {
-          const m = /^fs_(med_[a-zA-Z0-9_]+)\./.exec(name);
-          return m ? m[1] : '';
-        };
-        const fsMediaId =
-          (format === 'wav' ? extractFsIdFromName(wavRefName) : extractFsIdFromName(mp3RefName)) ||
-          (isFirestoreMediaUrl(beatInfo?.previewUrl) ? extractFirestoreMediaId(beatInfo?.previewUrl) : '') ||
-          extractFsIdFromName(mp3RefName) ||
-          extractFsIdFromName(wavRefName);
 
-        if (fsMediaId && (format === 'mp3' || format === 'wav')) {
-          const resolved = await resolveFirestoreMedia(fsMediaId);
-          if (resolved?.blob) {
-            const safeTitle = (itemInfo?.beatTitle || beatInfo?.title || beatId).replace(/[^a-zA-Z0-9_-]+/g, '_');
-            const realExt = resolved.fileName.toLowerCase().endsWith('.wav') ? 'wav' : 'mp3';
-            const a = document.createElement('a');
-            a.href = resolved.blobUrl;
-            a.download = `${safeTitle}_${format}.${realExt}`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            showToast(`Downloading ${a.download}`);
-            return;
-          }
-        }
-
-        const extWeb =
-          beatInfo?.previewUrl && /^https?:\/\//i.test(beatInfo.previewUrl)
-            ? normalizeWebAudioUrl(beatInfo.previewUrl)
-            : '';
-        if (extWeb && format === 'mp3') {
-          const a = document.createElement('a');
-          a.href = extWeb;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          showToast(`Opening audio download for ${itemInfo?.beatTitle || beatInfo?.title || beatId}`);
-          return;
-        }
-        const wavBlob = synthesizeBeatWavBlob(
-          {
-            id: beatId,
-            title: itemInfo?.beatTitle || beatInfo?.title,
-            genre: itemInfo?.genre || beatInfo?.genre || 'Trap',
-            bpm: itemInfo?.bpm || beatInfo?.bpm || 140,
-            musicalKey: itemInfo?.musicalKey || beatInfo?.musicalKey || 'C# Minor',
-            durationSec: 30,
-          },
-          30
-        );
-        const url = URL.createObjectURL(wavBlob);
-        const safeTitle = (itemInfo?.beatTitle || beatInfo?.title || beatId).replace(/[^a-zA-Z0-9_-]+/g, '_');
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${safeTitle}_${format}.wav`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast(`Downloading ${a.download}`);
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
+    const triggerBlobDownload = (blob: Blob, filename: string, existingUrl?: string) => {
+      const url = existingUrl || URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const disp = res.headers.get('Content-Disposition') || '';
-      const nameMatch = /filename="([^"]+)"/.exec(disp);
       a.href = url;
-      a.download = nameMatch ? nameMatch[1] : `${beatId}_${format}.${format === 'stems' ? 'zip' : 'wav'}`;
+      a.download = filename;
+      a.rel = 'noopener';
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
-      showToast(`Downloading ${a.download}`);
+      // Delay revoking ephemeral blob URLs so mobile browsers (iOS Safari / Android Chrome) complete the save
+      if (!existingUrl) {
+        window.setTimeout(() => URL.revokeObjectURL(url), 15000);
+      }
+      showToast(`Downloading ${filename}`);
+    };
+
+    try {
+      // Confirm order is actually approved ('paid') in Firestore if not already clear locally
+      let isVerifiedPaidOrder = order.status === 'paid' && order.userId === user.uid;
+      if (!isVerifiedPaidOrder) {
+        const orderSnap = await getDoc(doc(db, 'orders', order.id)).catch(() => null);
+        if (orderSnap?.exists()) {
+          const data = orderSnap.data() as Partial<Order>;
+          isVerifiedPaidOrder = data.status === 'paid' && data.userId === user.uid;
+        }
+      }
+      if (!isVerifiedPaidOrder && !isAdmin && !isCashier) {
+        showToast('Payment approval is required before downloading this beat.');
+        return;
+      }
+
+      let beatInfo = beats.find((b) => b.id === beatId);
+      const itemInfo = order.items.find((i) => i.beatId === beatId);
+
+      // If beat metadata isn't in local state (e.g. removed from market on another device), look it up directly
+      if (!beatInfo) {
+        const beatSnap = await getDoc(doc(db, 'beats', beatId)).catch(() => null);
+        if (beatSnap?.exists()) {
+          beatInfo = beatSnap.data() as Beat;
+        }
+      }
+
+      const safeTitle = (itemInfo?.beatTitle || beatInfo?.title || beatId).replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const mp3RefName = itemInfo?.mp3FileName || beatInfo?.mp3FileName || '';
+      const wavRefName = itemInfo?.wavFileName || beatInfo?.wavFileName || '';
+      const extractFsIdFromName = (name: string) => {
+        const m = /^fs_(med_[a-zA-Z0-9_]+)\./.exec(name);
+        return m ? m[1] : '';
+      };
+
+      const fsMediaId =
+        (format === 'wav' ? extractFsIdFromName(wavRefName) : extractFsIdFromName(mp3RefName)) ||
+        (isFirestoreMediaUrl(beatInfo?.previewUrl) ? extractFirestoreMediaId(beatInfo?.previewUrl) : '') ||
+        extractFsIdFromName(mp3RefName) ||
+        extractFsIdFromName(wavRefName);
+
+      // 1. Download real uploaded Firestore Cloud Media directly (works on phones, Netlify, AI Studio, and after restarts)
+      if (fsMediaId && (format === 'mp3' || format === 'wav')) {
+        showToast(`Preparing ${format.toUpperCase()} download…`);
+        const resolved = await resolveFirestoreMedia(fsMediaId);
+        if (resolved?.blob) {
+          const realExt = resolved.fileName.toLowerCase().endsWith('.wav') ? 'wav' : 'mp3';
+          triggerBlobDownload(resolved.blob, `${safeTitle}_${format}.${realExt}`, resolved.blobUrl);
+          return;
+        }
+      }
+
+      const isStaticVerifiedToken = (order.verificationToken || '').startsWith('tbv_');
+
+      // 2. Try Express server vault only when we have a server-issued verification token (skip tbv_ static tokens)
+      if (!isStaticVerifiedToken) {
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/downloads/file', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            orderId: order.id,
+            beatId,
+            format,
+            verificationToken: order.verificationToken,
+            beatMeta: {
+              title: itemInfo?.beatTitle || beatInfo?.title,
+              genre: itemInfo?.genre || beatInfo?.genre,
+              bpm: itemInfo?.bpm || beatInfo?.bpm,
+              musicalKey: itemInfo?.musicalKey || beatInfo?.musicalKey,
+              mp3FileName: mp3RefName,
+              wavFileName: wavRefName,
+              stemFileName: itemInfo?.stemFileName || beatInfo?.stemFileName,
+            },
+          }),
+        }).catch(() => null);
+
+        if (res) {
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && !contentType.includes('text/html')) {
+            const blob = await res.blob();
+            const disp = res.headers.get('Content-Disposition') || '';
+            const nameMatch = /filename="([^"]+)"/.exec(disp);
+            const fallbackName = `${safeTitle}_${format}.${format === 'stems' ? 'zip' : 'wav'}`;
+            triggerBlobDownload(blob, nameMatch ? nameMatch[1] : fallbackName);
+            return;
+          }
+          // If Express rejected with 403/404, re-check Firestore paid status before failing
+          if (res.status >= 400 && !contentType.includes('text/html')) {
+            const checkSnap = await getDoc(doc(db, 'orders', order.id)).catch(() => null);
+            const confirmedPaid =
+              checkSnap?.exists() &&
+              (checkSnap.data() as Partial<Order>).status === 'paid' &&
+              (checkSnap.data() as Partial<Order>).userId === user.uid;
+            if (!confirmedPaid && !isVerifiedPaidOrder) {
+              const err = await res.json().catch(() => ({ error: 'Download denied.' }));
+              showToast(err.error || 'Download failed.');
+              return;
+            }
+          }
+        }
+      }
+
+      // 3. Direct hosted web audio link (Firebase Storage / Dropbox / Drive / HTTPS)
+      const extWeb =
+        beatInfo?.previewUrl && /^https?:\/\//i.test(beatInfo.previewUrl)
+          ? normalizeWebAudioUrl(beatInfo.previewUrl)
+          : '';
+      if (extWeb && (format === 'mp3' || format === 'wav')) {
+        const a = document.createElement('a');
+        a.href = extWeb;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`Opening audio download for ${itemInfo?.beatTitle || beatInfo?.title || beatId}`);
+        return;
+      }
+
+      // 4. Verified paid order fallback: generate playable studio WAV directly on device
+      const wavBlob = synthesizeBeatWavBlob(
+        {
+          id: beatId,
+          title: itemInfo?.beatTitle || beatInfo?.title,
+          genre: itemInfo?.genre || beatInfo?.genre || 'Trap',
+          bpm: itemInfo?.bpm || beatInfo?.bpm || 140,
+          musicalKey: itemInfo?.musicalKey || beatInfo?.musicalKey || 'C# Minor',
+          durationSec: 30,
+        },
+        30
+      );
+      triggerBlobDownload(wavBlob, `${safeTitle}_${format}.wav`);
     } catch {
       showToast('Unable to download file right now.');
     }
