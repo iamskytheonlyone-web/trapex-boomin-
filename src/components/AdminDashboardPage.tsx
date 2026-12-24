@@ -795,7 +795,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           : 'border-white/10 text-[#A1A1AA] hover:text-white'
                       }`}
                     >
-                      {b.isExclusiveSold ? 'Exclusive Sold' : b.isPublished ? 'Live' : 'Draft'}
+                      {b.isExclusiveSold ? 'Sold · Off Market' : b.isPublished ? 'Live' : 'Draft'}
                     </button>
                     <div className="flex items-center gap-2">
                       <button
@@ -877,7 +877,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                               : 'border-white/10 text-[#A1A1AA] hover:text-white'
                           }`}
                         >
-                          {b.isExclusiveSold ? 'Exclusive Sold' : b.isPublished ? 'Live' : 'Draft'}
+                          {b.isExclusiveSold ? 'Sold · Off Market' : b.isPublished ? 'Live' : 'Draft'}
                         </button>
                       </td>
                       <td className="px-4 py-3 text-right">

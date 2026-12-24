@@ -562,7 +562,7 @@ service cloud.firestore {
 
       match /chunks/{chunkId} {
         allow get: if isValidId(audioId) && isValidId(chunkId);
-        allow list: if isValidId(audioId) && existing().index is number;
+        allow list: if isValidId(audioId);
         allow create: if isAdmin() && isValidId(audioId) && isValidId(chunkId) && isValidBeatAudioChunk(incoming());
         allow update: if false;
         allow delete: if isAdmin() && isValidId(audioId) && isValidId(chunkId);

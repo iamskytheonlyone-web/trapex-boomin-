@@ -32,7 +32,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [showcaseTab, setShowcaseTab] = useState<'featured' | 'trending' | 'new'>('featured');
   const socialLinks = buildSocialLinks(studioInfo);
 
-  const publishedBeats = beats.filter((b) => b.isPublished);
+  const publishedBeats = beats.filter((b) => b.isPublished && !b.isExclusiveSold);
   const leadBeat = publishedBeats.find((b) => b.featured) || publishedBeats[0];
 
   const tabBeats = (() => {
@@ -55,7 +55,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="hero-grid" aria-hidden="true" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 lg:py-20 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Hero Editorial Copy */}
-          <div className="lg:col-span-6 lg:order-1 min-w-0 flex flex-col justify-center space-y-5 sm:space-y-6">
+          <div className="lg:col-span-6 lg:order-1 min-w-0 flex flex-col justify-center space-y-5 sm:space-y-6 fade-up-3d stagger-1">
             <p className="text-xs font-mono uppercase tracking-[0.22em] text-[#A1A1AA] flex items-center gap-2.5">
               <span className="rec-dot" aria-hidden="true" />
               <span>Now taking placements</span>
@@ -112,10 +112,10 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
-          {/* Right Hero Studio Portrait with Frame Glow & Waveform */}
-          <div className="lg:col-span-6 order-first lg:order-2 min-w-0 flex flex-col items-center lg:items-end">
-            <div className="w-full max-w-[447px]">
-              <div className="hero-frame aspect-square w-full">
+          {/* Right Hero Studio Portrait with 3D Perspective Float, Frame Glow & Waveform */}
+          <div className="lg:col-span-6 order-first lg:order-2 min-w-0 flex flex-col items-center lg:items-end fade-up-3d stagger-2">
+            <div className="w-full max-w-[447px] hero-3d-stage">
+              <div className="hero-frame hero-3d-frame aspect-square w-full">
                 <img
                   src="/assets/aistudio/images_578a0713.jpg"
                   alt="TRAPEX BOOMIN in the studio"
@@ -203,17 +203,24 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {tabBeats.map((beat) => (
-            <BeatCard
+        <div
+          key={showcaseTab}
+          className="tab-fade-3d grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        >
+          {tabBeats.map((beat, idx) => (
+            <div
               key={beat.id}
-              beat={beat}
-              isCurrentTrack={currentBeat?.id === beat.id}
-              isPlaying={isPlaying}
-              currency={currency}
-              onTogglePlay={onTogglePlay}
-              onBuyBeat={onBuyBeat}
-            />
+              className={`fade-up-3d stagger-${Math.min(4, idx + 1)}`}
+            >
+              <BeatCard
+                beat={beat}
+                isCurrentTrack={currentBeat?.id === beat.id}
+                isPlaying={isPlaying}
+                currency={currency}
+                onTogglePlay={onTogglePlay}
+                onBuyBeat={onBuyBeat}
+              />
+            </div>
           ))}
         </div>
 
@@ -271,7 +278,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     onSelectGenre(genre);
                     onNavigate('store');
                   }}
-                  className="text-left p-4 rounded-xl bg-[#16161B] hover:bg-[#1D1D24] border border-white/[0.07] hover:border-[#E53935]/50 transition-colors group"
+                  className="text-left p-4 rounded-xl bg-[#16161B] hover:bg-[#1D1D24] border border-white/[0.07] hover:border-[#E53935]/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#E53935]/10 group"
                 >
                   <p className="font-semibold text-sm text-[#F4F4F6] group-hover:text-white truncate">
                     {genre}
@@ -391,7 +398,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <img
             src="/assets/aistudio/Gemini_Generated_Image_cd6zlccd6zlccd6z_ce51e2b6.jpeg"
             alt="TRAPEX BOOMIN official emblem"
-            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover mx-auto border border-white/15 bg-[#0A0A0C] shadow-2xl"
+            className="emblem-float-3d w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover mx-auto border border-white/15 bg-[#0A0A0C] shadow-2xl"
           />
           <p className="font-display text-2xl sm:text-3xl tracking-wide text-[#F4F4F6] uppercase">
             TRAPEX BOOMIN — Make Hits. Make Moves. Make History.

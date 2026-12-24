@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pause, Play, ShoppingBag } from 'lucide-react';
 import { Beat, CurrencyCode } from '../types';
 import { formatDuration, formatMoney } from '../data/initialCatalog';
@@ -23,6 +23,7 @@ export const BeatCard: React.FC<BeatCardProps> = ({
   onTogglePlay,
   onBuyBeat,
 }) => {
+  const cardRef = useRef<HTMLElement | null>(null);
   const active = isCurrentTrack && isPlaying;
   const deliveredFormats = [
     'MP3',
@@ -30,12 +31,29 @@ export const BeatCard: React.FC<BeatCardProps> = ({
     beat.hasStems ? 'Stems' : '',
   ].filter(Boolean);
 
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse' || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rotY = (px - 0.5) * 9;
+    const rotX = (0.5 - py) * 9;
+    cardRef.current.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translate3d(0, -4px, 12px)`;
+    cardRef.current.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+    cardRef.current.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+  };
+
+  const handlePointerLeave = () => {
+    if (!cardRef.current) return;
+    cardRef.current.style.transform = '';
+  };
+
   if (view === 'list') {
     return (
-      <article className="group bg-[#111114] border border-white/[0.09] hover:border-[#E53935]/50 rounded-xl p-3 sm:p-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <article className="group beat-card-3d bg-[#111114] border border-white/[0.09] hover:border-[#E53935]/50 rounded-xl p-3 sm:p-4 transition-all duration-300 hover:-translate-y-0.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
           <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-[#17171C] shrink-0 border border-white/10">
-            <BeatArtwork beat={beat} />
+            <BeatArtwork beat={beat} className="group-hover:scale-105 transition-transform duration-300" />
             <button
               type="button"
               onClick={() => onTogglePlay(beat)}
@@ -54,7 +72,7 @@ export const BeatCard: React.FC<BeatCardProps> = ({
               </h3>
               {beat.isExclusiveSold && (
                 <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
-                  Exclusive Sold
+                  Sold
                 </span>
               )}
             </div>
@@ -87,34 +105,41 @@ export const BeatCard: React.FC<BeatCardProps> = ({
   }
 
   return (
-    <article className="group bg-[#111114] border border-white/[0.09] hover:border-[#E53935]/50 rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 flex flex-col">
-      {/* Square Cover Artwork */}
-      <div className="relative aspect-square bg-[#17171C] overflow-hidden">
-        <BeatArtwork beat={beat} className="group-hover:scale-[1.03] transition-transform duration-300" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
+    <div className="beat-card-3d-wrap h-full">
+      <article
+        ref={cardRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        className="group beat-card-3d relative h-full bg-[#111114] border border-white/[0.09] hover:border-[#E53935]/55 rounded-xl overflow-hidden flex flex-col"
+      >
+        <div className="beat-card-sheen" aria-hidden="true" />
+        {/* Square Cover Artwork */}
+        <div className="relative aspect-square bg-[#17171C] overflow-hidden">
+          <BeatArtwork beat={beat} className="group-hover:scale-[1.06] transition-transform duration-500 ease-out" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
 
-        {/* Play / Pause Button */}
-        <button
-          type="button"
-          onClick={() => onTogglePlay(beat)}
-          aria-label={active ? `Pause ${beat.title}` : `Play 30s premiere of ${beat.title}`}
-          title={active ? `Pause ${beat.title}` : 'Listen to 30s beat premiere before purchasing'}
-          className={`absolute bottom-3 left-3 w-11 h-11 rounded-full flex items-center justify-center transition-all duration-150 ${
-            active
-              ? 'bg-[#E53935] text-white shadow-lg shadow-[#E53935]/35'
-              : 'bg-black/75 hover:bg-[#E53935] text-white border border-white/20'
-          }`}
-        >
-          {active ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
-        </button>
+          {/* Play / Pause Button */}
+          <button
+            type="button"
+            onClick={() => onTogglePlay(beat)}
+            aria-label={active ? `Pause ${beat.title}` : `Play 30s premiere of ${beat.title}`}
+            title={active ? `Pause ${beat.title}` : 'Listen to 30s beat premiere before purchasing'}
+            className={`absolute bottom-3 left-3 w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 z-10 hover:scale-110 ${
+              active
+                ? 'bg-[#E53935] text-white shadow-lg shadow-[#E53935]/40'
+                : 'bg-black/75 hover:bg-[#E53935] text-white border border-white/20'
+            }`}
+          >
+            {active ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+          </button>
 
-        {/* Subtle status when Exclusive Sold */}
-        {beat.isExclusiveSold && (
-          <div className="absolute top-3 right-3 bg-black/85 border border-white/15 px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-amber-300">
-            Exclusive Sold
-          </div>
-        )}
-      </div>
+          {/* Subtle status when Sold */}
+          {beat.isExclusiveSold && (
+            <div className="absolute top-3 right-3 bg-black/85 border border-white/15 px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-amber-300 z-10">
+              Sold
+            </div>
+          )}
+        </div>
 
       {/* Card Body with Zero-Pill Unboxed Metadata */}
       <div className="p-4 flex flex-col flex-1 justify-between gap-4">
@@ -164,5 +189,6 @@ export const BeatCard: React.FC<BeatCardProps> = ({
         </div>
       </div>
     </article>
+    </div>
   );
 };

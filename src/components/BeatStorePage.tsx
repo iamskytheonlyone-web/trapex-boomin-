@@ -38,7 +38,7 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
   const filteredBeats = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = beats.filter((beat) => {
-      if (!beat.isPublished) return false;
+      if (!beat.isPublished || beat.isExclusiveSold) return false;
       if (selectedGenre !== 'All' && beat.genre !== selectedGenre) return false;
       if (bpmFilter === 'slow' && beat.bpm >= 105) return false;
       if (bpmFilter === 'mid' && (beat.bpm < 105 || beat.bpm > 135)) return false;
@@ -251,33 +251,47 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
           </button>
         </div>
       ) : viewMode === 'list' ? (
-        <div className="space-y-3">
-          {filteredBeats.map((beat) => (
-            <BeatCard
+        <div
+          key={`list-${selectedGenre}-${bpmFilter}-${sortBy}`}
+          className="tab-fade-3d space-y-3"
+        >
+          {filteredBeats.map((beat, idx) => (
+            <div
               key={beat.id}
-              beat={beat}
-              view="list"
-              isCurrentTrack={currentBeat?.id === beat.id}
-              isPlaying={isPlaying}
-              currency={currency}
-              onTogglePlay={onTogglePlay}
-              onBuyBeat={onBuyBeat}
-            />
+              className={`fade-up-3d stagger-${Math.min(4, (idx % 4) + 1)}`}
+            >
+              <BeatCard
+                beat={beat}
+                view="list"
+                isCurrentTrack={currentBeat?.id === beat.id}
+                isPlaying={isPlaying}
+                currency={currency}
+                onTogglePlay={onTogglePlay}
+                onBuyBeat={onBuyBeat}
+              />
+            </div>
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {filteredBeats.map((beat) => (
-            <BeatCard
+        <div
+          key={`grid-${selectedGenre}-${bpmFilter}-${sortBy}`}
+          className="tab-fade-3d grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        >
+          {filteredBeats.map((beat, idx) => (
+            <div
               key={beat.id}
-              beat={beat}
-              view="grid"
-              isCurrentTrack={currentBeat?.id === beat.id}
-              isPlaying={isPlaying}
-              currency={currency}
-              onTogglePlay={onTogglePlay}
-              onBuyBeat={onBuyBeat}
-            />
+              className={`fade-up-3d stagger-${Math.min(4, (idx % 4) + 1)}`}
+            >
+              <BeatCard
+                beat={beat}
+                view="grid"
+                isCurrentTrack={currentBeat?.id === beat.id}
+                isPlaying={isPlaying}
+                currency={currency}
+                onTogglePlay={onTogglePlay}
+                onBuyBeat={onBuyBeat}
+              />
+            </div>
           ))}
         </div>
       )}

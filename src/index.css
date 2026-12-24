@@ -237,6 +237,168 @@
   background: #e53935;
 }
 
+/* ---------- Fade Transitions & 3D Studio Animations ---------- */
+@keyframes tb-page-enter-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(2.4deg) translate3d(0, 16px, -18px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tb-fade-up-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateX(4deg) translate3d(0, 18px, -12px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tb-tab-fade-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(-3deg) translate3d(0, 10px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tb-hero-float-3d {
+  0%,
+  100% {
+    transform: perspective(1100px) rotateY(-4deg) rotateX(2deg) translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: perspective(1100px) rotateY(3.5deg) rotateX(-1.5deg) translate3d(0, -8px, 8px);
+  }
+}
+
+@keyframes tb-emblem-sway-3d {
+  0%,
+  100% {
+    transform: perspective(800px) rotateY(-8deg) rotateX(3deg);
+  }
+  50% {
+    transform: perspective(800px) rotateY(8deg) rotateX(-3deg) translateY(-4px);
+  }
+}
+
+@keyframes tb-toast-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(-14deg) translate3d(0, -10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.page-transition-3d {
+  animation: tb-page-enter-3d 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 0%;
+  will-change: transform, opacity;
+}
+
+.fade-up-3d {
+  animation: tb-fade-up-3d 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.stagger-1 {
+  animation-delay: 60ms;
+}
+.stagger-2 {
+  animation-delay: 130ms;
+}
+.stagger-3 {
+  animation-delay: 200ms;
+}
+.stagger-4 {
+  animation-delay: 270ms;
+}
+
+.tab-fade-3d {
+  animation: tb-tab-fade-3d 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.hero-3d-stage {
+  perspective: 1200px;
+}
+
+.hero-3d-frame {
+  transform-style: preserve-3d;
+  animation: tb-hero-float-3d 7.5s ease-in-out infinite;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, border-color 0.35s ease;
+  will-change: transform;
+}
+
+.hero-3d-frame:hover {
+  animation-play-state: paused;
+  transform: perspective(1100px) rotateY(0deg) rotateX(0deg) translate3d(0, -4px, 14px) scale(1.015);
+  border-color: rgba(229, 57, 53, 0.55);
+  box-shadow:
+    0 32px 80px -22px rgba(229, 57, 53, 0.32),
+    0 20px 55px -20px rgba(0, 0, 0, 0.95);
+}
+
+.emblem-float-3d {
+  animation: tb-emblem-sway-3d 6.5s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.toast-slide-3d {
+  animation: tb-toast-3d 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.beat-card-3d-wrap {
+  perspective: 1000px;
+}
+
+.beat-card-3d {
+  transform-style: preserve-3d;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    box-shadow 0.28s ease;
+  will-change: transform;
+}
+
+.beat-card-3d:hover {
+  box-shadow:
+    0 22px 44px -18px rgba(0, 0, 0, 0.88),
+    0 0 0 1px rgba(229, 57, 53, 0.22);
+}
+
+.beat-card-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.12),
+    rgba(229, 57, 53, 0.08) 38%,
+    transparent 70%
+  );
+  z-index: 3;
+}
+
+.beat-card-3d:hover .beat-card-sheen {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

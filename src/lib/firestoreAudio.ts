@@ -4,13 +4,8 @@
 
 import { User } from 'firebase/auth';
 import {
-  collection,
   doc,
   getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
@@ -269,19 +264,18 @@ export async function resolveFirestoreMedia(
         chunkCount?: number;
       };
       const expectedChunks = Math.max(1, Math.min(24, Number(meta.chunkCount) || 1));
-      const chunksSnap = await getDocs(
-        query(
-          collection(db, 'beatAudio', mediaId, 'chunks'),
-          orderBy('index', 'asc'),
-          limit(expectedChunks + 2)
-        )
+      const chunkSnaps = await Promise.all(
+        Array.from({ length: expectedChunks }, (_, idx) => {
+          const chunkId = `c${String(idx).padStart(3, '0')}`;
+          return getDoc(doc(db, 'beatAudio', mediaId, 'chunks', chunkId));
+        })
       );
-      if (chunksSnap.empty) return null;
 
       const byteParts: Uint8Array[] = [];
       let totalLen = 0;
-      for (const d of chunksSnap.docs) {
-        const chunkData = d.data() as { data?: string };
+      for (const snap of chunkSnaps) {
+        if (!snap.exists()) continue;
+        const chunkData = snap.data() as { data?: string };
         if (typeof chunkData.data === 'string' && chunkData.data.length > 0) {
           const decoded = base64ToUint8(chunkData.data);
           byteParts.push(decoded);
@@ -306,7 +300,12 @@ export async function resolveFirestoreMedia(
 
       return { blob, blobUrl, fileName, mimeType };
     } catch (err) {
-      console.error('Firestore media read error:', err);
+      const code = (err as { code?: string } | null)?.code;
+      if (code !== 'permission-denied') {
+        console.error('Firestore media read error:', err);
+      } else {
+        console.warn('Firestore media asset unavailable for playback:', mediaId);
+      }
       return null;
     } finally {
       inFlightBlobLoads.delete(mediaId);

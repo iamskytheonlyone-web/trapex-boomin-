@@ -582,7 +582,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {item.formats.map((fmt) => (
+                      {(item.formats && item.formats.length > 0 ? item.formats : ['MP3']).map((fmt) => (
                         <button
                           key={fmt}
                           type="button"
@@ -662,6 +662,28 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                       </span>
                     </div>
                   </div>
+
+                  {ord.status === 'paid' && (
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-white/[0.06]">
+                      {ord.items.flatMap((item) =>
+                        (item.formats && item.formats.length > 0 ? item.formats : ['MP3']).map((fmt) => (
+                          <button
+                            key={`${ord.id}-${item.beatId}-${fmt}`}
+                            type="button"
+                            onClick={() =>
+                              onDownloadFile(ord, item.beatId, fmt.toLowerCase() as 'mp3' | 'wav' | 'stems')
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>
+                              Download {fmt} ({item.beatTitle})
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
 
                   <OrderChatPanel
                     orderId={ord.id}

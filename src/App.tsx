@@ -739,7 +739,7 @@ export default function App() {
   };
 
   const handlePrevNext = (dir: -1 | 1) => {
-    const published = beats.filter((b) => b.isPublished);
+    const published = beats.filter((b) => b.isPublished && !b.isExclusiveSold);
     if (published.length === 0) return;
     const idx = published.findIndex((b) => b.id === currentBeat?.id);
     const nextIdx = (idx + dir + published.length) % published.length;
@@ -929,13 +929,14 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className="fixed top-20 inset-x-4 sm:left-auto sm:right-4 z-50 bg-[#141418] border border-[#E53935]/60 text-[#F4F4F6] text-xs font-medium px-4 py-3 rounded-lg shadow-xl sm:max-w-sm break-words"
+          className="toast-slide-3d fixed top-20 inset-x-4 sm:left-auto sm:right-4 z-50 bg-[#141418] border border-[#E53935]/60 text-[#F4F4F6] text-xs font-medium px-4 py-3 rounded-lg shadow-xl sm:max-w-sm break-words"
         >
           {toastMessage}
         </div>
       )}
 
       <main className="flex-1 w-full min-w-0">
+        <div key={activePage} className="page-transition-3d">
         {activePage === 'login' && (
           <LoginGatewayPage
             savedAccounts={savedDpAccounts}
@@ -1042,6 +1043,8 @@ export default function App() {
                   b.id === beatId ? { ...b, isExclusiveSold: true, exclusiveOrderId: orderId } : b
                 )
               );
+              setCartItems((prev) => prev.filter((item) => item.beat.id !== beatId));
+              setLicenseModalBeat((prev) => (prev?.id === beatId ? null : prev));
             }}
           />
         )}
@@ -1078,6 +1081,7 @@ export default function App() {
             onOpenCashierDesk={() => navigateTo('cashier')}
           />
         )}
+        </div>
       </main>
 
       {/* Studio Footer */}
