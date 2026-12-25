@@ -36,16 +36,7 @@ const adminApp = firebaseConfig.projectId
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'iamskytheonlyone@gmail.com').toLowerCase().trim();
 const SIGNING_SECRET = process.env.PAYMENT_SIGNING_SECRET || crypto.randomBytes(32).toString('hex');
 
-const DEFAULT_AUDIO_CATALOG: Record<string, BeatAudioSpec> = {
-  'beat-midnight-kampala': { id: 'beat-midnight-kampala', title: 'Midnight Kampala', genre: 'Drill', bpm: 142, musicalKey: 'C# Minor', durationSec: 30 },
-  'beat-obsidian-crown': { id: 'beat-obsidian-crown', title: 'Obsidian Crown', genre: 'Trap', bpm: 148, musicalKey: 'F Minor', durationSec: 30 },
-  'beat-kampala-gold': { id: 'beat-kampala-gold', title: 'Kampala Gold', genre: 'Afrobeat', bpm: 108, musicalKey: 'A Minor', durationSec: 30 },
-  'beat-velvet-horizon': { id: 'beat-velvet-horizon', title: 'Velvet Horizon', genre: 'R&B', bpm: 94, musicalKey: 'D# Minor', durationSec: 30 },
-  'beat-neon-echoes': { id: 'beat-neon-echoes', title: 'Neon Echoes', genre: 'Melodic Trap', bpm: 136, musicalKey: 'G Minor', durationSec: 30 },
-  'beat-concrete-cipher': { id: 'beat-concrete-cipher', title: 'Concrete Cipher', genre: 'Boom Bap', bpm: 90, musicalKey: 'E Minor', durationSec: 30 },
-  'beat-skyline-anthem': { id: 'beat-skyline-anthem', title: 'Skyline Anthem', genre: 'Hip-Hop', bpm: 98, musicalKey: 'Bb Minor', durationSec: 30 },
-  'beat-phantom-808': { id: 'beat-phantom-808', title: 'Phantom 808', genre: 'Trap', bpm: 154, musicalKey: 'D Minor', durationSec: 30 },
-};
+const DEFAULT_AUDIO_CATALOG: Record<string, BeatAudioSpec> = {};
 
 const audioCache = new Map<string, Buffer>();
 
@@ -346,7 +337,7 @@ function isProducerOrAdminEmail(email?: string): boolean {
 function isCashierOrAdminEmail(email?: string): boolean {
   const normalized = (email || '').toLowerCase().trim();
   if (!normalized) return false;
-  if (isProducerOrAdminEmail(normalized)) return true;
+  if (normalized === ADMIN_EMAIL) return true;
   return loadApprovedCashiers().some(
     (c) => c.email.toLowerCase().trim() === normalized && c.isActive === true
   );
@@ -1363,7 +1354,7 @@ async function startServer() {
   });
 
   // Admin / Approved Producer: Pin a YouTube video inside the TRAPEX BOOMIN site
-  app.post('/api/youtube/videos', requireProducerOrAdmin, async (req: AuthedRequest, res) => {
+  app.post('/api/youtube/videos', requireAdmin, async (req: AuthedRequest, res) => {
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url : '';
     const beatId = typeof req.body?.beatId === 'string' ? req.body.beatId.trim().slice(0, 128) : '';
     const videoId = extractYoutubeVideoId(rawUrl);
@@ -1387,7 +1378,7 @@ async function startServer() {
   });
 
   // Admin / Approved Producer: Remove a pinned YouTube video
-  app.delete('/api/youtube/videos/:videoId', requireProducerOrAdmin, (req: AuthedRequest, res) => {
+  app.delete('/api/youtube/videos/:videoId', requireAdmin, (req: AuthedRequest, res) => {
     const videoId = String(req.params.videoId || '');
     if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
       res.status(400).json({ error: 'Invalid YouTube video ID.' });
@@ -1400,7 +1391,7 @@ async function startServer() {
   });
 
   // Producer & Developer Admin file upload (MP3 beat, WAV master, STEM archive, Cover artwork)
-  app.post('/api/admin/upload', requireProducerOrAdmin, (req: AuthedRequest, res) => {
+  app.post('/api/admin/upload', requireAdmin, (req: AuthedRequest, res) => {
     uploadStorage.single('file')(req, res, (uploadErr: unknown) => {
       if (uploadErr) {
         const errCode = (uploadErr as { code?: string })?.code;

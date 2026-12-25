@@ -166,15 +166,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         previewReachedRef.current = false;
       }
       el.play().catch(() => {
-        // Fallback to browser-synthesized WAV if direct route failed before error fired
-        if (!fallbackUsedRef.current && loadingMediaKeyRef.current !== trackKey) {
-          fallbackUsedRef.current = true;
-          el.src = getSynthesizedBeatBlobUrl(currentBeat, PREVIEW_LIMIT_SEC);
-          el.load();
-          el.play().catch(() => {
-            // Ignore autoplay block until next user gesture
-          });
-        }
+        // Ignore browser autoplay block until next user gesture; never swap real beats for AI audio
       });
       if (lastTrackedBeatRef.current !== currentBeat.id) {
         lastTrackedBeatRef.current = currentBeat.id;

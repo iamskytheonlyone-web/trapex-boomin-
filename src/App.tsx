@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -33,8 +34,8 @@ import {
 import {
   ADMIN_PRIMARY_EMAIL,
   DEFAULT_STUDIO_INFO,
-  INITIAL_BEATS,
   INITIAL_LICENSES,
+  LEGACY_AI_BEAT_IDS,
 } from './data/initialCatalog';
 import { buildSocialLinks } from './lib/studioLinks';
 import {
@@ -124,7 +125,8 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCashier, setIsCashier] = useState(false);
 
-  const [beats, setBeats] = useState<Beat[]>(INITIAL_BEATS);
+  const [beats, setBeats] = useState<Beat[]>([]);
+  const [beatsLoaded, setBeatsLoaded] = useState(false);
   const [licenses, setLicenses] = useState<LicensePackage[]>(INITIAL_LICENSES);
   const [orders, setOrders] = useState<Order[]>([]);
   const [allOrders, setAllOrders] = useState<Order[]>([]);
@@ -140,7 +142,7 @@ export default function App() {
   const [selectedGenre, setSelectedGenre] = useState<Genre | 'All'>('All');
 
   // Audio Player State
-  const [currentBeat, setCurrentBeat] = useState<Beat | null>(INITIAL_BEATS[0]);
+  const [currentBeat, setCurrentBeat] = useState<Beat | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
   // Cart & Licensing Modal State
@@ -234,7 +236,7 @@ export default function App() {
     const applyRoles = () => {
       setProducerRole(liveProducerRole);
       const nextAdmin = devAdmin || liveProducerRole !== null || liveHasAdminDoc;
-      const nextCashier = nextAdmin || liveHasCashierDoc;
+      const nextCashier = devAdmin || liveHasAdminDoc || liveHasCashierDoc;
       setIsAdmin(nextAdmin);
       setIsCashier(nextCashier);
 
@@ -242,11 +244,11 @@ export default function App() {
         const roleLabel = devAdmin
           ? 'Developer Admin'
           : liveProducerRole === 'main'
-            ? 'Main Producer'
+            ? 'Main Producer (Stats)'
             : liveProducerRole === 'backup'
-              ? 'Backup Producer'
+              ? 'Backup Producer (Stats)'
               : nextAdmin
-                ? 'Producer Admin'
+                ? 'Admin'
                 : nextCashier
                   ? 'Cashier'
                   : 'Artist';
@@ -441,7 +443,7 @@ export default function App() {
     };
   }, [syncUserProfileToFirestore, showToast]);
 
-  // Load public catalog (beats & licenses)
+  // Load public catalog (beats & licenses) without flashing legacy AI/sample beats
   useEffect(() => {
     if (!authReady) return;
     let active = true;
@@ -451,13 +453,37 @@ export default function App() {
           ? query(collection(db, 'beats'), limit(60))
           : query(collection(db, 'beats'), where('isPublished', '==', true), limit(60));
         const beatsSnap = await getDocs(beatsQuery);
-        if (active && !beatsSnap.empty) {
-          const loaded = beatsSnap.docs.map((d) => d.data() as Beat);
-          setBeats(loaded);
-          setCurrentBeat((prev) => loaded.find((b) => b.id === prev?.id) || loaded[0]);
+        if (active) {
+          const allDocs = beatsSnap.docs.map((d) => ({
+            id: d.id,
+            data: d.data() as Beat,
+          }));
+          const legacyDocs = allDocs.filter((item) => LEGACY_AI_BEAT_IDS.has(item.id));
+          const realBeats = allDocs
+            .filter((item) => !LEGACY_AI_BEAT_IDS.has(item.id))
+            .map((item) => item.data);
+
+          setBeats(realBeats);
+          setCurrentBeat((prev) => {
+            if (prev && realBeats.some((b) => b.id === prev.id && !LEGACY_AI_BEAT_IDS.has(b.id))) {
+              return realBeats.find((b) => b.id === prev.id) || null;
+            }
+            return realBeats.find((b) => b.isPublished && !b.isExclusiveSold) || null;
+          });
+
+          // Automatically wipe any remaining legacy AI beat documents from Firestore for developer admin
+          if (isDeveloperAdmin && legacyDocs.length > 0) {
+            Promise.allSettled(
+              legacyDocs.map((item) => deleteDoc(doc(db, 'beats', item.id)))
+            ).catch(() => {});
+          }
         }
       } catch (err) {
-        console.error('Catalog beats load fallback:', err);
+        console.error('Catalog beats load error:', err);
+      } finally {
+        if (active) {
+          setBeatsLoaded(true);
+        }
       }
 
       try {
@@ -476,7 +502,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [authReady, isAdmin]);
+  }, [authReady, isAdmin, isDeveloperAdmin]);
 
   // Live Studio Address & Social Media Platform Links listener
   useEffect(() => {
@@ -594,13 +620,21 @@ export default function App() {
     async function loadStaffData() {
       if (isAdmin && user) {
         try {
-          const [custSnap, discSnap, msgSnap] = await Promise.all([
-            getDocs(query(collection(db, 'users'), limit(100))),
+          const custSnap = await getDocs(query(collection(db, 'users'), limit(100)));
+          if (!active) return;
+          setCustomers(custSnap.docs.map((d) => d.data() as CustomerProfile));
+        } catch (err) {
+          console.error('Customer stats load error:', err);
+        }
+      }
+
+      if (isDeveloperAdmin && user) {
+        try {
+          const [discSnap, msgSnap] = await Promise.all([
             getDocs(query(collection(db, 'discounts'), limit(50))),
             getDocs(query(collection(db, 'contactMessages'), limit(50))),
           ]);
           if (!active) return;
-          setCustomers(custSnap.docs.map((d) => d.data() as CustomerProfile));
           setDiscounts(discSnap.docs.map((d) => d.data() as DiscountCode));
           setContactMessages(msgSnap.docs.map((d) => d.data() as ContactMessage));
         } catch (err) {
@@ -805,7 +839,7 @@ export default function App() {
           isVerifiedPaidOrder = data.status === 'paid' && data.userId === user.uid;
         }
       }
-      if (!isVerifiedPaidOrder && !isAdmin && !isCashier) {
+      if (!isVerifiedPaidOrder && !isDeveloperAdmin && !isCashier) {
         showToast('Payment approval is required before downloading this beat.');
         return;
       }
@@ -991,6 +1025,7 @@ export default function App() {
         {activePage === 'home' && (
           <HomePage
             beats={beats}
+            loading={!beatsLoaded}
             currentBeat={currentBeat}
             isPlaying={isPlaying}
             currency={currency}
@@ -1005,6 +1040,7 @@ export default function App() {
         {activePage === 'store' && (
           <BeatStorePage
             beats={beats}
+            loading={!beatsLoaded}
             currentBeat={currentBeat}
             isPlaying={isPlaying}
             currency={currency}
@@ -1029,7 +1065,7 @@ export default function App() {
         {activePage === 'about' && (
           <AboutPage
             studioInfo={studioInfo}
-            isAdmin={isAdmin}
+            isAdmin={isDeveloperAdmin || (isAdmin && !producerRole)}
             onEditStudio={() => {
               setAdminInitialTab('studio');
               navigateTo('admin', false);
@@ -1072,7 +1108,7 @@ export default function App() {
           />
         )}
 
-        {activePage === 'cashier' && user && (isCashier || isAdmin) && (
+        {activePage === 'cashier' && user && isCashier && (
           <CashierDashboardPage
             user={user}
             orders={allOrders}

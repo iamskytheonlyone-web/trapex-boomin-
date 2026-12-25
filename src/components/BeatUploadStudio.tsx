@@ -787,7 +787,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Midnight Kampala"
+                placeholder="e.g. Dark Nights 808"
                 className="w-full px-3.5 py-2.5 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] outline-none"
               />
             </div>

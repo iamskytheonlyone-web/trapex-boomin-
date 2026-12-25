@@ -82,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Zone 3: Action controls */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          {(isCashier || isAdmin) && (
+          {isCashier && (
             <button
               type="button"
               onClick={() => handleNav('cashier')}
@@ -115,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#EF4444]" />
-              <span>{isDeveloperAdmin ? 'Admin' : 'Producer'}</span>
+              <span>{isDeveloperAdmin ? 'Admin' : 'Stats'}</span>
             </button>
           )}
 
@@ -216,7 +216,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               )}
             </button>
-            {(isCashier || isAdmin) && (
+            {isCashier && (
               <button
                 type="button"
                 onClick={() => handleNav('cashier')}
@@ -238,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="w-full sm:col-span-2 inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-lg text-sm font-medium bg-[#E53935]/15 text-white border border-[#E53935]/40 min-h-[44px]"
               >
                 <ShieldCheck className="w-4 h-4 text-[#EF4444]" />
-                <span>{isDeveloperAdmin ? 'Admin Studio' : 'Producer Studio'}</span>
+                <span>{isDeveloperAdmin ? 'Admin Studio' : 'Producer Stats'}</span>
               </button>
             )}
           </div>

@@ -6,6 +6,7 @@ import { BeatCard } from './BeatCard';
 
 interface BeatStorePageProps {
   beats: Beat[];
+  loading?: boolean;
   currentBeat: Beat | null;
   isPlaying: boolean;
   currency: CurrencyCode;
@@ -21,6 +22,7 @@ type BpmFilter = 'all' | 'slow' | 'mid' | 'fast';
 
 export const BeatStorePage: React.FC<BeatStorePageProps> = ({
   beats,
+  loading = false,
   currentBeat,
   isPlaying,
   currency,
@@ -212,7 +214,9 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
       {/* Results Count */}
       <div className="flex items-center justify-between text-xs text-[#9A9AA4]">
         <span className="font-mono tabular-nums">
-          Showing {filteredBeats.length} {filteredBeats.length === 1 ? 'beat' : 'beats'}
+          {loading
+            ? 'Loading catalog...'
+            : `Showing ${filteredBeats.length} ${filteredBeats.length === 1 ? 'beat' : 'beats'}`}
         </span>
         {(selectedGenre !== 'All' || bpmFilter !== 'all' || searchQuery) && (
           <button
@@ -230,25 +234,55 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
       </div>
 
       {/* Beats Grid or List */}
-      {filteredBeats.length === 0 ? (
+      {loading ? (
+        <div
+          aria-label="Loading beats"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        >
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((idx) => (
+            <div
+              key={idx}
+              className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden animate-pulse"
+            >
+              <div className="aspect-square bg-[#18181D]" />
+              <div className="p-4 space-y-2.5">
+                <div className="h-4 w-2/3 bg-[#1F1F26] rounded" />
+                <div className="h-3 w-1/2 bg-[#1B1B22] rounded" />
+                <div className="h-9 w-full bg-[#1B1B22] rounded-md mt-3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredBeats.length === 0 ? (
         <div className="bg-[#111114] border border-white/[0.09] rounded-xl p-12 text-center space-y-3">
-          <p className="font-semibold text-lg text-[#F4F4F6]">
-            No instrumentals matched your filters
-          </p>
-          <p className="text-sm text-[#9A9AA4]">
-            Try clearing your search query or switching to All genres.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              onSelectGenre('All');
-              setBpmFilter('all');
-              setSearchQuery('');
-            }}
-            className="btn-primary-red px-5 py-2.5 text-sm font-semibold rounded-md"
-          >
-            Show All Beats
-          </button>
+          {beats.filter((b) => b.isPublished && !b.isExclusiveSold).length === 0 ? (
+            <>
+              <p className="font-semibold text-lg text-[#F4F4F6]">No beats available yet</p>
+              <p className="text-sm text-[#9A9AA4]">
+                New productions are coming soon. Check back shortly for fresh instrumentals.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-lg text-[#F4F4F6]">
+                No instrumentals matched your filters
+              </p>
+              <p className="text-sm text-[#9A9AA4]">
+                Try clearing your search query or switching to All genres.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectGenre('All');
+                  setBpmFilter('all');
+                  setSearchQuery('');
+                }}
+                className="btn-primary-red px-5 py-2.5 text-sm font-semibold rounded-md"
+              >
+                Show All Beats
+              </button>
+            </>
+          )}
         </div>
       ) : viewMode === 'list' ? (
         <div

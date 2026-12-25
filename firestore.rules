@@ -55,8 +55,11 @@ service cloud.firestore {
 
     function isAdmin() {
       return isDeveloperAdmin() ||
-        isApprovedProducer() ||
         (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isStatsViewer() {
+      return isAdmin() || isApprovedProducer();
     }
 
     function isCashier() {
@@ -340,8 +343,8 @@ service cloud.firestore {
 
     // --- Collection Rules ---
     match /beats/{beatId} {
-      allow get: if isValidId(beatId) && (existing().isPublished == true || isAdmin());
-      allow list: if existing().isPublished == true || isAdmin();
+      allow get: if isValidId(beatId) && (existing().isPublished == true || isStatsViewer());
+      allow list: if existing().isPublished == true || isStatsViewer();
       allow create: if isAdmin() && isValidId(beatId) && isValidBeat(incoming()) &&
         incoming().id == beatId &&
         incoming().createdAt == request.time &&
@@ -363,8 +366,8 @@ service cloud.firestore {
     }
 
     match /licenses/{licenseId} {
-      allow get: if isValidId(licenseId) && (existing().isActive == true || isAdmin());
-      allow list: if existing().isActive == true || isAdmin();
+      allow get: if isValidId(licenseId) && (existing().isActive == true || isStatsViewer());
+      allow list: if existing().isActive == true || isStatsViewer();
       allow create: if isAdmin() && isValidId(licenseId) && isValidLicense(incoming()) &&
         incoming().id == licenseId &&
         incoming().updatedAt == request.time;
@@ -387,8 +390,8 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin();
+      allow get: if isValidId(userId) && (isOwner(userId) || isStatsViewer());
+      allow list: if isStatsViewer();
       allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming()) &&
         incoming().uid == request.auth.uid &&
         incoming().createdAt == request.time &&
@@ -410,9 +413,9 @@ service cloud.firestore {
       allow get: if isValidId(orderId) && (
         (isVerifiedUser() && existing().userId == request.auth.uid) ||
         isCashier() ||
-        isAdmin()
+        isStatsViewer()
       );
-      allow list: if (isVerifiedUser() && existing().userId == request.auth.uid) || isCashier() || isAdmin();
+      allow list: if (isVerifiedUser() && existing().userId == request.auth.uid) || isCashier() || isStatsViewer();
       allow create: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming()) &&
         incoming().id == orderId &&
         incoming().userId == request.auth.uid &&

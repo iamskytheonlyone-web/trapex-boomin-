@@ -8,6 +8,7 @@ import { YouTubeStudioSection } from './YouTubeStudioSection';
 
 interface HomePageProps {
   beats: Beat[];
+  loading?: boolean;
   currentBeat: Beat | null;
   isPlaying: boolean;
   currency: CurrencyCode;
@@ -20,6 +21,7 @@ interface HomePageProps {
 
 export const HomePage: React.FC<HomePageProps> = ({
   beats,
+  loading = false,
   currentBeat,
   isPlaying,
   currency,
@@ -87,8 +89,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
               <button
                 type="button"
+                disabled={!leadBeat}
                 onClick={() => leadBeat && onTogglePlay(leadBeat)}
-                className="btn-ghost-dark w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-md min-h-[46px]"
+                className="btn-ghost-dark w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-md min-h-[46px] disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Play className="w-4 h-4 fill-current shrink-0 text-[#E53935]" />
                 <span>{currentBeat?.id === leadBeat?.id && isPlaying ? 'Pause' : 'Listen Now'}</span>
@@ -203,26 +206,54 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        <div
-          key={showcaseTab}
-          className="tab-fade-3d grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
-        >
-          {tabBeats.map((beat, idx) => (
-            <div
-              key={beat.id}
-              className={`fade-up-3d stagger-${Math.min(4, idx + 1)}`}
-            >
-              <BeatCard
-                beat={beat}
-                isCurrentTrack={currentBeat?.id === beat.id}
-                isPlaying={isPlaying}
-                currency={currency}
-                onTogglePlay={onTogglePlay}
-                onBuyBeat={onBuyBeat}
-              />
-            </div>
-          ))}
-        </div>
+        {loading ? (
+          <div
+            aria-label="Loading beats"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+          >
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden animate-pulse"
+              >
+                <div className="aspect-square bg-[#18181D]" />
+                <div className="p-4 space-y-2.5">
+                  <div className="h-4 w-2/3 bg-[#1F1F26] rounded" />
+                  <div className="h-3 w-1/2 bg-[#1B1B22] rounded" />
+                  <div className="h-9 w-full bg-[#1B1B22] rounded-md mt-3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : tabBeats.length === 0 ? (
+          <div className="bg-[#111114] border border-white/[0.09] rounded-xl p-10 text-center space-y-2">
+            <p className="font-semibold text-base text-[#F4F4F6]">New beats dropping soon</p>
+            <p className="text-sm text-[#9A9AA4]">
+              Check back shortly for fresh studio instrumentals.
+            </p>
+          </div>
+        ) : (
+          <div
+            key={showcaseTab}
+            className="tab-fade-3d grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+          >
+            {tabBeats.map((beat, idx) => (
+              <div
+                key={beat.id}
+                className={`fade-up-3d stagger-${Math.min(4, idx + 1)}`}
+              >
+                <BeatCard
+                  beat={beat}
+                  isCurrentTrack={currentBeat?.id === beat.id}
+                  isPlaying={isPlaying}
+                  currency={currency}
+                  onTogglePlay={onTogglePlay}
+                  onBuyBeat={onBuyBeat}
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="flex justify-center pt-2">
           <button

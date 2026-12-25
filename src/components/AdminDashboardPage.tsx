@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
+  Calculator,
   Check,
   Database,
   DollarSign,
@@ -39,7 +40,6 @@ import {
 import {
   formatDuration,
   formatMoney,
-  INITIAL_BEATS,
   INITIAL_LICENSES,
   ugxToUsd,
   usdToUgx,
@@ -52,6 +52,7 @@ import {
 } from '../lib/youtubeApi';
 import { BeatUploadStudio } from './BeatUploadStudio';
 import { BeatArtwork } from './BeatArtwork';
+import { AdminBusinessCalculator } from './AdminBusinessCalculator';
 
 interface AdminDashboardPageProps {
   user: User | null;
@@ -96,9 +97,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onBeatDeleted,
   onOpenCashierDesk,
 }) => {
+  const isStatsOnlyProducer = !isDeveloperAdmin && producerRole !== null;
   const [tab, setTab] = useState<
-    'analytics' | 'beats' | 'licenses' | 'orders' | 'history' | 'access' | 'accounts' | 'discounts' | 'studio'
-  >(initialTab);
+    | 'analytics'
+    | 'calculator'
+    | 'beats'
+    | 'licenses'
+    | 'orders'
+    | 'history'
+    | 'access'
+    | 'accounts'
+    | 'discounts'
+    | 'studio'
+  >(isStatsOnlyProducer ? 'analytics' : initialTab);
   const [historySearch, setHistorySearch] = useState('');
   const [seeding, setSeeding] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -137,16 +148,22 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   }, [studioInfo]);
 
   useEffect(() => {
+    if (isStatsOnlyProducer) {
+      setTab('analytics');
+      return;
+    }
     if (tab === 'studio') {
       loadYoutubeManager();
     }
-  }, [tab, loadYoutubeManager]);
+  }, [tab, isStatsOnlyProducer, loadYoutubeManager]);
 
   useEffect(() => {
-    if (initialTab === 'studio') {
+    if (isStatsOnlyProducer) {
+      setTab('analytics');
+    } else if (initialTab === 'studio') {
       setTab('studio');
     }
-  }, [initialTab]);
+  }, [initialTab, isStatsOnlyProducer]);
 
   // Developer Admin Accounts & Verification state
   const [passwordAccounts, setPasswordAccounts] = useState<SafePasswordAccount[]>([]);
@@ -302,7 +319,48 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   };
 
   const paidOrders = orders.filter((o) => o.status === 'paid');
+  const pendingOrders = orders.filter((o) => o.status !== 'paid' && o.status !== 'failed');
   const totalRevenueUsd = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const pendingRevenueUsd = pendingOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const avgOrderUsd = paidOrders.length > 0 ? totalRevenueUsd / paidOrders.length : 0;
+  const paidConversionPct = orders.length > 0 ? (paidOrders.length / orders.length) * 100 : 0;
+  const totalPlays = beats.reduce((sum, b) => sum + Number(b.plays || 0), 0);
+  const publishedBeatsCount = beats.filter((b) => b.isPublished && !b.isExclusiveSold).length;
+  const soldBeatsCount = beats.filter((b) => b.isExclusiveSold).length;
+  const draftBeatsCount = beats.filter((b) => !b.isPublished && !b.isExclusiveSold).length;
+  const wavReadyCount = beats.filter((b) => b.hasWav).length;
+  const stemsReadyCount = beats.filter((b) => b.hasStems).length;
+  const avgBpm =
+    beats.length > 0 ? Math.round(beats.reduce((sum, b) => sum + Number(b.bpm || 0), 0) / beats.length) : 0;
+  const maxBeatPlays = Math.max(1, ...beats.map((b) => Number(b.plays || 0)));
+
+  const genreStatsMap = new Map<string, { genre: string; count: number; plays: number }>();
+  for (const b of beats) {
+    const prev = genreStatsMap.get(b.genre) || { genre: b.genre, count: 0, plays: 0 };
+    prev.count += 1;
+    prev.plays += Number(b.plays || 0);
+    genreStatsMap.set(b.genre, prev);
+  }
+  const genreStats = [...genreStatsMap.values()].sort((a, b) => b.plays - a.plays || b.count - a.count);
+
+  const licenseMixMap = new Map<string, { name: string; count: number }>();
+  for (const order of paidOrders) {
+    for (const item of order.items) {
+      const key = item.licenseName || 'Standard';
+      const prev = licenseMixMap.get(key) || { name: key, count: 0 };
+      prev.count += 1;
+      licenseMixMap.set(key, prev);
+    }
+  }
+  const licenseMixStats = [...licenseMixMap.values()].sort((a, b) => b.count - a.count);
+
+  const orderStatusCounts = {
+    paid: paidOrders.length,
+    paymentSent: orders.filter((o) => o.status === 'payment_sent').length,
+    awaiting: orders.filter((o) => o.status === 'awaiting_payment').length,
+    requested: orders.filter((o) => o.status === 'requested' || o.status === 'pending').length,
+    failed: orders.filter((o) => o.status === 'failed').length,
+  };
 
   const formatOrderDate = (value: unknown): string => {
     if (!value) return '—';
@@ -367,13 +425,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     setSeeding(true);
     setStatusMsg('');
     try {
-      for (const beat of INITIAL_BEATS) {
-        await setDoc(doc(db, 'beats', beat.id), {
-          ...beat,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
       for (const lic of INITIAL_LICENSES) {
         await setDoc(doc(db, 'licenses', lic.id), {
           ...lic,
@@ -388,9 +439,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         isActive: true,
         createdAt: serverTimestamp(),
       });
-      setStatusMsg('Initial beats, 5 license packages, and BOOMIN20 promo synced to Firestore.');
+      setStatusMsg('5 license packages and BOOMIN20 promo synced to Firestore.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'beats');
+      handleFirestoreError(err, OperationType.WRITE, 'licenses');
     } finally {
       setSeeding(false);
     }
@@ -655,77 +706,100 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="space-y-1">
           <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#3B82F6]">
-            {operatorRoleLabel} Studio
+            {isStatsOnlyProducer ? `${operatorRoleLabel} · Read-Only Statistics` : `${operatorRoleLabel} Studio`}
           </p>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F4F4F6]">
-            TRAPEX BOOMIN Control Center
+            {isStatsOnlyProducer ? 'Studio Statistics' : 'TRAPEX BOOMIN Control Center'}
           </h1>
         </div>
 
-        <button
-          type="button"
-          disabled={seeding}
-          onClick={handleSeedFirestore}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111114] hover:bg-[#191924] text-[#F4F4F6] border border-white/15 rounded-lg self-start md:self-auto"
-        >
-          <Database className="w-4 h-4 text-[#EF4444]" />
-          <span>{seeding ? 'Syncing Catalog...' : 'Sync Default Catalog to Database'}</span>
-        </button>
+        {!isStatsOnlyProducer && (
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            {isDeveloperAdmin && (
+              <button
+                type="button"
+                onClick={() => setTab('calculator')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border rounded-lg transition-colors ${
+                  tab === 'calculator'
+                    ? 'bg-[#E53935] border-[#E53935] text-white'
+                    : 'bg-[#111114] hover:bg-[#191924] text-[#F4F4F6] border-[#E53935]/40'
+                }`}
+              >
+                <Calculator className="w-4 h-4" />
+                <span>Business Calculator</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={seeding}
+              onClick={handleSeedFirestore}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#111114] hover:bg-[#191924] text-[#F4F4F6] border border-white/15 rounded-lg"
+            >
+              <Database className="w-4 h-4 text-[#EF4444]" />
+              <span>{seeding ? 'Syncing...' : 'Sync Licenses & Promo'}</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {statusMsg && (
+      {statusMsg && !isStatsOnlyProducer && (
         <div className="p-3.5 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-xs text-[#E4E4E7] flex items-center gap-2">
           <Check className="w-4 h-4 text-[#EF4444] shrink-0" />
           <span>{statusMsg}</span>
         </div>
       )}
 
-      {/* Admin Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {[
-          { id: 'analytics', label: 'Analytics & Revenue', icon: BarChart3 },
-          { id: 'beats', label: 'Beats & Audio Uploads', icon: Music },
-          { id: 'licenses', label: 'Licenses & Pricing', icon: DollarSign },
-          { id: 'orders', label: 'Orders & Customers', icon: Users },
-          { id: 'history', label: `Beat History (${beatHistoryEntries.length})`, icon: History },
-          ...(isDeveloperAdmin
-            ? [
-                {
-                  id: 'access',
-                  label: `Producers & Cashiers (${producers.filter((p) => p.isActive).length + cashiers.filter((c) => c.isActive).length})`,
-                  icon: ShieldCheck,
-                },
-                {
-                  id: 'accounts',
-                  label: 'Accounts & Passwords',
-                  icon: KeyRound,
-                },
-              ]
-            : []),
-          { id: 'discounts', label: 'Promo Discounts', icon: Tag },
-          { id: 'studio', label: 'Address & Socials', icon: MapPin },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id as typeof tab)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
-                tab === t.id
-                  ? 'bg-[#E53935] border-[#E53935] text-white'
-                  : 'bg-[#111114] border-white/10 text-[#A1A1AA] hover:text-white'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Admin Navigation Tabs (Hidden for Stats-Only Producers) */}
+      {!isStatsOnlyProducer && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {[
+            { id: 'analytics', label: 'Analytics & Revenue', icon: BarChart3 },
+            ...(isDeveloperAdmin
+              ? [{ id: 'calculator', label: 'Business Calculator', icon: Calculator }]
+              : []),
+            { id: 'beats', label: 'Beats & Audio Uploads', icon: Music },
+            { id: 'licenses', label: 'Licenses & Pricing', icon: DollarSign },
+            { id: 'orders', label: 'Orders & Customers', icon: Users },
+            { id: 'history', label: `Beat History (${beatHistoryEntries.length})`, icon: History },
+            ...(isDeveloperAdmin
+              ? [
+                  {
+                    id: 'access',
+                    label: `Producers & Cashiers (${producers.filter((p) => p.isActive).length + cashiers.filter((c) => c.isActive).length})`,
+                    icon: ShieldCheck,
+                  },
+                  {
+                    id: 'accounts',
+                    label: 'Accounts & Passwords',
+                    icon: KeyRound,
+                  },
+                ]
+              : []),
+            { id: 'discounts', label: 'Promo Discounts', icon: Tag },
+            { id: 'studio', label: 'Address & Socials', icon: MapPin },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id as typeof tab)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 min-h-[40px] ${
+                  tab === t.id
+                    ? 'bg-[#E53935] border-[#E53935] text-white'
+                    : 'bg-[#111114] border-white/10 text-[#A1A1AA] hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      {/* 1. ANALYTICS TAB */}
-      {tab === 'analytics' && (
+      {/* 1. ANALYTICS & STATISTICS TAB (Producer Read-Only View + Admin Full View) */}
+      {(tab === 'analytics' || isStatsOnlyProducer) && (
         <div className="space-y-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
@@ -733,82 +807,286 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
                 {formatMoney(totalRevenueUsd, 'UGX')}
               </p>
+              <p className="text-[11px] font-mono text-[#EF4444]">
+                ≈ {formatMoney(totalRevenueUsd, 'USD')}
+              </p>
             </div>
             <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
               <p className="text-xs text-[#A1A1AA]">Total Verified Sales</p>
               <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
                 {paidOrders.length}
               </p>
-            </div>
-            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
-              <p className="text-xs text-[#A1A1AA]">Published Beats</p>
-              <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
-                {beats.filter((b) => b.isPublished).length}
+              <p className="text-[11px] font-mono text-emerald-400">
+                {paidConversionPct.toFixed(1)}% paid conversion
               </p>
             </div>
             <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
-              <p className="text-xs text-[#A1A1AA]">Registered Customers</p>
+              <p className="text-xs text-[#A1A1AA]">Live Catalog Beats</p>
               <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+                {publishedBeatsCount}
+              </p>
+              <p className="text-[11px] font-mono text-[#A1A1AA]">
+                {soldBeatsCount} sold off market · {draftBeatsCount} draft
+              </p>
+            </div>
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Total Catalog Plays</p>
+              <p className="font-bold text-2xl font-mono tabular-nums text-[#F4F4F6]">
+                {totalPlays.toLocaleString()}
+              </p>
+              <p className="text-[11px] font-mono text-[#A1A1AA]">
+                Avg {beats.length > 0 ? Math.round(totalPlays / beats.length).toLocaleString() : 0} plays / beat
+              </p>
+            </div>
+          </div>
+
+          {/* Secondary Metric Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Registered Customers</p>
+              <p className="font-bold text-xl font-mono tabular-nums text-[#F4F4F6]">
                 {customers.length}
+              </p>
+            </div>
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Average Order Value</p>
+              <p className="font-bold text-xl font-mono tabular-nums text-[#F4F4F6]">
+                {formatMoney(avgOrderUsd, 'UGX')}
+              </p>
+            </div>
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Pending Pipeline</p>
+              <p className="font-bold text-xl font-mono tabular-nums text-amber-300">
+                {pendingOrders.length} orders
+              </p>
+              {!isStatsOnlyProducer && (
+                <p className="text-[11px] font-mono text-[#A1A1AA]">
+                  {formatMoney(pendingRevenueUsd, 'UGX')} pending
+                </p>
+              )}
+            </div>
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 space-y-1">
+              <p className="text-xs text-[#A1A1AA]">Unique Buyers</p>
+              <p className="font-bold text-xl font-mono tabular-nums text-emerald-400">
+                {uniqueBuyerCount}
               </p>
             </div>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
+            {/* Popular Beats Leaderboard */}
             <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-4">
               <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Popular Beats</h2>
-              <div className="space-y-3">
-                {popularBeats.map((b, idx) => (
-                  <div
-                    key={b.id}
-                    className="flex items-center justify-between py-2 border-b border-white/[0.06] last:border-none"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-xs text-[#EF4444] w-5">0{idx + 1}</span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#F4F4F6] truncate">{b.title}</p>
-                        <p className="text-xs text-[#A1A1AA]">{b.genre} · {b.bpm} BPM</p>
+              <div className="space-y-3.5">
+                {popularBeats.map((b, idx) => {
+                  const pct = Math.max(4, Math.round((Number(b.plays || 0) / maxBeatPlays) * 100));
+                  return (
+                    <div key={b.id} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="font-mono text-xs text-[#EF4444] w-5 shrink-0">
+                            0{idx + 1}
+                          </span>
+                          <div className="w-9 h-9 rounded-md overflow-hidden bg-[#17171C] border border-white/10 shrink-0">
+                            <BeatArtwork beat={b} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#F4F4F6] truncate">{b.title}</p>
+                            <p className="text-xs text-[#A1A1AA]">
+                              {b.genre} · {b.bpm} BPM
+                              {b.isExclusiveSold ? ' · Sold' : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono tabular-nums text-xs text-[#D4D4D8] shrink-0">
+                          {b.plays.toLocaleString()} plays
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full bg-[#0A0A0C] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#E53935] rounded-full transition-all duration-500"
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums text-xs text-[#D4D4D8]">
-                      {b.plays.toLocaleString()} plays
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
+            {/* Genre Performance */}
             <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-4">
-              <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Recent Orders</h2>
-              {orders.length === 0 ? (
-                <p className="text-sm text-[#A1A1AA]">No customer orders yet.</p>
+              <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Genre Performance</h2>
+              {genreStats.length === 0 ? (
+                <p className="text-sm text-[#A1A1AA]">No beat genres in catalog yet.</p>
               ) : (
-                <div className="space-y-3">
-                  {orders.slice(0, 5).map((o) => (
-                    <div
-                      key={o.id}
-                      className="flex items-center justify-between py-2 border-b border-white/[0.06] last:border-none text-sm"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium text-[#F4F4F6] truncate">{o.customerName}</p>
-                        <p className="text-xs text-[#A1A1AA] font-mono">
-                          {o.paymentProvider} · {o.status}
-                        </p>
+                <div className="space-y-3.5">
+                  {genreStats.map((g) => {
+                    const share = totalPlays > 0 ? Math.round((g.plays / totalPlays) * 100) : 0;
+                    return (
+                      <div key={g.genre} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-semibold text-[#F4F4F6]">
+                            {g.genre}{' '}
+                            <span className="text-xs font-mono text-[#A1A1AA]">
+                              ({g.count} beat{g.count === 1 ? '' : 's'})
+                            </span>
+                          </span>
+                          <span className="font-mono tabular-nums text-xs text-[#D4D4D8]">
+                            {g.plays.toLocaleString()} plays · {share}%
+                          </span>
+                        </div>
+                        <div className="h-2 w-full bg-[#0A0A0C] rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-[#3B82F6] rounded-full transition-all duration-500"
+                            style={{ width: `${Math.max(g.plays > 0 ? 4 : 0, share)}%` }}
+                          />
+                        </div>
                       </div>
-                      <span className="font-mono tabular-nums font-semibold text-[#F4F4F6]">
-                        {formatMoney(o.total, o.currency)}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           </div>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            {/* Catalog Readiness & Order Status Summary (Aggregate, zero customer PII) */}
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-5">
+              <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
+                Catalog &amp; Order Summary
+              </h2>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="bg-[#0A0A0C] border border-white/[0.06] rounded-lg p-3">
+                  <p className="text-[#A1A1AA]">Average BPM</p>
+                  <p className="font-mono font-bold text-base text-[#F4F4F6] mt-0.5">{avgBpm}</p>
+                </div>
+                <div className="bg-[#0A0A0C] border border-white/[0.06] rounded-lg p-3">
+                  <p className="text-[#A1A1AA]">WAV / Stems Ready</p>
+                  <p className="font-mono font-bold text-base text-[#F4F4F6] mt-0.5">
+                    {wavReadyCount} / {stemsReadyCount}
+                  </p>
+                </div>
+                <div className="bg-[#0A0A0C] border border-white/[0.06] rounded-lg p-3">
+                  <p className="text-[#A1A1AA]">Approved Orders</p>
+                  <p className="font-mono font-bold text-base text-emerald-400 mt-0.5">
+                    {orderStatusCounts.paid}
+                  </p>
+                </div>
+                <div className="bg-[#0A0A0C] border border-white/[0.06] rounded-lg p-3">
+                  <p className="text-[#A1A1AA]">Awaiting Review</p>
+                  <p className="font-mono font-bold text-base text-amber-300 mt-0.5">
+                    {orderStatusCounts.paymentSent + orderStatusCounts.awaiting + orderStatusCounts.requested}
+                  </p>
+                </div>
+              </div>
+
+              {licenseMixStats.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">
+                    Licenses Sold Breakdown
+                  </p>
+                  <div className="space-y-1.5">
+                    {licenseMixStats.map((lic) => (
+                      <div
+                        key={lic.name}
+                        className="flex items-center justify-between text-xs py-1"
+                      >
+                        <span className="text-[#D4D4D8]">{lic.name}</span>
+                        <span className="font-mono font-bold text-[#F4F4F6]">
+                          {lic.count} sold
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Admin-Only Recent Orders (Hidden from Producers so they see ONLY statistics) */}
+            {!isStatsOnlyProducer ? (
+              <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display font-bold text-lg text-[#F4F4F6]">Recent Orders</h2>
+                  {isDeveloperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setTab('calculator')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-[#EF4444] border border-[#E53935]/30 rounded-lg"
+                    >
+                      <Calculator className="w-3.5 h-3.5" />
+                      <span>Calculate</span>
+                    </button>
+                  )}
+                </div>
+                {orders.length === 0 ? (
+                  <p className="text-sm text-[#A1A1AA]">No customer orders yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {orders.slice(0, 5).map((o) => (
+                      <div
+                        key={o.id}
+                        className="flex items-center justify-between py-2 border-b border-white/[0.06] last:border-none text-sm"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium text-[#F4F4F6] truncate">{o.customerName}</p>
+                          <p className="text-xs text-[#A1A1AA] font-mono">
+                            {o.paymentProvider} · {o.status}
+                          </p>
+                        </div>
+                        <span className="font-mono tabular-nums font-semibold text-[#F4F4F6]">
+                          {formatMoney(o.total, o.currency)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-6 space-y-4 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#3B82F6]">
+                    Producer Access Level
+                  </p>
+                  <h2 className="font-display font-bold text-lg text-[#F4F4F6]">
+                    Statistics-Only Mode
+                  </h2>
+                  <p className="text-sm text-[#A1A1AA]">
+                    Your account has read-only access to studio catalog and sales statistics. Management controls, beat uploads, pricing, customer orders, and business calculators are managed by the Admin.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs font-mono pt-3 border-t border-white/[0.06]">
+                  <div>
+                    <p className="text-[#A1A1AA]">Failed / Canceled</p>
+                    <p className="text-[#F4F4F6] font-bold text-base mt-0.5">
+                      {orderStatusCounts.failed}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[#A1A1AA]">Total Orders</p>
+                    <p className="text-[#F4F4F6] font-bold text-base mt-0.5">
+                      {orders.length}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
+      {/* ADMIN-ONLY BUSINESS CALCULATOR TAB */}
+      {tab === 'calculator' && isDeveloperAdmin && (
+        <AdminBusinessCalculator
+          beats={beats}
+          licenses={licenses}
+          orders={orders}
+          discounts={discounts}
+        />
+      )}
+
       {/* 2. BEATS & UPLOAD TAB */}
-      {tab === 'beats' && (
+      {tab === 'beats' && !isStatsOnlyProducer && (
         <div className="space-y-10">
           <BeatUploadStudio
             user={user}
@@ -977,7 +1255,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       )}
 
       {/* 3. LICENSES TAB */}
-      {tab === 'licenses' && (
+      {tab === 'licenses' && !isStatsOnlyProducer && (
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 min-w-0 space-y-3">
             {licenses.map((lic) => (
@@ -1091,7 +1369,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       )}
 
       {/* 4. ORDERS & CUSTOMERS TAB */}
-      {tab === 'orders' && (
+      {tab === 'orders' && !isStatsOnlyProducer && (
         <div className="space-y-8">
           <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08]">
@@ -1199,7 +1477,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       )}
 
       {/* 4A. BEAT PURCHASE HISTORY TAB */}
-      {tab === 'history' && (
+      {tab === 'history' && !isStatsOnlyProducer && (
         <div className="tab-fade-3d space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5">
@@ -1609,7 +1887,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       )}
 
       {/* 5. DISCOUNTS TAB */}
-      {tab === 'discounts' && (
+      {tab === 'discounts' && !isStatsOnlyProducer && (
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={handleCreateDiscount}
@@ -1931,7 +2209,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       )}
 
       {/* 7. STUDIO ADDRESS & SOCIAL MEDIA LINKS TAB */}
-      {tab === 'studio' && (
+      {tab === 'studio' && !isStatsOnlyProducer && (
         <form
           onSubmit={handleSaveStudioInfo}
           className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 sm:p-8 space-y-8"
@@ -2102,7 +2380,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         </form>
       )}
 
-      {tab === 'studio' && (
+      {tab === 'studio' && !isStatsOnlyProducer && (
         <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-7 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
             <div className="space-y-1">

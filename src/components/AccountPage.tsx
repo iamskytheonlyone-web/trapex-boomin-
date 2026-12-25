@@ -401,7 +401,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {(isCashier || isAdmin) && onNavigate && (
+          {isCashier && onNavigate && (
             <button
               type="button"
               onClick={() => onNavigate('cashier')}
@@ -418,7 +418,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white rounded-lg transition-colors min-h-[42px]"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{isDeveloperAdmin ? 'Admin Studio' : 'Producer Studio'}</span>
+              <span>{isDeveloperAdmin ? 'Admin Studio' : 'Producer Stats'}</span>
             </button>
           )}
           <button
