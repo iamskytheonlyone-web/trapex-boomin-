@@ -6,8 +6,10 @@ import {
   Copy,
   Download,
   FileText,
+  History,
   LogIn,
   LogOut,
+  Search,
   Send,
   ShieldCheck,
   Upload,
@@ -77,6 +79,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const [paymentActionError, setPaymentActionError] = useState('');
   const [uploadingDp, setUploadingDp] = useState(false);
   const [dpUploadError, setDpUploadError] = useState('');
+  const [beatHistorySearch, setBeatHistorySearch] = useState('');
 
   const handleUploadProfileDp = async (file: File | undefined) => {
     if (!file || !user) return;
@@ -314,6 +317,45 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   const paidOrders = orders.filter((o) => o.status === 'paid');
 
+  const formatPurchaseDate = (value: unknown): string => {
+    if (!value) return '—';
+    try {
+      const maybeTs = value as { toDate?: () => Date; seconds?: number };
+      const date =
+        typeof maybeTs.toDate === 'function'
+          ? maybeTs.toDate()
+          : typeof maybeTs.seconds === 'number'
+            ? new Date(maybeTs.seconds * 1000)
+            : new Date(String(value));
+      if (Number.isNaN(date.getTime())) return '—';
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    } catch {
+      return '—';
+    }
+  };
+
+  const myBeatHistory = paidOrders.flatMap((order) =>
+    order.items.map((item, idx) => ({
+      key: `${order.id}-${item.beatId}-${idx}`,
+      order,
+      item,
+      formats: item.formats && item.formats.length > 0 ? item.formats : ['MP3'],
+      price: Number(item.price || order.total || 0),
+      dateLabel: formatPurchaseDate(order.updatedAt || order.createdAt),
+    }))
+  );
+
+  const filteredMyBeatHistory = myBeatHistory.filter(({ order, item }) => {
+    const q = beatHistorySearch.trim().toLowerCase();
+    if (!q) return true;
+    const hay = `${item.beatTitle} ${item.licenseName} ${item.genre || ''} ${order.id} ${order.paymentReference || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+
   const roleTitle = isDeveloperAdmin
     ? 'Developer Admin Account'
     : producerRole === 'main'
@@ -531,7 +573,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       {/* Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {[
-          { id: 'downloads', label: `Purchased Beats (${paidOrders.reduce((s, o) => s + o.items.length, 0)})` },
+          { id: 'downloads', label: `My Beat History (${myBeatHistory.length})` },
           { id: 'orders', label: `Order History (${orders.length})` },
           { id: 'licenses', label: 'My Licenses' },
           { id: 'profile', label: 'Edit Profile' },
@@ -553,51 +595,109 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
       {/* Tab Content */}
       {tab === 'downloads' && (
-        <div className="space-y-4">
-          {paidOrders.length === 0 ? (
+        <div className="tab-fade-3d space-y-4">
+          {myBeatHistory.length === 0 ? (
             <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-10 text-center space-y-2">
-              <p className="font-display font-bold text-lg text-[#F4F4F6]">No verified beat downloads yet</p>
+              <History className="w-7 h-7 text-[#EF4444] mx-auto" />
+              <p className="font-display font-bold text-lg text-[#F4F4F6]">No purchased beats in your history yet</p>
               <p className="text-sm text-[#A1A1AA]">
-                Once an approved studio cashier verifies your manual payment, your MP3, WAV, and STEM archives appear here immediately.
+                Once an approved studio cashier verifies your payment, every beat you purchased appears here with its receipt details and instant downloads.
               </p>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 gap-4">
-              {paidOrders.flatMap((order) =>
-                order.items.map((item) => (
-                  <div
-                    key={`${order.id}-${item.beatId}`}
-                    className="bg-[#111114] border border-white/[0.08] rounded-xl p-5 space-y-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-mono text-[#EF4444]">
-                          {item.licenseName} · Order #{order.id.slice(-8)}
-                        </p>
-                        <h3 className="font-display font-bold text-lg text-[#F4F4F6]">{item.beatTitle}</h3>
-                      </div>
-                      <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Verified
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {(item.formats && item.formats.length > 0 ? item.formats : ['MP3']).map((fmt) => (
-                        <button
-                          key={fmt}
-                          type="button"
-                          onClick={() => onDownloadFile(order, item.beatId, fmt.toLowerCase() as 'mp3' | 'wav' | 'stems')}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Download {fmt}</span>
-                        </button>
-                      ))}
-                    </div>
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs font-mono text-[#A1A1AA]">
+                  Showing <span className="text-[#F4F4F6] font-semibold">{filteredMyBeatHistory.length}</span> of{' '}
+                  {myBeatHistory.length} purchased {myBeatHistory.length === 1 ? 'beat' : 'beats'}
+                </p>
+                {myBeatHistory.length > 1 && (
+                  <div className="relative sm:w-72">
+                    <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      value={beatHistorySearch}
+                      onChange={(e) => setBeatHistorySearch(e.target.value)}
+                      placeholder="Search your purchased beats..."
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-[#111114] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#E53935] focus:outline-none min-h-[40px]"
+                    />
                   </div>
-                ))
+                )}
+              </div>
+
+              {filteredMyBeatHistory.length === 0 ? (
+                <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-8 text-center text-sm text-[#A1A1AA]">
+                  No purchased beats matched &ldquo;{beatHistorySearch}&rdquo;.
+                </div>
+              ) : (
+                <div className="grid md:grid-cols-2 gap-4">
+                  {filteredMyBeatHistory.map(({ key, order, item, formats, price, dateLabel }) => (
+                    <div
+                      key={key}
+                      className="bg-[#111114] border border-white/[0.08] hover:border-[#E53935]/40 transition-colors rounded-xl p-5 space-y-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          {item.artworkUrl && (
+                            <img
+                              src={item.artworkUrl}
+                              alt={item.beatTitle}
+                              className="w-12 h-12 rounded-lg object-cover border border-white/10 shrink-0 bg-[#0A0A0C]"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-xs font-mono text-[#EF4444] truncate">
+                              {item.licenseName} · Order #{order.id.slice(-8)}
+                            </p>
+                            <h3 className="font-display font-bold text-lg text-[#F4F4F6] truncate">
+                              {item.beatTitle}
+                            </h3>
+                            {(item.genre || item.bpm || item.musicalKey) && (
+                              <p className="text-[11px] font-mono text-[#A1A1AA] truncate">
+                                {[item.genre, item.bpm ? `${item.bpm} BPM` : '', item.musicalKey]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 space-y-0.5">
+                          <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Purchased
+                          </span>
+                          <p className="font-mono tabular-nums text-sm font-semibold text-[#F4F4F6]">
+                            {formatMoney(price, order.currency)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#A1A1AA] pt-2 border-t border-white/[0.06]">
+                        <span className="capitalize">
+                          {order.paymentProvider.replace('_', ' ')}
+                          {order.paymentReference ? ` · Ref: ${order.paymentReference}` : ''}
+                        </span>
+                        <span>{dateLabel}</span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {formats.map((fmt) => (
+                          <button
+                            key={fmt}
+                            type="button"
+                            onClick={() => onDownloadFile(order, item.beatId, fmt.toLowerCase() as 'mp3' | 'wav' | 'stems')}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-lg transition-colors min-h-[38px]"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Download {fmt}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
-            </div>
+            </>
           )}
         </div>
       )}

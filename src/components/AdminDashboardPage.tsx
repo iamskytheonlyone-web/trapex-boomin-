@@ -5,12 +5,14 @@ import {
   Database,
   DollarSign,
   Edit3,
+  History,
   KeyRound,
   Lock,
   Mail,
   MapPin,
   Music,
   RefreshCw,
+  Search,
   ShieldCheck,
   Tag,
   Trash2,
@@ -95,8 +97,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onOpenCashierDesk,
 }) => {
   const [tab, setTab] = useState<
-    'analytics' | 'beats' | 'licenses' | 'orders' | 'access' | 'accounts' | 'discounts' | 'studio'
+    'analytics' | 'beats' | 'licenses' | 'orders' | 'history' | 'access' | 'accounts' | 'discounts' | 'studio'
   >(initialTab);
+  const [historySearch, setHistorySearch] = useState('');
   const [seeding, setSeeding] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [cashierEmail, setCashierEmail] = useState('');
@@ -161,7 +164,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   // License Edit State
   const [editingLic, setEditingLic] = useState<LicensePackage | null>(null);
-  const [editingLicUgx, setEditingLicUgx] = useState(100000);
+  const [editingLicUgx, setEditingLicUgx] = useState<string>('100000');
+  const parseLicUgx = (raw: string): number => {
+    const cleaned = String(raw || '').replace(/,/g, '').trim();
+    const num = Number(cleaned);
+    return Number.isFinite(num) && num >= 0 ? num : 0;
+  };
 
   const handleSaveStudioInfo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,6 +303,64 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   const paidOrders = orders.filter((o) => o.status === 'paid');
   const totalRevenueUsd = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+  const formatOrderDate = (value: unknown): string => {
+    if (!value) return '—';
+    try {
+      const maybeTs = value as { toDate?: () => Date; seconds?: number };
+      const date =
+        typeof maybeTs.toDate === 'function'
+          ? maybeTs.toDate()
+          : typeof maybeTs.seconds === 'number'
+            ? new Date(maybeTs.seconds * 1000)
+            : new Date(String(value));
+      if (Number.isNaN(date.getTime())) return '—';
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    } catch {
+      return '—';
+    }
+  };
+
+  const beatHistoryEntries = paidOrders.flatMap((order) =>
+    order.items.map((item, idx) => {
+      const catalogBeat = beats.find((b) => b.id === item.beatId);
+      return {
+        key: `${order.id}-${item.beatId}-${idx}`,
+        orderId: order.id,
+        beatId: item.beatId,
+        beatTitle: item.beatTitle || catalogBeat?.title || item.beatId,
+        genre: item.genre || catalogBeat?.genre || '',
+        bpm: item.bpm || catalogBeat?.bpm || 0,
+        musicalKey: item.musicalKey || catalogBeat?.musicalKey || '',
+        licenseName: item.licenseName,
+        formats: item.formats && item.formats.length > 0 ? item.formats : ['MP3'],
+        price: Number(item.price || order.total || 0),
+        currency: order.currency,
+        customerName: order.customerName || 'Customer',
+        customerEmail: order.customerEmail || '',
+        payerPhone: order.payerPhone || '',
+        paymentProvider: order.paymentProvider,
+        paymentReference: order.paymentReference || '',
+        approvedBy: order.approvedBy || '',
+        dateLabel: formatOrderDate(order.updatedAt || order.createdAt),
+      };
+    })
+  );
+
+  const uniqueBuyerCount = new Set(
+    paidOrders.map((o) => (o.customerEmail || o.userId || o.customerName).toLowerCase())
+  ).size;
+
+  const filteredBeatHistory = beatHistoryEntries.filter((entry) => {
+    const q = historySearch.trim().toLowerCase();
+    if (!q) return true;
+    const hay = `${entry.beatTitle} ${entry.customerName} ${entry.customerEmail} ${entry.payerPhone} ${entry.licenseName} ${entry.paymentReference} ${entry.orderId} ${entry.approvedBy}`.toLowerCase();
+    return hay.includes(q);
+  });
   const popularBeats = [...beats].sort((a, b) => b.plays - a.plays).slice(0, 5);
 
   const handleSeedFirestore = async () => {
@@ -363,7 +429,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     e.preventDefault();
     if (!editingLic) return;
     try {
-      const normalizedPrice = Math.max(1, Math.min(50000, ugxToUsd(editingLicUgx || 100000)));
+      const normalizedPrice = Math.max(0, Math.min(50000, ugxToUsd(parseLicUgx(editingLicUgx))));
       await setDoc(doc(db, 'licenses', editingLic.id), {
         ...editingLic,
         price: normalizedPrice,
@@ -621,6 +687,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           { id: 'beats', label: 'Beats & Audio Uploads', icon: Music },
           { id: 'licenses', label: 'Licenses & Pricing', icon: DollarSign },
           { id: 'orders', label: 'Orders & Customers', icon: Users },
+          { id: 'history', label: `Beat History (${beatHistoryEntries.length})`, icon: History },
           ...(isDeveloperAdmin
             ? [
                 {
@@ -930,7 +997,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     type="button"
                     onClick={() => {
                       setEditingLic({ ...lic });
-                      setEditingLicUgx(usdToUgx(lic.price));
+                      setEditingLicUgx(String(usdToUgx(lic.price)));
                     }}
                     className="px-3.5 py-2 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-white border border-white/10 rounded-lg min-h-[40px]"
                   >
@@ -952,17 +1019,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               <div className="space-y-1.5">
                 <label className="text-xs text-[#A1A1AA]">Price (UGX)</label>
                 <input
-                  type="number"
-                  min={3700}
-                  max={185000000}
-                  step={1000}
+                  type="text"
+                  inputMode="decimal"
                   required
+                  placeholder="Enter any price (e.g. 150000)"
                   value={editingLicUgx}
-                  onChange={(e) => setEditingLicUgx(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] font-mono"
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (/^[0-9,.\s]*$/.test(next)) {
+                      setEditingLicUgx(next);
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] font-mono outline-none"
                 />
                 <p className="text-[11px] font-mono text-[#EF4444]">
-                  ≈ {formatMoney(ugxToUsd(editingLicUgx || 0), 'USD')}
+                  ≈ {formatMoney(ugxToUsd(parseLicUgx(editingLicUgx)), 'USD')}
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -1037,10 +1108,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       {formatMoney(o.total, o.currency)}
                     </span>
                   </div>
-                  <p className="font-medium text-[#F4F4F6] truncate">{o.customerName}</p>
+                  <p className="font-semibold text-[#F4F4F6] truncate">
+                    {o.items.map((i) => `${i.beatTitle} (${i.licenseName})`).join(', ')}
+                  </p>
+                  <p className="font-medium text-[#D4D4D8] truncate">{o.customerName}</p>
                   <p className="text-xs text-[#A1A1AA] truncate">{o.customerEmail}</p>
                   <div className="flex items-center justify-between text-xs pt-1">
-                    <span className="capitalize text-[#A1A1AA]">{o.paymentProvider}</span>
+                    <span className="capitalize text-[#A1A1AA]">{o.paymentProvider.replace('_', ' ')}</span>
                     <span className="capitalize font-mono text-[#D4D4D8]">{o.status}</span>
                   </div>
                 </div>
@@ -1052,6 +1126,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
                   <tr>
                     <th className="px-4 py-3">Order</th>
+                    <th className="px-4 py-3">Beat(s)</th>
                     <th className="px-4 py-3">Customer</th>
                     <th className="px-4 py-3">Provider</th>
                     <th className="px-4 py-3">Status</th>
@@ -1062,11 +1137,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   {orders.map((o) => (
                     <tr key={o.id}>
                       <td className="px-4 py-3 font-mono text-xs">{o.id}</td>
+                      <td className="px-4 py-3 text-xs text-[#F4F4F6]">
+                        {o.items.map((i) => `${i.beatTitle} (${i.licenseName})`).join(', ')}
+                      </td>
                       <td className="px-4 py-3">
                         <p className="text-[#F4F4F6]">{o.customerName}</p>
                         <p className="text-xs text-[#A1A1AA]">{o.customerEmail}</p>
                       </td>
-                      <td className="px-4 py-3 capitalize text-[#A1A1AA]">{o.paymentProvider}</td>
+                      <td className="px-4 py-3 capitalize text-[#A1A1AA]">{o.paymentProvider.replace('_', ' ')}</td>
                       <td className="px-4 py-3 capitalize text-xs font-mono text-[#D4D4D8]">{o.status}</td>
                       <td className="px-4 py-3 text-right font-mono tabular-nums">
                         {formatMoney(o.total, o.currency)}
@@ -1116,6 +1194,173 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 ))
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4A. BEAT PURCHASE HISTORY TAB */}
+      {tab === 'history' && (
+        <div className="tab-fade-3d space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5">
+              <p className="text-xs text-[#A1A1AA]">Beats Purchased</p>
+              <p className="font-mono tabular-nums text-2xl font-bold text-[#F4F4F6] mt-1">
+                {beatHistoryEntries.length}
+              </p>
+            </div>
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5">
+              <p className="text-xs text-[#A1A1AA]">Unique Buyers</p>
+              <p className="font-mono tabular-nums text-2xl font-bold text-[#F4F4F6] mt-1">
+                {uniqueBuyerCount}
+              </p>
+            </div>
+            <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-5">
+              <p className="text-xs text-[#A1A1AA]">Approved Orders</p>
+              <p className="font-mono tabular-nums text-2xl font-bold text-emerald-400 mt-1">
+                {paidOrders.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden">
+            <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-base text-[#F4F4F6]">
+                  Beat Purchase History ({filteredBeatHistory.length})
+                </h2>
+                <p className="text-xs text-[#A1A1AA]">
+                  Every approved beat bought by customers, including buyer details, license tier, and payment reference.
+                </p>
+              </div>
+              <div className="relative sm:w-72">
+                <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Search beat, buyer, email, ref..."
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-[#0A0A0C] border border-white/10 rounded-lg text-[#F4F4F6] focus:border-[#E53935] focus:outline-none min-h-[40px]"
+                />
+              </div>
+            </div>
+
+            {filteredBeatHistory.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <History className="w-7 h-7 text-[#EF4444] mx-auto" />
+                <p className="font-semibold text-sm text-[#F4F4F6]">
+                  {beatHistoryEntries.length === 0
+                    ? 'No beats purchased yet'
+                    : 'No purchased beats match your search'}
+                </p>
+                <p className="text-xs text-[#A1A1AA]">
+                  As soon as a cashier approves a customer payment, the purchased beat and buyer record appear here.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Mobile History Cards */}
+                <div className="md:hidden divide-y divide-white/[0.06]">
+                  {filteredBeatHistory.map((entry) => (
+                    <div key={entry.key} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-[#F4F4F6] truncate">
+                            {entry.beatTitle}
+                          </p>
+                          <p className="text-[#EF4444] font-mono">
+                            {entry.licenseName} · {entry.formats.join('/')}
+                          </p>
+                        </div>
+                        <span className="font-mono tabular-nums font-semibold text-emerald-400 shrink-0">
+                          {formatMoney(entry.price, entry.currency)}
+                        </span>
+                      </div>
+                      <div className="space-y-0.5 text-[#D4D4D8]">
+                        <p className="font-medium">Buyer: {entry.customerName}</p>
+                        <p className="text-[#A1A1AA] truncate">{entry.customerEmail}</p>
+                        {entry.payerPhone && (
+                          <p className="font-mono text-[#A1A1AA]">Phone: {entry.payerPhone}</p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06] font-mono text-[11px] text-[#A1A1AA]">
+                        <span className="capitalize">
+                          {entry.paymentProvider.replace('_', ' ')}
+                          {entry.paymentReference ? ` · ${entry.paymentReference}` : ''}
+                        </span>
+                        <span>{entry.dateLabel}</span>
+                      </div>
+                      {entry.approvedBy && (
+                        <p className="text-[11px] font-mono text-emerald-400">
+                          Approved by {entry.approvedBy}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop History Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-white/[0.08] text-xs font-mono uppercase text-[#A1A1AA]">
+                      <tr>
+                        <th className="px-4 py-3">Beat</th>
+                        <th className="px-4 py-3">Customer</th>
+                        <th className="px-4 py-3">License &amp; Files</th>
+                        <th className="px-4 py-3">Payment / Ref</th>
+                        <th className="px-4 py-3">Date</th>
+                        <th className="px-4 py-3 text-right">Price</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {filteredBeatHistory.map((entry) => (
+                        <tr key={entry.key} className="hover:bg-white/[0.02]">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[#F4F4F6]">{entry.beatTitle}</p>
+                            <p className="text-[11px] font-mono text-[#A1A1AA]">
+                              {[entry.genre, entry.bpm ? `${entry.bpm} BPM` : '', entry.musicalKey]
+                                .filter(Boolean)
+                                .join(' · ') || entry.beatId}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="text-[#F4F4F6] font-medium">{entry.customerName}</p>
+                            <p className="text-xs text-[#A1A1AA]">{entry.customerEmail}</p>
+                            {entry.payerPhone && (
+                              <p className="text-[11px] font-mono text-[#A1A1AA]">{entry.payerPhone}</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="text-[#F4F4F6] text-xs font-medium">{entry.licenseName}</p>
+                            <p className="text-[11px] font-mono text-[#EF4444]">
+                              {entry.formats.join(' / ')}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            <p className="capitalize text-[#D4D4D8]">
+                              {entry.paymentProvider.replace('_', ' ')}
+                            </p>
+                            <p className="text-[11px] font-mono text-[#A1A1AA]">
+                              {entry.paymentReference || entry.orderId}
+                            </p>
+                            {entry.approvedBy && (
+                              <p className="text-[10px] font-mono text-emerald-400">
+                                Approved: {entry.approvedBy}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-xs font-mono text-[#A1A1AA] whitespace-nowrap">
+                            {entry.dateLabel}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums font-semibold text-emerald-400 whitespace-nowrap">
+                            {formatMoney(entry.price, entry.currency)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

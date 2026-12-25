@@ -92,7 +92,7 @@ service cloud.firestore {
       data.bpm is number && data.bpm >= 40 && data.bpm <= 240 &&
       data.musicalKey is string && data.musicalKey.size() >= 1 && data.musicalKey.size() <= 24 &&
       data.durationSec is number && data.durationSec >= 10 && data.durationSec <= 900 &&
-      data.basePrice is number && data.basePrice >= 1 && data.basePrice <= 50000 &&
+      data.basePrice is number && data.basePrice >= 0 && data.basePrice <= 50000 &&
       data.artworkUrl is string && data.artworkUrl.size() <= 500 &&
       data.previewUrl is string && data.previewUrl.size() >= 1 && data.previewUrl.size() <= 500 &&
       (!('mood' in data) || (data.mood is string && data.mood.size() <= 60)) &&
@@ -127,7 +127,7 @@ service cloud.firestore {
       data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
       data.tierKey in ['mp3', 'wav', 'trackout', 'unlimited', 'exclusive'] &&
       data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160 &&
-      data.price is number && data.price >= 1 && data.price <= 50000 &&
+      data.price is number && data.price >= 0 && data.price <= 50000 &&
       data.formats is list && data.formats.size() >= 1 && data.formats.size() <= 5 &&
       data.formats[0] is string && data.formats[0].size() <= 16 &&
       data.features is list && data.features.size() >= 1 && data.features.size() <= 12 &&

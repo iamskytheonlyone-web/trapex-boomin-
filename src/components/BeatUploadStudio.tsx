@@ -87,7 +87,13 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   const [bpm, setBpm] = useState(140);
   const [musicalKey, setMusicalKey] = useState('C# Minor');
   const [durationSec, setDurationSec] = useState(175);
-  const [priceUgx, setPriceUgx] = useState(100000);
+  const [priceUgx, setPriceUgx] = useState('100000');
+  const parsePriceUgx = (raw: string): number => {
+    const cleaned = String(raw || '').replace(/,/g, '').trim();
+    const num = Number(cleaned);
+    return Number.isFinite(num) && num >= 0 ? num : 0;
+  };
+  const numericPriceUgx = parsePriceUgx(priceUgx);
   const [tags, setTags] = useState<string[]>(['Dark 808', 'Club Anthem']);
   const [tagInput, setTagInput] = useState('');
 
@@ -173,7 +179,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       setBpm(editingBeat.bpm);
       setMusicalKey(editingBeat.musicalKey);
       setDurationSec(editingBeat.durationSec || 175);
-      setPriceUgx(usdToUgx(editingBeat.basePrice || ugxToUsd(100000)));
+      setPriceUgx(String(usdToUgx(editingBeat.basePrice ?? ugxToUsd(100000))));
       setTags(editingBeat.tags || []);
       setArtworkUrl(editingBeat.artworkUrl || '');
       const hydratedPremiere = isCustomPremiereUrl(editingBeat.previewUrl)
@@ -212,7 +218,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     setBpm(140);
     setMusicalKey('C# Minor');
     setDurationSec(175);
-    setPriceUgx(100000);
+    setPriceUgx('100000');
     setTags(['Dark 808', 'Club Anthem']);
     setTagInput('');
     setArtworkUrl('');
@@ -435,7 +441,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     bpm: Number(bpm) || 140,
     musicalKey: musicalKey.trim() || 'C# Minor',
     durationSec: Number(durationSec) || 175,
-    basePrice: Math.max(1, Math.min(50000, ugxToUsd(priceUgx || 100000))),
+    basePrice: Math.max(0, Math.min(50000, ugxToUsd(numericPriceUgx))),
     artworkUrl: artworkUrl.trim(),
     previewUrl,
     mood: mood.trim(),
@@ -537,7 +543,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       bpm: Math.max(40, Math.min(240, Number(bpm) || 140)),
       musicalKey: (musicalKey.trim() || 'C# Minor').slice(0, 24),
       durationSec: Math.max(10, Math.min(900, Number(durationSec) || 175)),
-      basePrice: Math.max(1, Math.min(50000, ugxToUsd(priceUgx || 100000))),
+      basePrice: Math.max(0, Math.min(50000, ugxToUsd(numericPriceUgx))),
       artworkUrl: artworkUrl.trim().slice(0, 500),
       previewUrl: finalPreviewUrl,
       mood: mood.trim().slice(0, 60),
@@ -948,17 +954,21 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
               </label>
               <input
                 id="studio-price"
-                type="number"
-                min={3700}
-                max={185000000}
-                step={1000}
+                type="text"
+                inputMode="decimal"
                 required
+                placeholder="Enter any price (e.g. 50000 or 125000)"
                 value={priceUgx}
-                onChange={(e) => setPriceUgx(Number(e.target.value))}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (/^[0-9,.\s]*$/.test(next)) {
+                    setPriceUgx(next);
+                  }
+                }}
                 className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] rounded-lg text-[#F4F4F6] font-mono outline-none"
               />
               <p className="text-[11px] font-mono text-[#EF4444]">
-                ≈ {formatMoney(ugxToUsd(priceUgx || 0), 'USD')}
+                ≈ {formatMoney(ugxToUsd(numericPriceUgx), 'USD')}
               </p>
             </div>
           </div>

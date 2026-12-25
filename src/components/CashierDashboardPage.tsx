@@ -305,7 +305,7 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
             { id: 'requested', label: `Requests (${requestedCount})` },
             { id: 'awaiting_payment', label: `Awaiting Money (${awaitingCount})` },
             { id: 'payment_sent', label: `Money Sent (${sentCount})` },
-            { id: 'paid', label: `Unlocked (${paidCount})` },
+            { id: 'paid', label: `Beat History (${paidCount})` },
             { id: 'failed', label: 'Declined' },
             { id: 'all', label: `All (${orders.length})` },
           ].map((tab) => (
