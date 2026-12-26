@@ -1154,6 +1154,23 @@ export default function App() {
             onBeatDeleted={(beatId) => {
               setBeats((prev) => prev.filter((b) => b.id !== beatId));
             }}
+            onOrdersReset={(restoredBeatIds) => {
+              setOrders([]);
+              setAllOrders([]);
+              prevBuyerStatusesRef.current = {};
+              prevStaffStatusesRef.current = {};
+              if (restoredBeatIds.length > 0) {
+                const restoredSet = new Set(restoredBeatIds);
+                setBeats((prev) =>
+                  prev.map((b) =>
+                    restoredSet.has(b.id)
+                      ? { ...b, isExclusiveSold: false, exclusiveOrderId: '' }
+                      : b
+                  )
+                );
+              }
+              showToast('Order history reset! Ready for live business.');
+            }}
             onOpenCashierDesk={() => navigateTo('cashier')}
           />
         )}

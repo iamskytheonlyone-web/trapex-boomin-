@@ -1574,6 +1574,23 @@ async function startServer() {
     res.json({ ok: true, producers: nextList });
   });
 
+  // Developer Admin: clear server-side verified order receipts to start live business
+  app.post('/api/admin/orders/reset', requireAdmin, (req: AuthedRequest, res) => {
+    const confirmText = typeof req.body?.confirm === 'string' ? req.body.confirm.trim() : '';
+    if (confirmText !== 'RESET') {
+      res.status(400).json({ error: 'Confirmation text RESET is required.' });
+      return;
+    }
+    try {
+      const existing = loadVerifiedReceipts();
+      const clearedCount = Object.keys(existing).length;
+      fs.writeFileSync(VERIFIED_ORDERS_FILE, JSON.stringify({}, null, 2), 'utf8');
+      res.json({ ok: true, clearedCount });
+    } catch {
+      res.status(500).json({ error: 'Failed to clear verified order receipts.' });
+    }
+  });
+
   // Manual payment verification by an approved Cashier or Developer Admin
   app.post('/api/cashier/verify-order', requireCashierOrAdmin, (req: AuthedRequest, res) => {
     const { orderId, userId, paymentProvider, paymentReference, amount, currency, items } = req.body || {};
