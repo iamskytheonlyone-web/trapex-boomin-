@@ -571,5 +571,15 @@ service cloud.firestore {
         allow delete: if isAdmin() && isValidId(audioId) && isValidId(chunkId);
       }
     }
+
+    match /systemFlags/{flagId} {
+      allow get: if isAdmin() && isValidId(flagId);
+      allow list, delete: if false;
+      allow create, update: if isDeveloperAdmin() && isValidId(flagId) &&
+        incoming().keys().hasAll(['done', 'updatedAt']) &&
+        incoming().keys().hasOnly(['done', 'updatedAt']) &&
+        incoming().done is bool &&
+        incoming().updatedAt == request.time;
+    }
   }
 }

@@ -10,6 +10,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
@@ -683,6 +684,102 @@ export default function App() {
     };
   }, [authReady, user, isAdmin, isDeveloperAdmin, isCashier, activePage]);
 
+  // Automatic one-time live-launch order reset (no button in UI; runs once when Developer Admin opens the app)
+  const autoResetStartedRef = useRef(false);
+  useEffect(() => {
+    if (!authReady || !user || !isDeveloperAdmin || autoResetStartedRef.current) return;
+    const activeUser = user;
+    let active = true;
+    autoResetStartedRef.current = true;
+
+    async function runOneTimeOrderReset() {
+      try {
+        const flagRef = doc(db, 'systemFlags', 'liveOrderReset20261226');
+        const flagSnap = await getDoc(flagRef);
+        if (!active || (flagSnap.exists() && flagSnap.data()?.done === true)) {
+          return;
+        }
+
+        // 1. Delete all existing test orders & nested chat messages
+        const orderSnap = await getDocs(collection(db, 'orders'));
+        for (const orderDoc of orderSnap.docs) {
+          const msgSnap = await getDocs(collection(db, 'orders', orderDoc.id, 'messages')).catch(
+            () => null
+          );
+          if (msgSnap && !msgSnap.empty) {
+            await Promise.allSettled(
+              msgSnap.docs.map((m) => deleteDoc(doc(db, 'orders', orderDoc.id, 'messages', m.id)))
+            );
+          }
+          await deleteDoc(doc(db, 'orders', orderDoc.id));
+        }
+
+        // 2. Restore any test-sold beats back to the live market
+        const beatsSnap = await getDocs(
+          query(collection(db, 'beats'), where('isExclusiveSold', '==', true), limit(100))
+        ).catch(() => null);
+        const restoredIds = new Set<string>();
+        if (beatsSnap && !beatsSnap.empty) {
+          for (const beatDoc of beatsSnap.docs) {
+            await updateDoc(doc(db, 'beats', beatDoc.id), {
+              isExclusiveSold: false,
+              exclusiveOrderId: '',
+              updatedAt: serverTimestamp(),
+            });
+            restoredIds.add(beatDoc.id);
+          }
+        }
+
+        // 3. Best-effort clear of Express local verified-orders.json
+        try {
+          const idToken = await activeUser.getIdToken();
+          await fetch('/api/admin/orders/reset', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ confirm: 'RESET' }),
+          });
+        } catch {
+          // Static hosting has no Express server
+        }
+
+        // 4. Mark complete permanently in Firestore so future live orders are never touched
+        await setDoc(flagRef, {
+          done: true,
+          updatedAt: serverTimestamp(),
+        });
+
+        if (!active) return;
+        setOrders([]);
+        setAllOrders([]);
+        prevBuyerStatusesRef.current = {};
+        prevStaffStatusesRef.current = {};
+        if (restoredIds.size > 0) {
+          setBeats((prev) =>
+            prev.map((b) =>
+              restoredIds.has(b.id) ? { ...b, isExclusiveSold: false, exclusiveOrderId: '' } : b
+            )
+          );
+        }
+        if (orderSnap.size > 0 || restoredIds.size > 0) {
+          showToast(
+            `Order history cleared (${orderSnap.size} removed). Store is fresh for live business!`
+          );
+        }
+      } catch (err) {
+        autoResetStartedRef.current = false;
+        console.error('One-time live order reset error:', err);
+      }
+    }
+
+    runOneTimeOrderReset();
+    return () => {
+      active = false;
+    };
+  }, [authReady, user, isDeveloperAdmin, showToast]);
+
   const handleSignIn = async (): Promise<User | null> => {
     try {
       return await signInWithGoogleAccount();
@@ -1153,23 +1250,6 @@ export default function App() {
             }}
             onBeatDeleted={(beatId) => {
               setBeats((prev) => prev.filter((b) => b.id !== beatId));
-            }}
-            onOrdersReset={(restoredBeatIds) => {
-              setOrders([]);
-              setAllOrders([]);
-              prevBuyerStatusesRef.current = {};
-              prevStaffStatusesRef.current = {};
-              if (restoredBeatIds.length > 0) {
-                const restoredSet = new Set(restoredBeatIds);
-                setBeats((prev) =>
-                  prev.map((b) =>
-                    restoredSet.has(b.id)
-                      ? { ...b, isExclusiveSold: false, exclusiveOrderId: '' }
-                      : b
-                  )
-                );
-              }
-              showToast('Order history reset! Ready for live business.');
             }}
             onOpenCashierDesk={() => navigateTo('cashier')}
           />

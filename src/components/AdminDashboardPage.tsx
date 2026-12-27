@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   BarChart3,
   Calculator,
   Check,
@@ -21,15 +20,7 @@ import {
   Users,
   Youtube,
 } from 'lucide-react';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import {
   Beat,
@@ -82,7 +73,6 @@ interface AdminDashboardPageProps {
   onProducersChange: (next: ProducerApproval[]) => void;
   onBeatSaved: (beat: Beat) => void;
   onBeatDeleted: (beatId: string) => void;
-  onOrdersReset?: (restoredBeatIds: string[]) => void;
   onOpenCashierDesk: () => void;
 }
 
@@ -105,7 +95,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onProducersChange,
   onBeatSaved,
   onBeatDeleted,
-  onOrdersReset,
   onOpenCashierDesk,
 }) => {
   const isStatsOnlyProducer = !isDeveloperAdmin && producerRole !== null;
@@ -122,10 +111,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     | 'studio'
   >(isStatsOnlyProducer ? 'analytics' : initialTab);
   const [historySearch, setHistorySearch] = useState('');
-  const [showResetPanel, setShowResetPanel] = useState(false);
-  const [resetConfirmText, setResetConfirmText] = useState('');
-  const [restoreSoldBeats, setRestoreSoldBeats] = useState(true);
-  const [resettingOrders, setResettingOrders] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [cashierEmail, setCashierEmail] = useState('');
@@ -459,74 +444,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       handleFirestoreError(err, OperationType.WRITE, 'licenses');
     } finally {
       setSeeding(false);
-    }
-  };
-
-  const handleResetOrderHistory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !isDeveloperAdmin || resetConfirmText.trim().toUpperCase() !== 'RESET') return;
-    setResettingOrders(true);
-    setStatusMsg('');
-    try {
-      // 1. Delete all order documents and their nested chat messages in Firestore
-      const orderSnap = await getDocs(collection(db, 'orders'));
-      let deletedOrders = 0;
-      for (const orderDoc of orderSnap.docs) {
-        const msgSnap = await getDocs(collection(db, 'orders', orderDoc.id, 'messages')).catch(
-          () => null
-        );
-        if (msgSnap && !msgSnap.empty) {
-          await Promise.allSettled(
-            msgSnap.docs.map((m) => deleteDoc(doc(db, 'orders', orderDoc.id, 'messages', m.id)))
-          );
-        }
-        await deleteDoc(doc(db, 'orders', orderDoc.id));
-        deletedOrders += 1;
-      }
-
-      // 2. Optionally put sold test beats back on the live market
-      const restoredBeatIds: string[] = [];
-      if (restoreSoldBeats) {
-        const soldBeats = beats.filter((b) => b.isExclusiveSold);
-        for (const beat of soldBeats) {
-          await updateDoc(doc(db, 'beats', beat.id), {
-            isExclusiveSold: false,
-            exclusiveOrderId: '',
-            updatedAt: serverTimestamp(),
-          });
-          restoredBeatIds.push(beat.id);
-        }
-      }
-
-      // 3. Best-effort clear of Express local verified-orders.json (ignored cleanly on static hosting)
-      try {
-        const idToken = await user.getIdToken();
-        await fetch('/api/admin/orders/reset', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({ confirm: 'RESET' }),
-        });
-      } catch {
-        // Static hosting has no Express server; Firestore reset already succeeded
-      }
-
-      onOrdersReset?.(restoredBeatIds);
-      setShowResetPanel(false);
-      setResetConfirmText('');
-      setStatusMsg(
-        `Reset complete: cleared ${deletedOrders} order${deletedOrders === 1 ? '' : 's'}${
-          restoredBeatIds.length > 0
-            ? ` and returned ${restoredBeatIds.length} beat${restoredBeatIds.length === 1 ? '' : 's'} to the live market`
-            : ''
-        }. Ready for live business!`
-      );
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, 'orders');
-    } finally {
-      setResettingOrders(false);
     }
   };
 
@@ -1455,21 +1372,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       {tab === 'orders' && !isStatsOnlyProducer && (
         <div className="space-y-8">
           <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden">
-            <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08]">
               <h2 className="font-semibold text-base text-[#F4F4F6]">All Orders ({orders.length})</h2>
-              {isDeveloperAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTab('history');
-                    setShowResetPanel(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#E53935]/15 hover:bg-[#E53935]/25 text-[#EF4444] border border-[#E53935]/40 rounded-lg self-start sm:self-auto"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Reset Order History</span>
-                </button>
-              )}
             </div>
 
             {/* Mobile Cards */}
@@ -1595,92 +1499,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </p>
             </div>
           </div>
-
-          {isDeveloperAdmin && (
-            <div className="bg-[#111114] border border-[#E53935]/35 rounded-xl p-4 sm:p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#EF4444] flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Live Launch Reset</span>
-                  </p>
-                  <p className="text-sm font-semibold text-[#F4F4F6]">
-                    Clear all test orders &amp; start fresh for live business
-                  </p>
-                  <p className="text-xs text-[#A1A1AA]">
-                    Currently {orders.length} total order{orders.length === 1 ? '' : 's'} ({paidOrders.length} approved, {pendingOrders.length} pending) and {beats.filter((b) => b.isExclusiveSold).length} sold beat{beats.filter((b) => b.isExclusiveSold).length === 1 ? '' : 's'}.
-                  </p>
-                </div>
-
-                {!showResetPanel && (
-                  <button
-                    type="button"
-                    disabled={orders.length === 0 && beats.filter((b) => b.isExclusiveSold).length === 0}
-                    onClick={() => setShowResetPanel(true)}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg shrink-0 min-h-[40px]"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Reset Order History</span>
-                  </button>
-                )}
-              </div>
-
-              {showResetPanel && (
-                <form
-                  onSubmit={handleResetOrderHistory}
-                  className="pt-4 border-t border-white/[0.08] space-y-4"
-                >
-                  <label className="flex items-start gap-2.5 text-xs text-[#D4D4D8] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={restoreSoldBeats}
-                      onChange={(e) => setRestoreSoldBeats(e.target.checked)}
-                      className="mt-0.5 accent-[#E53935]"
-                    />
-                    <span>
-                      Also put sold test beats back on the live market ({beats.filter((b) => b.isExclusiveSold).length} currently marked Sold · Off Market).
-                    </span>
-                  </label>
-
-                  <div className="space-y-1.5 max-w-sm">
-                    <label htmlFor="confirm-reset-orders" className="text-xs text-[#A1A1AA]">
-                      Type <span className="font-mono font-bold text-[#EF4444]">RESET</span> to confirm permanent deletion of all order history &amp; order chats:
-                    </label>
-                    <input
-                      id="confirm-reset-orders"
-                      type="text"
-                      value={resetConfirmText}
-                      onChange={(e) => setResetConfirmText(e.target.value)}
-                      placeholder="Type RESET"
-                      className="w-full px-3 py-2 text-sm bg-[#0A0A0C] border border-[#E53935]/50 focus:border-[#E53935] rounded-lg text-[#F4F4F6] font-mono outline-none"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="submit"
-                      disabled={resettingOrders || resetConfirmText.trim().toUpperCase() !== 'RESET'}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#E53935] hover:bg-[#D32F2F] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg min-h-[40px]"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>{resettingOrders ? 'Resetting Order History...' : 'Confirm Permanent Reset'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={resettingOrders}
-                      onClick={() => {
-                        setShowResetPanel(false);
-                        setResetConfirmText('');
-                      }}
-                      className="px-4 py-2.5 text-xs font-semibold bg-[#17171C] hover:bg-[#24242C] text-[#D4D4D8] border border-white/10 rounded-lg min-h-[40px]"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          )}
 
           <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">

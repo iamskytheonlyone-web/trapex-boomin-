@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, ShieldCheck, ShoppingCart, User, X } from 'lucide-react';
 import { AppPage } from '../types';
-import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   activePage: AppPage;
@@ -83,7 +82,6 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Zone 3: Action controls */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <PWAInstallButton variant="header" />
           {isCashier && (
             <button
               type="button"
@@ -243,7 +241,6 @@ export const Header: React.FC<HeaderProps> = ({
                 <span>{isDeveloperAdmin ? 'Admin Studio' : 'Producer Stats'}</span>
               </button>
             )}
-            <PWAInstallButton variant="mobile" />
           </div>
         </div>
       )}
