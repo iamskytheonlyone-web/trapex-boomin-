@@ -960,11 +960,15 @@ export default function App() {
         return m ? m[1] : '';
       };
 
+      const preferredMasterId =
+        format === 'wav'
+          ? extractFsIdFromName(wavRefName) || extractFsIdFromName(mp3RefName)
+          : extractFsIdFromName(mp3RefName) || extractFsIdFromName(wavRefName);
       const fsMediaId =
-        (format === 'wav' ? extractFsIdFromName(wavRefName) : extractFsIdFromName(mp3RefName)) ||
-        (isFirestoreMediaUrl(beatInfo?.previewUrl) ? extractFirestoreMediaId(beatInfo?.previewUrl) : '') ||
-        extractFsIdFromName(mp3RefName) ||
-        extractFsIdFromName(wavRefName);
+        preferredMasterId ||
+        (!mp3RefName && !wavRefName && isFirestoreMediaUrl(beatInfo?.previewUrl)
+          ? extractFirestoreMediaId(beatInfo?.previewUrl)
+          : '');
 
       // 1. Download real uploaded Firestore Cloud Media directly (works on phones, Netlify, AI Studio, and after restarts)
       if (fsMediaId && (format === 'mp3' || format === 'wav')) {

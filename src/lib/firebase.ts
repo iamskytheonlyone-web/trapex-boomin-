@@ -11,7 +11,19 @@ import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const configuredCustomAuthDomain = (
+  (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) || ''
+).trim();
+const currentHost = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+const useCustomAuthDomain =
+  Boolean(configuredCustomAuthDomain) &&
+  (currentHost === configuredCustomAuthDomain.toLowerCase() ||
+    currentHost === `www.${configuredCustomAuthDomain.toLowerCase()}`);
+
+const app = initializeApp({
+  ...firebaseConfig,
+  authDomain: useCustomAuthDomain ? configuredCustomAuthDomain : firebaseConfig.authDomain,
+});
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const storage = getStorage(app);

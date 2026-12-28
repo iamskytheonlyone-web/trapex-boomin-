@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { ManualPaymentMethod, Order } from '../types';
 import { formatMoney } from '../data/initialCatalog';
@@ -186,9 +186,16 @@ export const CashierDashboardPage: React.FC<CashierDashboardPageProps> = ({
         return;
       }
 
-      // Remove every approved beat from the public market and unlock downloads for the buyer
+      // Remove every approved beat from the public market and unlock private master downloads for the buyer
       for (const item of order.items) {
         onBeatExclusiveSold(item.beatId, order.id);
+        await setDoc(doc(db, 'downloadGrants', `${order.userId}_${item.beatId}`), {
+          userId: order.userId,
+          beatId: item.beatId,
+          orderId: order.id,
+          grantedBy: (approvedBy || user.email || '').slice(0, 160),
+          createdAt: serverTimestamp(),
+        }).catch(() => {});
         await updateDoc(doc(db, 'beats', item.beatId), {
           isExclusiveSold: true,
           exclusiveOrderId: order.id,

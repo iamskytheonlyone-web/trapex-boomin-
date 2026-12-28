@@ -322,16 +322,27 @@ service cloud.firestore {
       return data.keys().hasAll([
         'id', 'fileName', 'assetType', 'mimeType', 'sizeBytes', 'chunkCount', 'uploadedBy', 'createdAt'
       ]) && data.keys().hasOnly([
-        'id', 'fileName', 'assetType', 'mimeType', 'sizeBytes', 'chunkCount', 'uploadedBy', 'createdAt'
+        'id', 'fileName', 'assetType', 'mimeType', 'sizeBytes', 'chunkCount', 'uploadedBy', 'beatId', 'createdAt'
       ]) &&
       isValidId(data.id) &&
       data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
-      data.assetType in ['preview', 'wav', 'artwork'] &&
+      data.assetType in ['preview', 'mp3', 'wav', 'artwork'] &&
       data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80 &&
       data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 12582912 &&
       data.chunkCount is number && data.chunkCount >= 1 && data.chunkCount <= 24 &&
       data.uploadedBy is string && data.uploadedBy.size() >= 3 && data.uploadedBy.size() <= 160 &&
+      (!('beatId' in data) || (data.beatId is string && data.beatId.size() <= 128)) &&
       data.createdAt is timestamp;
+    }
+
+    function canReadBeatAudioMeta(meta) {
+      return meta.assetType in ['preview', 'artwork'] ||
+        isAdmin() ||
+        isCashier() ||
+        (isVerifiedUser() && (
+          !('beatId' in meta) ||
+          exists(/databases/$(database)/documents/downloadGrants/$(request.auth.uid + '_' + meta.beatId))
+        ));
     }
 
     function isValidBeatAudioChunk(data) {
@@ -553,8 +564,27 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(videoId);
     }
 
+    match /downloadGrants/{grantId} {
+      allow get: if isValidId(grantId) && (
+        (isVerifiedUser() && existing().userId == request.auth.uid) ||
+        isAdmin() ||
+        isCashier()
+      );
+      allow list: if isAdmin() || isCashier();
+      allow create, update: if (isAdmin() || isCashier()) && isValidId(grantId) &&
+        incoming().keys().hasAll(['userId', 'beatId', 'orderId', 'grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'beatId', 'orderId', 'grantedBy', 'createdAt']) &&
+        isValidId(incoming().userId) &&
+        isValidId(incoming().beatId) &&
+        isValidId(incoming().orderId) &&
+        grantId == incoming().userId + '_' + incoming().beatId &&
+        incoming().grantedBy is string && incoming().grantedBy.size() <= 160 &&
+        incoming().createdAt == request.time;
+      allow delete: if isDeveloperAdmin() && isValidId(grantId);
+    }
+
     match /beatAudio/{audioId} {
-      allow get: if isValidId(audioId);
+      allow get: if isValidId(audioId) && canReadBeatAudioMeta(existing());
       allow list: if isAdmin();
       allow create: if isAdmin() && isValidId(audioId) && isValidBeatAudioAsset(incoming()) &&
         incoming().id == audioId &&
@@ -564,8 +594,10 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(audioId);
 
       match /chunks/{chunkId} {
-        allow get: if isValidId(audioId) && isValidId(chunkId);
-        allow list: if isValidId(audioId);
+        allow get: if isValidId(audioId) && isValidId(chunkId) &&
+          canReadBeatAudioMeta(get(/databases/$(database)/documents/beatAudio/$(audioId)).data);
+        allow list: if isValidId(audioId) &&
+          canReadBeatAudioMeta(get(/databases/$(database)/documents/beatAudio/$(audioId)).data);
         allow create: if isAdmin() && isValidId(audioId) && isValidId(chunkId) && isValidBeatAudioChunk(incoming());
         allow update: if false;
         allow delete: if isAdmin() && isValidId(audioId) && isValidId(chunkId);

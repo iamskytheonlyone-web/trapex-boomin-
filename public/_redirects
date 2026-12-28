@@ -1,0 +1,5 @@
+# Reverse-proxy Firebase Auth handler so Google Sign-In shows trapexboomin.com instead of firebaseapp.com
+/__/auth/* https://gen-lang-client-0557492917.firebaseapp.com/__/auth/:splat 200
+
+# SPA fallback for client-side navigation
+/* /index.html 200

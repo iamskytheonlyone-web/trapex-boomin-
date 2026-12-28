@@ -6,7 +6,7 @@ import { getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { storage } from './firebase';
 import { uploadFileToFirestoreMedia } from './firestoreAudio';
 
-export type BeatAssetType = 'artwork' | 'preview' | 'wav' | 'stems';
+export type BeatAssetType = 'artwork' | 'preview' | 'mp3' | 'wav' | 'stems';
 
 export interface BeatUploadResult {
   fileName: string;
@@ -39,7 +39,7 @@ export function validateBeatFileClient(file: File, assetType: BeatAssetType): st
   const lowerName = (file.name || '').toLowerCase();
   const mime = (file.type || '').toLowerCase();
 
-  if (assetType === 'preview') {
+  if (assetType === 'preview' || assetType === 'mp3') {
     const okExt = lowerName.endsWith('.mp3') || lowerName.endsWith('.wav');
     const okMime =
       mime === 'audio/mpeg' ||
@@ -288,10 +288,11 @@ export async function uploadBeatAssetHybrid(params: {
   user: User;
   file: File;
   assetType: BeatAssetType;
+  beatId?: string;
   alsoUseAsPreview?: boolean;
   onProgress?: (percent: number) => void;
 }): Promise<BeatUploadResult> {
-  const { user, file, assetType, alsoUseAsPreview = false, onProgress } = params;
+  const { user, file, assetType, beatId, alsoUseAsPreview = false, onProgress } = params;
 
   const validationError = validateBeatFileClient(file, assetType);
   if (validationError) {
@@ -327,16 +328,17 @@ export async function uploadBeatAssetHybrid(params: {
   }
 
   // 3. Built-in Firestore Cloud Media (zero setup, works on Netlify & AI Studio for MP3/WAV <= 12 MB & artwork)
-  if (assetType === 'preview' || assetType === 'wav' || assetType === 'artwork') {
+  if (assetType === 'preview' || assetType === 'mp3' || assetType === 'wav' || assetType === 'artwork') {
     const cloudRes = await uploadFileToFirestoreMedia({
       user,
       file,
       assetType,
+      beatId,
       onProgress,
     });
     return {
       fileName: cloudRes.fileName,
-      previewFileName: assetType === 'preview' || (assetType === 'wav' && alsoUseAsPreview) ? cloudRes.fileName : '',
+      previewFileName: assetType === 'preview' ? cloudRes.fileName : '',
       url: cloudRes.url,
       sizeBytes: cloudRes.sizeBytes,
       format: cloudRes.format,

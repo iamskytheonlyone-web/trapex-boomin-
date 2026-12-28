@@ -16,6 +16,20 @@ export const MAX_FIRESTORE_MEDIA_BYTES = 12 * 1024 * 1024; // 12 MB raw audio
 const RAW_CHUNK_BYTES = 600 * 1024; // 600 KB raw -> ~800 KB base64 (safely under 1 MB doc limit)
 const MEDIA_CACHE_NAME = 'trapex-media-v1';
 
+// Purge any legacy audio files cached in Browser Cache Storage on older versions
+if (typeof window !== 'undefined' && typeof caches !== 'undefined') {
+  caches.open(MEDIA_CACHE_NAME).then(async (cache) => {
+    const keys = await cache.keys();
+    for (const req of keys) {
+      const res = await cache.match(req);
+      const ct = (res?.headers.get('content-type') || '').toLowerCase();
+      if (ct.startsWith('audio/') || ct === 'application/octet-stream') {
+        await cache.delete(req);
+      }
+    }
+  }).catch(() => {});
+}
+
 const blobUrlMemoryCache = new Map<string, string>();
 const inFlightBlobLoads = new Map<string, Promise<ResolvedFirestoreMedia | null>>();
 
@@ -121,7 +135,7 @@ export async function compressArtworkForFirestore(file: File): Promise<Blob> {
   }
 }
 
-function inferMimeType(file: File, assetType: 'preview' | 'wav' | 'artwork'): string {
+function inferMimeType(file: File, assetType: 'preview' | 'mp3' | 'wav' | 'artwork'): string {
   if (file.type) {
     if (file.type === 'audio/mp3' || file.type === 'audio/x-mpeg') return 'audio/mpeg';
     if (file.type === 'audio/x-wav' || file.type === 'audio/wave' || file.type === 'audio/vnd.wave') {
@@ -142,7 +156,8 @@ function inferMimeType(file: File, assetType: 'preview' | 'wav' | 'artwork'): st
 export async function uploadFileToFirestoreMedia(params: {
   user: User;
   file: File;
-  assetType: 'preview' | 'wav' | 'artwork';
+  assetType: 'preview' | 'mp3' | 'wav' | 'artwork';
+  beatId?: string;
   onProgress?: (percent: number) => void;
 }): Promise<{
   mediaId: string;
@@ -151,7 +166,7 @@ export async function uploadFileToFirestoreMedia(params: {
   sizeBytes: number;
   format: string;
 }> {
-  const { user, file, assetType, onProgress } = params;
+  const { user, file, assetType, beatId, onProgress } = params;
   const uploadBlob: Blob =
     assetType === 'artwork' ? await compressArtworkForFirestore(file) : file;
 
@@ -201,7 +216,7 @@ export async function uploadFileToFirestoreMedia(params: {
     }
   }
 
-  await setDoc(doc(db, 'beatAudio', mediaId), {
+  const metaDoc: Record<string, unknown> = {
     id: mediaId,
     fileName: storedFileName.slice(0, 200),
     assetType,
@@ -210,19 +225,27 @@ export async function uploadFileToFirestoreMedia(params: {
     chunkCount,
     uploadedBy: (user.email || 'admin@trapexboomin.com').toLowerCase().slice(0, 160),
     createdAt: serverTimestamp(),
-  });
+  };
+  const safeBeatId = (beatId || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 128);
+  if (safeBeatId && (assetType === 'mp3' || assetType === 'wav')) {
+    metaDoc.beatId = safeBeatId;
+  }
 
-  // Cache immediately locally so the uploader's preview plays instantaneously with 0 reads
-  const localBlob = new Blob([buffer], { type: mimeType });
-  const localBlobUrl = URL.createObjectURL(localBlob);
-  blobUrlMemoryCache.set(mediaId, localBlobUrl);
-  void writeToBrowserCache(mediaId, localBlob, storedFileName, mimeType);
+  await setDoc(doc(db, 'beatAudio', mediaId), metaDoc);
+
+  // Cache only public artwork in browser storage; never cache audio files in DevTools Cache Storage
+  if (assetType === 'artwork') {
+    const localBlob = new Blob([buffer], { type: mimeType });
+    const localBlobUrl = URL.createObjectURL(localBlob);
+    blobUrlMemoryCache.set(mediaId, localBlobUrl);
+    void writeToBrowserCache(mediaId, localBlob, storedFileName, mimeType);
+  }
 
   if (onProgress) onProgress(100);
 
   return {
     mediaId,
-    url: makeFirestoreMediaUrl(mediaId),
+    url: assetType === 'preview' || assetType === 'artwork' ? makeFirestoreMediaUrl(mediaId) : '',
     fileName: storedFileName,
     sizeBytes: buffer.length,
     format: ext.replace('.', '').toUpperCase(),
@@ -296,7 +319,9 @@ export async function resolveFirestoreMedia(
       const blob = new Blob([merged], { type: mimeType });
       const blobUrl = URL.createObjectURL(blob);
       blobUrlMemoryCache.set(mediaId, blobUrl);
-      void writeToBrowserCache(mediaId, blob, fileName, mimeType);
+      if (mimeType.toLowerCase().startsWith('image/')) {
+        void writeToBrowserCache(mediaId, blob, fileName, mimeType);
+      }
 
       return { blob, blobUrl, fileName, mimeType };
     } catch (err) {
@@ -314,6 +339,50 @@ export async function resolveFirestoreMedia(
 
   inFlightBlobLoads.set(mediaId, loader);
   return loader;
+}
+
+// Fetch raw Firestore preview bytes straight into memory without creating any blob: URL or Cache API entry
+export async function resolveFirestoreMediaBytes(
+  mediaId: string
+): Promise<ArrayBuffer | null> {
+  if (!mediaId) return null;
+  try {
+    const metaSnap = await getDoc(doc(db, 'beatAudio', mediaId));
+    if (!metaSnap.exists()) return null;
+    const meta = metaSnap.data() as {
+      chunkCount?: number;
+    };
+    const expectedChunks = Math.max(1, Math.min(24, Number(meta.chunkCount) || 1));
+    const chunkSnaps = await Promise.all(
+      Array.from({ length: expectedChunks }, (_, idx) => {
+        const chunkId = `c${String(idx).padStart(3, '0')}`;
+        return getDoc(doc(db, 'beatAudio', mediaId, 'chunks', chunkId));
+      })
+    );
+
+    const byteParts: Uint8Array[] = [];
+    let totalLen = 0;
+    for (const snap of chunkSnaps) {
+      if (!snap.exists()) continue;
+      const chunkData = snap.data() as { data?: string };
+      if (typeof chunkData.data === 'string' && chunkData.data.length > 0) {
+        const decoded = base64ToUint8(chunkData.data);
+        byteParts.push(decoded);
+        totalLen += decoded.length;
+      }
+    }
+    if (totalLen === 0) return null;
+
+    const merged = new Uint8Array(totalLen);
+    let offset = 0;
+    for (const part of byteParts) {
+      merged.set(part, offset);
+      offset += part.length;
+    }
+    return merged.buffer;
+  } catch {
+    return null;
+  }
 }
 
 export function getCachedFirestoreMediaBlobUrl(mediaId: string): string {

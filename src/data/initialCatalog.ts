@@ -90,10 +90,8 @@ export function buildPreviewUrl(
     bpm: String(beat.bpm),
     key: beat.musicalKey,
   });
-  if (beat.mp3FileName) {
+  if (beat.mp3FileName && !beat.mp3FileName.startsWith('fs_')) {
     params.set('file', beat.mp3FileName);
-  } else if (beat.wavFileName) {
-    params.set('wavFile', beat.wavFileName);
   }
   return `/api/audio/preview/${encodeURIComponent(beat.id)}?${params.toString()}`;
 }

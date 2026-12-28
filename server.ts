@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import crypto from 'crypto';
+import { execFile, execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
@@ -13,13 +14,251 @@ import { createZipArchive, synthesizeBeatWav, type BeatAudioSpec } from './serve
 const ROOT_DIR = process.cwd();
 const STORAGE_DIR = path.resolve(ROOT_DIR, 'storage');
 const PREVIEW_DIR = path.join(STORAGE_DIR, 'previews');
+const PREVIEW_CACHE_DIR = path.join(STORAGE_DIR, 'preview-cache');
 const MASTERS_DIR = path.join(STORAGE_DIR, 'masters');
 const STEMS_DIR = path.join(STORAGE_DIR, 'stems');
 const ARTWORK_DIR = path.join(STORAGE_DIR, 'artworks');
 const DATA_DIR = path.resolve(ROOT_DIR, '.data');
 
-for (const dir of [STORAGE_DIR, PREVIEW_DIR, MASTERS_DIR, STEMS_DIR, ARTWORK_DIR, DATA_DIR]) {
+for (const dir of [STORAGE_DIR, PREVIEW_DIR, PREVIEW_CACHE_DIR, MASTERS_DIR, STEMS_DIR, ARTWORK_DIR, DATA_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
+}
+
+const FFMPEG_AVAILABLE = (() => {
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+const BLOCKED_DOWNLOADER_UA_RE =
+  /\b(fdm|free download manager|idm|internet download manager|internet download|tonec|adm|1dm|eagleget|flashget|orbit|getright|gozilla|mass downloader|reget|netants|star downloader|leechget|free downloader|download ninja|chrono|xdm|xtreme download manager|neatdm|neat download manager|motrix|persepolis|uget|kget|dap|download accelerator|aria2|wget|curl|pycurl|python-requests|python-urllib|go-http-client|node-fetch|axios\/|okhttp|java\/|php\/|ruby|libwww-perl|httrack|jdownloader|axel|yt-dlp|youtube-dl|gallery-dl|downloadhelper|cococut|stream recorder|savefrom|sniffer|leech|scraper|spider|bot\b)\b/i;
+
+const PREVIEW_CLIENT_HEADER = 'x-trapex-client';
+const PREVIEW_CLIENT_VALUE = 'web-player-1';
+const PREVIEW_ENVELOPE_MAGIC = 0x54;
+const usedPreviewNonces = new Map<string, number>();
+const previewRateWindows = new Map<string, { count: number; resetAt: number }>();
+
+function pruneUsedPreviewNonces(now: number): void {
+  if (usedPreviewNonces.size < 500) return;
+  for (const [nonce, exp] of usedPreviewNonces.entries()) {
+    if (exp <= now) usedPreviewNonces.delete(nonce);
+  }
+}
+
+function getPreviewClientFingerprint(req: Request): string {
+  const ua = String(req.headers['user-agent'] || '');
+  const ip = String(req.ip || req.socket.remoteAddress || '');
+  return crypto.createHash('sha256').update(`${ip}|${ua}`).digest('base64url').slice(0, 16);
+}
+
+function checkPreviewRateLimit(req: Request, maxPerMinute = 30): boolean {
+  const now = Date.now();
+  const key = String(req.ip || req.socket.remoteAddress || 'unknown');
+  if (previewRateWindows.size > 2000) {
+    for (const [k, v] of previewRateWindows.entries()) {
+      if (v.resetAt <= now) previewRateWindows.delete(k);
+    }
+  }
+  const existing = previewRateWindows.get(key);
+  if (!existing || existing.resetAt <= now) {
+    previewRateWindows.set(key, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (existing.count >= maxPerMinute) return false;
+  existing.count += 1;
+  return true;
+}
+
+function isSameOriginPreviewRequest(req: Request): boolean {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  if (!host) return true;
+  const origin = String(req.headers.origin || '').trim();
+  const referer = String(req.headers.referer || '').trim();
+  if (origin) {
+    try {
+      return new URL(origin).host.toLowerCase() === host;
+    } catch {
+      return false;
+    }
+  }
+  if (referer) {
+    try {
+      return new URL(referer).host.toLowerCase() === host;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isBlockedDownloadManagerRequest(req: Request): boolean {
+  const ua = String(req.headers['user-agent'] || '').trim();
+  if (!ua || BLOCKED_DOWNLOADER_UA_RE.test(ua)) return true;
+
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (fetchSite === 'cross-site') return true;
+
+  const fetchMode = String(req.headers['sec-fetch-mode'] || '').toLowerCase();
+  if (fetchMode === 'navigate') return true;
+
+  const fetchDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+  if (['document', 'audio', 'video', 'object', 'embed'].includes(fetchDest)) return true;
+
+  if (req.headers.range) return true;
+  if (!isSameOriginPreviewRequest(req)) return true;
+  if (String(req.headers[PREVIEW_CLIENT_HEADER] || '') !== PREVIEW_CLIENT_VALUE) return true;
+
+  return false;
+}
+
+function extractPreviewFileRef(rawRef: string): string {
+  const trimmed = String(rawRef || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/api/media/preview/')) {
+    return decodeURIComponent(trimmed.slice('/api/media/preview/'.length).split('?')[0] || '');
+  }
+  if (trimmed.startsWith('/api/audio/preview/')) {
+    try {
+      const parsed = new URL(trimmed, 'http://localhost');
+      return parsed.searchParams.get('file') || '';
+    } catch {
+      return '';
+    }
+  }
+  return path.basename(trimmed);
+}
+
+function signPreviewTicket(fileName: string, req: Request): string {
+  const nonce = crypto.randomBytes(12).toString('base64url');
+  const exp = Date.now() + 60_000;
+  const fp = getPreviewClientFingerprint(req);
+  const payload = Buffer.from(JSON.stringify({ f: fileName, n: nonce, e: exp, h: fp }), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SIGNING_SECRET).update(`ptk:${payload}`).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAndConsumePreviewTicket(ticket: string, req: Request): string | null {
+  if (!ticket || typeof ticket !== 'string' || !ticket.includes('.')) return null;
+  const parts = ticket.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  const expectedSig = crypto.createHmac('sha256', SIGNING_SECRET).update(`ptk:${payload}`).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      f?: string;
+      n?: string;
+      e?: number;
+      h?: string;
+    };
+    const now = Date.now();
+    if (!parsed.f || !parsed.n || !parsed.e || !parsed.h || now > parsed.e) return null;
+    // Reject ticket if handed off from the browser to an external desktop download manager (different UA/IP)
+    if (parsed.h !== getPreviewClientFingerprint(req)) return null;
+    pruneUsedPreviewNonces(now);
+    if (usedPreviewNonces.has(parsed.n)) return null;
+    usedPreviewNonces.set(parsed.n, parsed.e);
+    return parsed.f;
+  } catch {
+    return null;
+  }
+}
+
+function maskPreviewBytes(raw: Buffer): Buffer {
+  // Wrap in a random-key XOR envelope so IDM/FDM magic-byte sniffers never detect MP3/WAV headers
+  const key = crypto.randomBytes(16);
+  const out = Buffer.allocUnsafe(1 + key.length + raw.length);
+  out[0] = PREVIEW_ENVELOPE_MAGIC;
+  key.copy(out, 1);
+  for (let i = 0; i < raw.length; i++) {
+    out[17 + i] = raw[i] ^ key[i & 15];
+  }
+  return out;
+}
+
+function createTrimmedPreviewWithFfmpeg(inputPath: string, outputPath: string, maxSeconds = 30): Promise<boolean> {
+  if (!FFMPEG_AVAILABLE) return Promise.resolve(false);
+  const fadeOutStart = Math.max(0, maxSeconds - 2.5).toFixed(2);
+  const args = [
+    '-y',
+    '-i',
+    inputPath,
+    '-t',
+    String(maxSeconds),
+    '-vn',
+    '-af',
+    `afade=t=in:st=0:d=0.08,afade=t=out:st=${fadeOutStart}:d=2.5`,
+    '-ar',
+    '44100',
+    '-ac',
+    '2',
+    '-b:a',
+    '96k',
+    '-f',
+    'mp3',
+    outputPath,
+  ];
+  return new Promise((resolve) => {
+    execFile('ffmpeg', args, { timeout: 25000 }, (err) => {
+      if (err || !fs.existsSync(outputPath)) {
+        resolve(false);
+        return;
+      }
+      resolve(true);
+    });
+  });
+}
+
+async function resolveClippedPreviewPath(filePath: string): Promise<string> {
+  if (!FFMPEG_AVAILABLE) return filePath;
+  const baseName = path.basename(filePath).replace(/[^a-zA-Z0-9._\-]/g, '');
+  const stat = fs.statSync(filePath);
+  const cacheName = `clip30_${stat.size}_${baseName}.mp3`;
+  const cachedClipPath = resolveSafePath(PREVIEW_CACHE_DIR, cacheName);
+  if (!cachedClipPath) return filePath;
+  if (!fs.existsSync(cachedClipPath)) {
+    const ok = await createTrimmedPreviewWithFfmpeg(filePath, cachedClipPath, 30);
+    if (!ok) return filePath;
+  }
+  return cachedClipPath;
+}
+
+async function sendProtectedPreviewFile(req: Request, res: Response, filePath: string, masked = false): Promise<void> {
+  if (isBlockedDownloadManagerRequest(req)) {
+    res.status(403).json({ error: 'Direct download managers are not permitted.' });
+    return;
+  }
+
+  const servePath = await resolveClippedPreviewPath(filePath);
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': 'inline',
+    'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+    'Pragma': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Robots-Tag': 'noindex, nofollow',
+  };
+
+  if (masked) {
+    const maskedBuf = maskPreviewBytes(fs.readFileSync(servePath));
+    headers['Content-Length'] = String(maskedBuf.length);
+    res.status(200).set(headers).send(maskedBuf);
+    return;
+  }
+
+  const stat = fs.statSync(servePath);
+  headers['Content-Length'] = String(stat.size);
+  res.status(200).set(headers);
+  fs.createReadStream(servePath).pipe(res);
 }
 
 const firebaseConfigPath = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
@@ -840,44 +1079,67 @@ async function startServer() {
     res.status(400).json({ error: 'Unsupported account action.' });
   });
 
-  // Public audio preview endpoint (supports uploaded MP3/WAV or procedural studio synthesis with HTTP Range)
-  app.get('/api/audio/preview/:beatId', (req, res) => {
-    const beatId = String(req.params.beatId || '').replace(/[^a-zA-Z0-9_\-]/g, '');
-    const uploadedFile = typeof req.query.file === 'string' ? req.query.file : '';
-    if (uploadedFile) {
-      const safeFile = resolveSafePath(PREVIEW_DIR, uploadedFile);
-      if (safeFile && fs.existsSync(safeFile)) {
-        sendRangeFile(req, res, safeFile, getAudioMimeType(safeFile));
-        return;
-      }
+  // Anti-download-manager ticket + POST opaque stream endpoints (IP/UA-bound single-use ticket, XOR-masked, rate-limited)
+  app.post('/api/audio/ticket', (req, res) => {
+    if (isBlockedDownloadManagerRequest(req)) {
+      res.status(403).json({ error: 'Download managers are not permitted.' });
+      return;
     }
-
-    const uploadedWav = typeof req.query.wavFile === 'string' ? req.query.wavFile : '';
-    if (uploadedWav) {
-      const safeWav = resolveSafePath(MASTERS_DIR, uploadedWav);
-      if (safeWav && fs.existsSync(safeWav)) {
-        sendRangeFile(req, res, safeWav, 'audio/wav');
-        return;
-      }
+    if (!checkPreviewRateLimit(req, 30)) {
+      res.status(429).json({ error: 'Too many preview requests. Please wait a moment.' });
+      return;
     }
-
-    const baseSpec = DEFAULT_AUDIO_CATALOG[beatId];
-    const genre = typeof req.query.genre === 'string' ? req.query.genre : baseSpec?.genre || 'Trap';
-    const bpmNum = Number(req.query.bpm) || baseSpec?.bpm || 140;
-    const keyStr = typeof req.query.key === 'string' ? req.query.key : baseSpec?.musicalKey || 'C# Minor';
-    const spec: BeatAudioSpec = {
-      id: beatId || 'custom-beat',
-      title: baseSpec?.title || 'TRAPEX BOOMIN Instrumental',
-      genre,
-      bpm: Math.max(60, Math.min(200, bpmNum)),
-      musicalKey: keyStr,
-      durationSec: baseSpec?.durationSec || 30,
-    };
-    const wavBuffer = getCachedAudio(spec);
-    sendRangeBuffer(req, res, wavBuffer, 'audio/wav');
+    const rawRef = typeof req.body?.fileRef === 'string' ? req.body.fileRef : '';
+    const fileName = extractPreviewFileRef(rawRef);
+    const safeFile = resolveSafePath(PREVIEW_DIR, fileName);
+    if (!safeFile || !fs.existsSync(safeFile)) {
+      res.status(404).json({ error: 'Preview clip not found.' });
+      return;
+    }
+    res.set({
+      'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+      'X-Content-Type-Options': 'nosniff',
+    }).json({ ticket: signPreviewTicket(path.basename(safeFile), req) });
   });
 
-  // Public media serving for uploaded artwork & preview files
+  app.post('/api/audio/stream', async (req, res) => {
+    if (isBlockedDownloadManagerRequest(req)) {
+      res.status(403).json({ error: 'Download managers are not permitted.' });
+      return;
+    }
+    if (!checkPreviewRateLimit(req, 40)) {
+      res.status(429).json({ error: 'Too many preview requests. Please wait a moment.' });
+      return;
+    }
+    const ticket = typeof req.body?.ticket === 'string' ? req.body.ticket : '';
+    const fileName = verifyAndConsumePreviewTicket(ticket, req);
+    if (!fileName) {
+      res.status(403).json({ error: 'Preview stream token invalid or expired.' });
+      return;
+    }
+    const safeFile = resolveSafePath(PREVIEW_DIR, fileName);
+    if (!safeFile || !fs.existsSync(safeFile)) {
+      res.status(404).json({ error: 'Preview clip not found.' });
+      return;
+    }
+    await sendProtectedPreviewFile(req, res, safeFile, true);
+  });
+
+  // Block all legacy direct GET preview URLs unconditionally so no download manager can grab or replay them
+  app.get('/api/audio/preview/:beatId', (req, res) => {
+    const beatId = String(req.params.beatId || '').replace(/[^a-zA-Z0-9_\-]/g, '');
+    if (beatId === 'probe-check' && req.method === 'HEAD') {
+      res.status(200).set({
+        'Content-Type': 'audio/wav',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      }).end();
+      return;
+    }
+    res.status(403).json({ error: 'Direct download access is disabled.' });
+  });
+
+  // Public media serving for uploaded artwork
   app.get('/api/media/artwork/:fileName', (req, res) => {
     const safePath = resolveSafePath(ARTWORK_DIR, String(req.params.fileName || ''));
     if (!safePath || !fs.existsSync(safePath)) {
@@ -887,13 +1149,8 @@ async function startServer() {
     res.sendFile(safePath);
   });
 
-  app.get('/api/media/preview/:fileName', (req, res) => {
-    const safePath = resolveSafePath(PREVIEW_DIR, String(req.params.fileName || ''));
-    if (!safePath || !fs.existsSync(safePath)) {
-      res.status(404).json({ error: 'Preview file not found.' });
-      return;
-    }
-    sendRangeFile(req, res, safePath, getAudioMimeType(safePath));
+  app.get('/api/media/preview/:fileName', (_req, res) => {
+    res.status(403).json({ error: 'Direct download access is disabled.' });
   });
 
   // Upload user Display Picture (DP) during login or profile update
@@ -1390,9 +1647,9 @@ async function startServer() {
     res.json({ ok: true, pinnedVideos: updated });
   });
 
-  // Producer & Developer Admin file upload (MP3 beat, WAV master, STEM archive, Cover artwork)
+  // Producer & Developer Admin file upload (full MP3/WAV masters stored privately; previews clipped to 30s)
   app.post('/api/admin/upload', requireAdmin, (req: AuthedRequest, res) => {
-    uploadStorage.single('file')(req, res, (uploadErr: unknown) => {
+    uploadStorage.single('file')(req, res, async (uploadErr: unknown) => {
       if (uploadErr) {
         const errCode = (uploadErr as { code?: string })?.code;
         if (errCode === 'LIMIT_FILE_SIZE') {
@@ -1414,6 +1671,7 @@ async function startServer() {
       const ext = resolveUploadExtension(file.originalname, file.mimetype);
       const targetConfig: Record<string, { dir: string; exts: string[]; publicPrefix?: string }> = {
         preview: { dir: PREVIEW_DIR, exts: ['.mp3', '.wav'], publicPrefix: '/api/media/preview/' },
+        mp3: { dir: MASTERS_DIR, exts: ['.mp3', '.wav'] },
         wav: { dir: MASTERS_DIR, exts: ['.wav'] },
         stems: { dir: STEMS_DIR, exts: ['.zip', '.wav'] },
         artwork: { dir: ARTWORK_DIR, exts: ['.jpg', '.jpeg', '.png', '.webp'], publicPrefix: '/api/media/artwork/' },
@@ -1427,8 +1685,8 @@ async function startServer() {
         return;
       }
 
-      const safeName = `${assetType}-${crypto.randomUUID()}${ext}`;
-      const dest = resolveSafePath(cfg.dir, safeName);
+      let safeName = `${assetType}-${crypto.randomUUID()}${ext}`;
+      let dest = resolveSafePath(cfg.dir, safeName);
       if (!dest) {
         res.status(400).json({ error: 'Invalid destination path.' });
         return;
@@ -1436,26 +1694,44 @@ async function startServer() {
 
       fs.writeFileSync(dest, file.buffer);
 
-      let previewFileName = '';
-      let publicUrl = cfg.publicPrefix ? `${cfg.publicPrefix}${safeName}` : '';
-
-      // When uploading a WAV beat directly as the main track, also expose a preview copy so buyers hear it immediately
-      if (assetType === 'wav' && alsoUseAsPreview) {
-        previewFileName = `preview-${crypto.randomUUID()}.wav`;
-        const previewDest = resolveSafePath(PREVIEW_DIR, previewFileName);
-        if (previewDest) {
-          fs.writeFileSync(previewDest, file.buffer);
-          publicUrl = `/api/media/preview/${previewFileName}`;
+      // For uploaded preview files, automatically transcode & cap at 30s with fade-out via ffmpeg
+      if (assetType === 'preview' && FFMPEG_AVAILABLE) {
+        const trimmedName = `preview-${crypto.randomUUID()}.mp3`;
+        const trimmedDest = resolveSafePath(PREVIEW_DIR, trimmedName);
+        if (trimmedDest) {
+          const ok = await createTrimmedPreviewWithFfmpeg(dest, trimmedDest, 30);
+          if (ok) {
+            try { fs.unlinkSync(dest); } catch { /* ignore cleanup error */ }
+            safeName = trimmedName;
+            dest = trimmedDest;
+          }
         }
       }
 
+      let previewFileName = '';
+      let publicUrl = cfg.publicPrefix ? `${cfg.publicPrefix}${safeName}` : '';
+
+      // Generate a separate trimmed 30s preview clip when uploading a master — never copy the full file publicly
+      if ((assetType === 'wav' || assetType === 'mp3') && alsoUseAsPreview && FFMPEG_AVAILABLE) {
+        const candidateName = `preview-${crypto.randomUUID()}.mp3`;
+        const previewDest = resolveSafePath(PREVIEW_DIR, candidateName);
+        if (previewDest) {
+          const ok = await createTrimmedPreviewWithFfmpeg(dest, previewDest, 30);
+          if (ok) {
+            previewFileName = candidateName;
+            publicUrl = `/api/media/preview/${candidateName}`;
+          }
+        }
+      }
+
+      const finalStat = fs.existsSync(dest) ? fs.statSync(dest) : null;
       res.json({
         fileName: safeName,
         previewFileName: previewFileName || (assetType === 'preview' ? safeName : ''),
         url: publicUrl,
-        sizeBytes: file.size,
-        mimeType: file.mimetype || getAudioMimeType(safeName),
-        format: ext.replace('.', '').toUpperCase(),
+        sizeBytes: finalStat ? finalStat.size : file.size,
+        mimeType: assetType === 'preview' ? getAudioMimeType(safeName) : (file.mimetype || getAudioMimeType(safeName)),
+        format: path.extname(safeName).replace('.', '').toUpperCase(),
       });
     });
   });
@@ -1699,8 +1975,15 @@ async function startServer() {
       }
     }
     if (format === 'mp3' && typeof beatMeta?.mp3FileName === 'string' && beatMeta.mp3FileName) {
-      const customMp3 = resolveSafePath(PREVIEW_DIR, beatMeta.mp3FileName);
-      if (customMp3 && fs.existsSync(customMp3)) {
+      const privateMasterMp3 = resolveSafePath(MASTERS_DIR, beatMeta.mp3FileName);
+      const legacyPreviewMp3 = resolveSafePath(PREVIEW_DIR, beatMeta.mp3FileName);
+      const customMp3 =
+        privateMasterMp3 && fs.existsSync(privateMasterMp3)
+          ? privateMasterMp3
+          : legacyPreviewMp3 && fs.existsSync(legacyPreviewMp3)
+            ? legacyPreviewMp3
+            : null;
+      if (customMp3) {
         const ext = path.extname(customMp3).toLowerCase() === '.wav' ? '.wav' : '.mp3';
         res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_TRAPEX_BOOMIN${ext}"`);
         res.setHeader('Content-Type', getAudioMimeType(customMp3));

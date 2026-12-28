@@ -31,7 +31,6 @@ import {
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   getInstantPlayableAudioUrl,
-  getSynthesizedBeatBlobUrl,
   normalizeWebAudioUrl,
 } from '../lib/clientAudio';
 import {
@@ -43,10 +42,10 @@ import {
 } from '../lib/beatUpload';
 import {
   extractFirestoreMediaId,
-  getCachedFirestoreMediaBlobUrl,
   isFirestoreMediaUrl,
-  resolveFirestoreMedia,
+  resolveFirestoreMediaBytes,
 } from '../lib/firestoreAudio';
+import { createTrimmedPreviewFile, fetchProtectedServerPreview } from '../lib/previewClip';
 import { BeatCard } from './BeatCard';
 
 interface BeatUploadStudioProps {
@@ -125,8 +124,12 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   const [dragTarget, setDragTarget] = useState<string>('');
   const [isAuditioning, setIsAuditioning] = useState(false);
 
-  const auditionAudioRef = useRef<HTMLAudioElement | null>(null);
+  const auditionCtxRef = useRef<AudioContext | null>(null);
+  const auditionSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const localAuditionRef = useRef<string>('');
+  const stableNewBeatIdRef = useRef<string>(
+    `beat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  );
 
   const replaceLocalAuditionUrl = (nextUrl: string) => {
     if (localAuditionRef.current && localAuditionRef.current !== nextUrl) {
@@ -241,6 +244,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     setUploadProgress(0);
     replaceLocalAuditionUrl('');
     setIsAuditioning(false);
+    stableNewBeatIdRef.current = `beat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   };
 
   const detectAudioDuration = (file: File) => {
@@ -283,8 +287,10 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       return;
     }
 
+    const targetBeatId = editingBeat?.id || stableNewBeatIdRef.current;
+
     const assetType: BeatAssetType =
-      slot === 'premiere' || slot === 'mp3' ? 'preview' : slot;
+      slot === 'premiere' ? 'preview' : slot;
 
     setUploadError('');
     setUploadNotice('');
@@ -300,20 +306,33 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         detectAudioDuration(file);
       }
       applyFilenameMetaIfEmpty(file);
-      // Audition the uploaded premiere immediately; only override audition with full MP3/WAV if no custom premiere exists
-      if (slot === 'premiere' || !customPreviewUrl.trim()) {
-        replaceLocalAuditionUrl(URL.createObjectURL(file));
-      }
     }
 
     try {
-      const needsWavPreviewCopy =
-        slot === 'wav' && !mp3FileName && !customPreviewUrl.trim();
+      let fileToUpload: File = file;
+      let autoTrimmedNote = '';
+
+      // Enforce max 30s duration on any file uploaded directly to the Premiere slot
+      if (slot === 'premiere') {
+        try {
+          const clipped = await createTrimmedPreviewFile(file, 30);
+          fileToUpload = clipped.file;
+          if (clipped.wasTrimmed) {
+            autoTrimmedNote = ' (auto-trimmed to 30s preview with fade-out)';
+          }
+          replaceLocalAuditionUrl(URL.createObjectURL(fileToUpload));
+        } catch {
+          // Server ffmpeg will also enforce 30s cap; still avoid storing full audio when possible
+          replaceLocalAuditionUrl(URL.createObjectURL(file));
+        }
+      }
+
       const result = await uploadBeatAssetHybrid({
         user,
-        file,
+        file: fileToUpload,
         assetType,
-        alsoUseAsPreview: needsWavPreviewCopy,
+        beatId: targetBeatId,
+        alsoUseAsPreview: false,
         onProgress: (pct) => setUploadProgress(pct),
       });
 
@@ -323,9 +342,6 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           : result.storageTarget === 'firestore_cloud'
             ? 'built-in cloud storage'
             : 'studio server';
-      const isCloudUrlTarget =
-        result.storageTarget === 'firebase_storage' ||
-        result.storageTarget === 'firestore_cloud';
 
       if (slot === 'artwork') {
         setArtworkUrl(result.url);
@@ -333,51 +349,62 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       }
 
       if (slot === 'premiere') {
-        const ext = inferAudioExt(file);
+        const ext = inferAudioExt(fileToUpload);
         const premiereUrl = result.url || (result.fileName ? `/api/media/preview/${result.fileName}` : '');
         setCustomPreviewUrl(premiereUrl);
-        setPremiereDisplayLabel(fileLabel);
+        setPremiereDisplayLabel(`${fileLabel}${autoTrimmedNote}`);
         setIsAuditioning(false);
         setUploadNotice(
-          `30s Premiere ${ext === '.wav' ? 'WAV' : 'MP3'} uploaded (${fileLabel}) to ${targetLabel}. Listeners will hear this clip in the store player.`
+          `Protected 30s Premiere ${ext === '.wav' ? 'WAV' : 'MP3'} uploaded (${fileLabel})${autoTrimmedNote} to ${targetLabel}.`
         );
       }
 
-      if (slot === 'mp3') {
-        const ext = inferAudioExt(file);
-        setMp3FileName(result.fileName);
-        setMp3DisplayLabel(fileLabel);
-        const hasDedicatedPremiere = Boolean(
-          customPreviewUrl.trim() && !premiereDisplayLabel.includes('Auto Premiere')
-        );
-        if (!hasDedicatedPremiere && result.url) {
-          setCustomPreviewUrl(result.url);
-          setPremiereDisplayLabel(`${fileLabel} · Auto Premiere`);
-        }
-        if (ext === '.wav' && !wavFileName) {
+      if (slot === 'mp3' || slot === 'wav') {
+        const ext = slot === 'wav' ? '.wav' : inferAudioExt(file);
+        if (slot === 'mp3') {
+          setMp3FileName(result.fileName);
+          setMp3DisplayLabel(fileLabel);
+          if (ext === '.wav' && !wavFileName) setHasWav(true);
+        } else {
+          setWavFileName(result.fileName);
+          setWavDisplayLabel(fileLabel);
           setHasWav(true);
         }
+
+        const hasDedicatedPremiere = Boolean(
+          customPreviewUrl.trim() && !premiereDisplayLabel.includes('Auto 30s Preview')
+        );
+
+        let autoPreviewMsg = '';
+        if (!hasDedicatedPremiere) {
+          try {
+            const clipped = await createTrimmedPreviewFile(file, 30, {
+              allowPassthroughIfShort: false,
+            });
+            const previewRes = await uploadBeatAssetHybrid({
+              user,
+              file: clipped.file,
+              assetType: 'preview',
+              onProgress: (pct) => setUploadProgress(pct),
+            });
+            const safePreviewUrl =
+              previewRes.url ||
+              (previewRes.fileName ? `/api/media/preview/${previewRes.fileName}` : '');
+            if (safePreviewUrl) {
+              setCustomPreviewUrl(safePreviewUrl);
+              setPremiereDisplayLabel(`${file.name} · Auto 30s Preview`);
+              replaceLocalAuditionUrl(URL.createObjectURL(clipped.file));
+              autoPreviewMsg = ' A separate protected 30s preview clip was auto-created for the store player.';
+            }
+          } catch {
+            autoPreviewMsg = ' Please upload a separate 30s Premiere clip so buyers can hear this beat safely.';
+          }
+        }
+
         setIsAuditioning(false);
         setUploadNotice(
-          hasDedicatedPremiere
-            ? `Full ${ext === '.wav' ? 'WAV' : 'MP3'} beat uploaded (${fileLabel}) to ${targetLabel}. Your custom 30s Premiere stays unchanged.`
-            : `${ext === '.wav' ? 'WAV' : 'MP3'} beat uploaded (${fileLabel}) to ${targetLabel}. Ready to preview & publish.`
+          `Private full ${ext === '.wav' ? 'WAV' : 'MP3'} master uploaded (${fileLabel}) to ${targetLabel}.${autoPreviewMsg}`
         );
-      }
-
-      if (slot === 'wav') {
-        setWavFileName(result.fileName);
-        setWavDisplayLabel(fileLabel);
-        setHasWav(true);
-        const hasPremiereAlready = Boolean(customPreviewUrl.trim());
-        if (isCloudUrlTarget && result.url && !hasPremiereAlready) {
-          setCustomPreviewUrl(result.url);
-          setPremiereDisplayLabel(`${fileLabel} · Auto Premiere`);
-        } else if (result.previewFileName && !mp3FileName && !hasPremiereAlready) {
-          setMp3FileName(result.previewFileName);
-          setMp3DisplayLabel(`${fileLabel} · Preview`);
-        }
-        setUploadNotice(`WAV master uploaded (${fileLabel}) to ${targetLabel}.`);
       }
 
       if (slot === 'stems') {
@@ -462,36 +489,49 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   };
 
   useEffect(() => {
-    const audio = auditionAudioRef.current;
-    if (!audio) return;
-    let cancelled = false;
+    const stopAudition = () => {
+      if (auditionSourceRef.current) {
+        try { auditionSourceRef.current.stop(); } catch { /* ignore */ }
+        try { auditionSourceRef.current.disconnect(); } catch { /* ignore */ }
+        auditionSourceRef.current = null;
+      }
+    };
 
-    if (isAuditioning) {
+    if (!isAuditioning) {
+      stopAudition();
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    const playBytes = async () => {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) {
+        setIsAuditioning(false);
+        return;
+      }
+      if (!auditionCtxRef.current || auditionCtxRef.current.state === 'closed') {
+        auditionCtxRef.current = new Ctx();
+      }
+      const ctx = auditionCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      let bytes: ArrayBuffer | null = null;
       if (localAuditionUrl) {
-        audio.src = localAuditionUrl;
-        audio.play().catch(() => setIsAuditioning(false));
+        const res = await fetch(localAuditionUrl, { signal: controller.signal }).catch(() => null);
+        if (res?.ok) bytes = await res.arrayBuffer();
       } else if (isFirestoreMediaUrl(previewUrl)) {
         const mediaId = extractFirestoreMediaId(previewUrl);
-        const cached = getCachedFirestoreMediaBlobUrl(mediaId);
-        if (cached) {
-          audio.src = cached;
-          audio.play().catch(() => setIsAuditioning(false));
-        } else {
-          resolveFirestoreMedia(mediaId).then((resolved) => {
-            if (cancelled) return;
-            audio.src =
-              resolved?.blobUrl ||
-              getSynthesizedBeatBlobUrl({
-                id: draftId,
-                genre,
-                bpm: Number(bpm) || 140,
-                musicalKey: musicalKey || 'C# Minor',
-              });
-            audio.play().catch(() => setIsAuditioning(false));
-          });
-        }
+        bytes = await resolveFirestoreMediaBytes(mediaId);
+      } else if (previewUrl.startsWith('/api/')) {
+        bytes = await fetchProtectedServerPreview(previewUrl, controller.signal);
       } else {
-        audio.src = getInstantPlayableAudioUrl({
+        const directUrl = getInstantPlayableAudioUrl({
           id: draftId,
           genre,
           bpm: Number(bpm) || 140,
@@ -500,16 +540,55 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           mp3FileName,
           wavFileName,
         });
-        audio.play().catch(() => setIsAuditioning(false));
+        if (directUrl) {
+          const res = await fetch(directUrl, { cache: 'no-store', signal: controller.signal }).catch(() => null);
+          if (res?.ok) bytes = await res.arrayBuffer();
+        }
       }
-    } else {
-      audio.pause();
-    }
+
+      if (cancelled || !bytes || bytes.byteLength === 0) {
+        if (!cancelled) setIsAuditioning(false);
+        return;
+      }
+
+      try {
+        const copy = bytes.slice(0);
+        new Uint8Array(bytes).fill(0);
+        const decoded = await ctx.decodeAudioData(copy);
+        if (cancelled) return;
+        stopAudition();
+        const src = ctx.createBufferSource();
+        src.buffer = decoded;
+        src.connect(ctx.destination);
+        src.onended = () => {
+          if (auditionSourceRef.current === src) {
+            auditionSourceRef.current = null;
+            setIsAuditioning(false);
+          }
+        };
+        auditionSourceRef.current = src;
+        src.start(0, 0, Math.min(decoded.duration, 30));
+      } catch {
+        if (!cancelled) setIsAuditioning(false);
+      }
+    };
+
+    void playBytes();
 
     return () => {
       cancelled = true;
+      controller.abort();
+      stopAudition();
     };
   }, [isAuditioning, localAuditionUrl, draftId, genre, bpm, musicalKey, previewUrl, mp3FileName, wavFileName]);
+
+  useEffect(() => {
+    return () => {
+      if (auditionCtxRef.current && auditionCtxRef.current.state !== 'closed') {
+        auditionCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -520,9 +599,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
 
     setSaving(true);
     setUploadError('');
-    const id =
-      editingBeat?.id ||
-      `beat-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Date.now().toString().slice(-4)}`;
+    const id = editingBeat?.id || stableNewBeatIdRef.current;
 
     const existingBeat = beats.find((b) => b.id === editingBeat?.id);
     const finalPreviewUrl = buildPreviewUrl({
@@ -614,26 +691,6 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
 
   return (
     <div className="grid lg:grid-cols-12 gap-8 items-start">
-      <audio
-        ref={auditionAudioRef}
-        onEnded={() => setIsAuditioning(false)}
-        onError={(e) => {
-          const fallback = getSynthesizedBeatBlobUrl({
-            id: draftId,
-            genre,
-            bpm: Number(bpm) || 140,
-            musicalKey: musicalKey || 'C# Minor',
-          });
-          if (e.currentTarget.src !== fallback) {
-            e.currentTarget.src = fallback;
-            if (isAuditioning) {
-              e.currentTarget.play().catch(() => setIsAuditioning(false));
-            }
-          }
-        }}
-        className="hidden"
-      />
-
       {/* Left 8 Columns: Full Producer Release Form */}
       <form
         onSubmit={handleSubmit}
@@ -1269,8 +1326,8 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
 
               <p className="text-[11px] font-mono text-[#71717A] truncate">
                 {mp3FileName
-                  ? 'Full untagged MP3 ready for buyer downloads.'
-                  : 'Auto-links as premiere preview if no separate 30s Premiere is uploaded.'}
+                  ? 'Private full MP3 ready for paid buyer downloads.'
+                  : 'Auto-creates a separate protected 30s preview clip if no Premiere is uploaded.'}
               </p>
             </div>
 
@@ -1331,8 +1388,8 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
 
               <p className="text-[11px] font-mono text-[#71717A] truncate">
                 {wavFileName
-                  ? 'Full WAV ready for WAV, Trackout & Exclusive buyers.'
-                  : 'Auto-links as beat preview if no Premiere or MP3 is uploaded.'}
+                  ? 'Private full WAV ready for WAV, Trackout & Exclusive buyers.'
+                  : 'Auto-creates a separate protected 30s preview clip if no Premiere is uploaded.'}
               </p>
             </div>
 
