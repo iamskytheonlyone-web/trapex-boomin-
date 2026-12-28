@@ -878,7 +878,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label htmlFor="studio-genre" className="text-xs text-[#A1A1AA]">
-                Primary Genre *
+                Primary Genre * ({GENRES.length} genres · A–Z)
               </label>
               <select
                 id="studio-genre"
@@ -892,6 +892,22 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                   </option>
                 ))}
               </select>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {(['Dancehall', 'Afrobeat', 'Amapiano', 'Trap', 'Drill', 'Hip-Hop', 'Reggae', 'R&B'] as Genre[]).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGenre(g)}
+                    className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors ${
+                      genre === g
+                        ? 'bg-[#E53935] border-[#E53935] text-white'
+                        : 'bg-[#0A0A0C] border-white/10 text-[#A1A1AA] hover:text-white hover:border-white/25'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-1.5">
