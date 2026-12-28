@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpDown, LayoutGrid, List, Search, X } from 'lucide-react';
 import { Beat, CurrencyCode, Genre } from '../types';
-import { GENRES } from '../data/initialCatalog';
+import { FEATURED_GENRES, GENRES } from '../data/initialCatalog';
 import { BeatCard } from './BeatCard';
 
 interface BeatStorePageProps {
@@ -157,9 +157,9 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-          <div className="lg:col-span-6 flex items-center gap-2 overflow-x-auto pb-0.5">
-            {(['All', ...GENRES] as const).map((genre) => {
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+            {(['All', ...FEATURED_GENRES] as const).map((genre) => {
               const active = selectedGenre === genre;
               return (
                 <button
@@ -176,37 +176,64 @@ export const BeatStorePage: React.FC<BeatStorePageProps> = ({
                 </button>
               );
             })}
+            {selectedGenre !== 'All' && !FEATURED_GENRES.includes(selectedGenre) && (
+              <button
+                type="button"
+                onClick={() => onSelectGenre(selectedGenre)}
+                className="px-3.5 py-2 text-xs font-semibold rounded-md border bg-[#E53935] border-[#E53935] text-white whitespace-nowrap shrink-0 min-h-[38px]"
+              >
+                {selectedGenre}
+              </button>
+            )}
           </div>
 
-          <div className="lg:col-span-3">
-            <select
-              value={bpmFilter}
-              onChange={(e) => setBpmFilter(e.target.value as BpmFilter)}
-              aria-label="Filter by BPM range"
-              className="w-full px-3.5 py-2 text-base sm:text-xs bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-md text-[#F4F4F6] min-h-[40px]"
-            >
-              <option value="all">BPM: All Tempos</option>
-              <option value="slow">BPM: Under 105</option>
-              <option value="mid">BPM: 105 – 135</option>
-              <option value="fast">BPM: 136+</option>
-            </select>
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <select
+                value={selectedGenre}
+                onChange={(e) => onSelectGenre(e.target.value as Genre | 'All')}
+                aria-label="Filter by genre"
+                className="w-full px-3.5 py-2 text-base sm:text-xs bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-md text-[#F4F4F6] min-h-[40px]"
+              >
+                <option value="All">Genre: All Genres ({GENRES.length})</option>
+                {GENRES.map((genre) => (
+                  <option key={genre} value={genre}>
+                    {genre}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="lg:col-span-3 relative">
-            <ArrowUpDown className="w-3.5 h-3.5 text-[#9A9AA4] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              aria-label="Sort beats"
-              className="w-full pl-9 pr-3 py-2 text-base sm:text-xs bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-md text-[#F4F4F6] min-h-[40px]"
-            >
-              <option value="featured">Sort: Featured</option>
-              <option value="trending">Sort: Trending</option>
-              <option value="newest">Sort: Newest</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="bpm-asc">BPM: Low to High</option>
-            </select>
+            <div>
+              <select
+                value={bpmFilter}
+                onChange={(e) => setBpmFilter(e.target.value as BpmFilter)}
+                aria-label="Filter by BPM range"
+                className="w-full px-3.5 py-2 text-base sm:text-xs bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-md text-[#F4F4F6] min-h-[40px]"
+              >
+                <option value="all">BPM: All Tempos</option>
+                <option value="slow">BPM: Under 105</option>
+                <option value="mid">BPM: 105 – 135</option>
+                <option value="fast">BPM: 136+</option>
+              </select>
+            </div>
+
+            <div className="relative">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#9A9AA4] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                aria-label="Sort beats"
+                className="w-full pl-9 pr-3 py-2 text-base sm:text-xs bg-[#0A0A0C] border border-white/10 focus:border-[#E53935] focus:outline-none rounded-md text-[#F4F4F6] min-h-[40px]"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="trending">Sort: Trending</option>
+                <option value="newest">Sort: Newest</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="bpm-asc">BPM: Low to High</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>

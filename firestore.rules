@@ -91,7 +91,16 @@ service cloud.firestore {
       isValidId(data.id) &&
       data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
       data.producer is string && data.producer.size() >= 1 && data.producer.size() <= 80 &&
-      data.genre in ['Trap', 'Drill', 'Hip-Hop', 'Afrobeat', 'R&B', 'Boom Bap', 'Melodic Trap'] &&
+      data.genre in [
+        'Trap', 'Drill', 'Hip-Hop', 'Afrobeat', 'R&B', 'Boom Bap', 'Melodic Trap',
+        'Dancehall', 'Afropop', 'Amapiano', 'Afro-Fusion', 'Afroswing',
+        'Reggae', 'Reggaeton', 'Soca', 'Zouk', 'Latin',
+        'UK Drill', 'Rage', 'Pluggnb', 'Phonk', 'Lo-Fi',
+        'Kidandali', 'Bongo Flava', 'Gengetone', 'Gqom', 'Kwaito',
+        'Pop', 'Soul', 'Gospel', 'Funk', 'Disco',
+        'House', 'Electronic', 'EDM', 'Dubstep', 'UK Garage',
+        'Rock', 'Jazz', 'Acoustic', 'Ambient', 'Cinematic', 'Country', 'Other'
+      ] &&
       data.bpm is number && data.bpm >= 40 && data.bpm <= 240 &&
       data.musicalKey is string && data.musicalKey.size() >= 1 && data.musicalKey.size() <= 24 &&
       data.durationSec is number && data.durationSec >= 10 && data.durationSec <= 900 &&

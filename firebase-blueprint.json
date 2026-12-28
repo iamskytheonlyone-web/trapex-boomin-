@@ -8,7 +8,19 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "title": { "type": "string", "minLength": 1, "maxLength": 120 },
         "producer": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "genre": { "type": "string", "enum": ["Trap", "Drill", "Hip-Hop", "Afrobeat", "R&B", "Boom Bap", "Melodic Trap"] },
+        "genre": {
+          "type": "string",
+          "enum": [
+            "Trap", "Drill", "Hip-Hop", "Afrobeat", "R&B", "Boom Bap", "Melodic Trap",
+            "Dancehall", "Afropop", "Amapiano", "Afro-Fusion", "Afroswing",
+            "Reggae", "Reggaeton", "Soca", "Zouk", "Latin",
+            "UK Drill", "Rage", "Pluggnb", "Phonk", "Lo-Fi",
+            "Kidandali", "Bongo Flava", "Gengetone", "Gqom", "Kwaito",
+            "Pop", "Soul", "Gospel", "Funk", "Disco",
+            "House", "Electronic", "EDM", "Dubstep", "UK Garage",
+            "Rock", "Jazz", "Acoustic", "Ambient", "Cinematic", "Country", "Other"
+          ]
+        },
         "bpm": { "type": "number" },
         "musicalKey": { "type": "string", "minLength": 1, "maxLength": 24 },
         "durationSec": { "type": "number" },

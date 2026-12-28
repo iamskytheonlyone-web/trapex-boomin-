@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, ExternalLink, Headphones, MapPin, Play, ShieldCheck, Sliders } from 'lucide-react';
 import { AppPage, Beat, CurrencyCode, Genre, StudioInfo } from '../types';
-import { GENRES, formatMoney } from '../data/initialCatalog';
+import { FEATURED_GENRES, GENRES, formatMoney } from '../data/initialCatalog';
 import { buildSocialLinks } from '../lib/studioLinks';
 import { BeatCard } from './BeatCard';
 import { YouTubeStudioSection } from './YouTubeStudioSection';
@@ -32,6 +32,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectGenre,
 }) => {
   const [showcaseTab, setShowcaseTab] = useState<'featured' | 'trending' | 'new'>('featured');
+  const [showAllGenres, setShowAllGenres] = useState(false);
   const socialLinks = buildSocialLinks(studioInfo);
 
   const publishedBeats = beats.filter((b) => b.isPublished && !b.isExclusiveSold);
@@ -298,8 +299,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            {GENRES.map((genre) => {
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            {(showAllGenres ? GENRES : FEATURED_GENRES).map((genre) => {
               const count = publishedBeats.filter((b) => b.genre === genre).length;
               return (
                 <button
@@ -320,6 +321,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </button>
               );
             })}
+          </div>
+
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllGenres((prev) => !prev)}
+              className="px-4 py-2 text-xs font-semibold rounded-md bg-[#16161B] hover:bg-[#1D1D24] border border-white/10 hover:border-[#E53935]/50 text-[#F4F4F6] transition-colors"
+            >
+              {showAllGenres ? 'Show Featured Genres' : `View All ${GENRES.length} Genres`}
+            </button>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 pt-6 border-t border-white/[0.08]">
