@@ -694,13 +694,13 @@ export default function App() {
 
     async function runOneTimeOrderReset() {
       try {
-        const flagRef = doc(db, 'systemFlags', 'liveOrderReset20261226');
+        const flagRef = doc(db, 'systemFlags', 'liveOrderReset20261228');
         const flagSnap = await getDoc(flagRef);
         if (!active || (flagSnap.exists() && flagSnap.data()?.done === true)) {
           return;
         }
 
-        // 1. Delete all existing test orders & nested chat messages
+        // 1. Delete all existing orders & nested chat messages
         const orderSnap = await getDocs(collection(db, 'orders'));
         for (const orderDoc of orderSnap.docs) {
           const msgSnap = await getDocs(collection(db, 'orders', orderDoc.id, 'messages')).catch(
@@ -714,7 +714,15 @@ export default function App() {
           await deleteDoc(doc(db, 'orders', orderDoc.id));
         }
 
-        // 2. Restore any test-sold beats back to the live market
+        // 2. Delete all downloadGrants so cleared history cannot leave old download access active
+        const grantSnap = await getDocs(collection(db, 'downloadGrants')).catch(() => null);
+        if (grantSnap && !grantSnap.empty) {
+          await Promise.allSettled(
+            grantSnap.docs.map((g) => deleteDoc(doc(db, 'downloadGrants', g.id)))
+          );
+        }
+
+        // 3. Restore any previously sold beats back to the live market
         const beatsSnap = await getDocs(
           query(collection(db, 'beats'), where('isExclusiveSold', '==', true), limit(100))
         ).catch(() => null);
@@ -730,7 +738,7 @@ export default function App() {
           }
         }
 
-        // 3. Best-effort clear of Express local verified-orders.json
+        // 4. Best-effort clear of Express local verified-orders.json
         try {
           const idToken = await activeUser.getIdToken();
           await fetch('/api/admin/orders/reset', {
@@ -745,7 +753,7 @@ export default function App() {
           // Static hosting has no Express server
         }
 
-        // 4. Mark complete permanently in Firestore so future live orders are never touched
+        // 5. Mark complete permanently in Firestore so future live orders are never touched
         await setDoc(flagRef, {
           done: true,
           updatedAt: serverTimestamp(),
@@ -763,9 +771,9 @@ export default function App() {
             )
           );
         }
-        if (orderSnap.size > 0 || restoredIds.size > 0) {
+        if (orderSnap.size > 0 || (grantSnap && grantSnap.size > 0) || restoredIds.size > 0) {
           showToast(
-            `Order history cleared (${orderSnap.size} removed). Store is fresh for live business!`
+            `History cleared (${orderSnap.size} orders removed). Store is fresh for live business!`
           );
         }
       } catch (err) {
