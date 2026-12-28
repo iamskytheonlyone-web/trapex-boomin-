@@ -887,6 +887,13 @@ export default function App() {
   };
 
   const handleAddToCart = (beat: Beat, license: LicensePackage) => {
+    const isComingSoon =
+      Boolean(beat.isComingSoon) ||
+      beat.tags.some((t) => t.trim().toLowerCase() === 'coming soon');
+    if (isComingSoon) {
+      showToast(`"${beat.title}" is marked Coming Soon and isn't available to purchase yet.`);
+      return;
+    }
     const price = license.tierKey === 'mp3' ? beat.basePrice : license.price;
     setCartItems((prev) => {
       const filtered = prev.filter((i) => i.beat.id !== beat.id);

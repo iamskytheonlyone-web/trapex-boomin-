@@ -25,6 +25,10 @@ export const BeatCard: React.FC<BeatCardProps> = ({
 }) => {
   const cardRef = useRef<HTMLElement | null>(null);
   const active = isCurrentTrack && isPlaying;
+  const isComingSoon =
+    Boolean(beat.isComingSoon) ||
+    beat.tags.some((t) => t.trim().toLowerCase() === 'coming soon');
+  const buyDisabled = beat.isExclusiveSold || isComingSoon;
   const deliveredFormats = [
     'MP3',
     beat.hasWav ? 'WAV' : '',
@@ -70,11 +74,15 @@ export const BeatCard: React.FC<BeatCardProps> = ({
               <h3 className="font-semibold text-sm sm:text-base text-[#F4F4F6] truncate">
                 {beat.title}
               </h3>
-              {beat.isExclusiveSold && (
+              {beat.isExclusiveSold ? (
                 <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
                   Sold
                 </span>
-              )}
+              ) : isComingSoon ? (
+                <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 border border-amber-400/40 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                  Coming Soon
+                </span>
+              ) : null}
             </div>
             <p className="text-xs font-mono tabular-nums text-[#9A9AA4] truncate">
               <span className="text-[#EF4444]">{beat.genre}</span> · {beat.bpm} BPM · {beat.musicalKey} · {formatDuration(beat.durationSec)}
@@ -92,12 +100,12 @@ export const BeatCard: React.FC<BeatCardProps> = ({
           </div>
           <button
             type="button"
-            disabled={beat.isExclusiveSold}
+            disabled={buyDisabled}
             onClick={() => onBuyBeat(beat)}
-            className="btn-primary-red inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-40 disabled:bg-white/10 rounded-md whitespace-nowrap min-h-[40px]"
+            className="btn-primary-red inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-60 disabled:bg-white/10 rounded-md whitespace-nowrap min-h-[40px]"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>{beat.isExclusiveSold ? 'Sold' : 'Buy Beat'}</span>
+            <span>{beat.isExclusiveSold ? 'Sold' : isComingSoon ? 'Coming Soon' : 'Buy Beat'}</span>
           </button>
         </div>
       </article>
@@ -133,12 +141,16 @@ export const BeatCard: React.FC<BeatCardProps> = ({
             {active ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
           </button>
 
-          {/* Subtle status when Sold */}
-          {beat.isExclusiveSold && (
+          {/* Subtle status when Sold or Coming Soon */}
+          {beat.isExclusiveSold ? (
             <div className="absolute top-3 right-3 bg-black/85 border border-white/15 px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-amber-300 z-10">
               Sold
             </div>
-          )}
+          ) : isComingSoon ? (
+            <div className="absolute top-3 right-3 bg-black/85 border border-amber-400/50 px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-amber-300 z-10">
+              Coming Soon
+            </div>
+          ) : null}
         </div>
 
       {/* Card Body with Zero-Pill Unboxed Metadata */}
@@ -179,12 +191,12 @@ export const BeatCard: React.FC<BeatCardProps> = ({
 
           <button
             type="button"
-            disabled={beat.isExclusiveSold}
+            disabled={buyDisabled}
             onClick={() => onBuyBeat(beat)}
-            className="btn-primary-red inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-40 disabled:bg-white/10 rounded-md whitespace-nowrap shrink-0 min-h-[40px]"
+            className="btn-primary-red inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-60 disabled:bg-white/10 rounded-md whitespace-nowrap shrink-0 min-h-[40px]"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>{beat.isExclusiveSold ? 'Sold' : 'Buy Beat'}</span>
+            <span>{beat.isExclusiveSold ? 'Sold' : isComingSoon ? 'Coming Soon' : 'Buy Beat'}</span>
           </button>
         </div>
       </div>

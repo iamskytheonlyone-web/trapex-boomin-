@@ -28,6 +28,10 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
 
   if (!beat) return null;
 
+  const isComingSoon =
+    Boolean(beat.isComingSoon) ||
+    beat.tags.some((t) => t.trim().toLowerCase() === 'coming soon');
+
   const selectedLicense =
     activeLicenses.find((l) => l.id === selectedId) || activeLicenses[0];
 
@@ -178,16 +182,17 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
 
           <button
             type="button"
+            disabled={isComingSoon || beat.isExclusiveSold}
             onClick={() => {
-              if (selectedLicense) {
+              if (selectedLicense && !isComingSoon && !beat.isExclusiveSold) {
                 onAddToCart(beat, { ...selectedLicense, price: effectivePrice });
                 onClose();
               }
             }}
-            className="btn-primary-red w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-md min-h-[44px]"
+            className="btn-primary-red w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold disabled:opacity-60 disabled:bg-white/10 rounded-md min-h-[44px]"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Add to Cart</span>
+            <span>{beat.isExclusiveSold ? 'Sold' : isComingSoon ? 'Coming Soon' : 'Add to Cart'}</span>
           </button>
         </div>
       </div>

@@ -86,7 +86,7 @@ service cloud.firestore {
         'basePrice', 'artworkUrl', 'previewUrl', 'mood', 'description', 'hasWav', 'hasStems',
         'mp3FileName', 'wavFileName', 'stemFileName', 'tags',
         'featured', 'trending', 'isNewRelease', 'isExclusiveSold', 'exclusiveOrderId',
-        'isPublished', 'plays', 'createdAt', 'updatedAt'
+        'isPublished', 'isComingSoon', 'plays', 'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.id) &&
       data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
@@ -113,6 +113,7 @@ service cloud.firestore {
       data.isExclusiveSold is bool &&
       data.exclusiveOrderId is string && data.exclusiveOrderId.size() <= 128 &&
       data.isPublished is bool &&
+      (!('isComingSoon' in data) || data.isComingSoon is bool) &&
       data.plays is number && data.plays >= 0 && data.plays <= 100000000 &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;

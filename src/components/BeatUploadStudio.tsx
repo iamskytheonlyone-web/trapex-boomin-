@@ -108,6 +108,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
   const [trending, setTrending] = useState(false);
   const [isNewRelease, setIsNewRelease] = useState(true);
   const [isPublished, setIsPublished] = useState(true);
+  const [isComingSoon, setIsComingSoon] = useState(false);
 
   const [uploadingSlot, setUploadingSlot] = useState<
     '' | 'artwork' | 'premiere' | 'mp3' | 'wav' | 'stems'
@@ -199,6 +200,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       setTrending(editingBeat.trending);
       setIsNewRelease(editingBeat.isNewRelease);
       setIsPublished(editingBeat.isPublished);
+      setIsComingSoon(Boolean(editingBeat.isComingSoon));
       setUploadError('');
       setUploadNotice('');
       setUploadProgress(0);
@@ -239,6 +241,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     setTrending(false);
     setIsNewRelease(true);
     setIsPublished(true);
+    setIsComingSoon(false);
     setUploadError('');
     setUploadNotice('');
     setUploadProgress(0);
@@ -485,6 +488,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
     isExclusiveSold: editingBeat?.isExclusiveSold || false,
     exclusiveOrderId: editingBeat?.exclusiveOrderId || '',
     isPublished,
+    isComingSoon,
     plays: editingBeat?.plays || 0,
   };
 
@@ -637,6 +641,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       isExclusiveSold: existingBeat?.isExclusiveSold || false,
       exclusiveOrderId: existingBeat?.exclusiveOrderId || '',
       isPublished,
+      isComingSoon,
       plays: existingBeat?.plays || 0,
       updatedAt: serverTimestamp(),
     };
@@ -666,6 +671,7 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
       isExclusiveSold: Boolean(payload.isExclusiveSold),
       exclusiveOrderId: String(payload.exclusiveOrderId),
       isPublished,
+      isComingSoon,
       plays: Number(payload.plays),
     };
 
@@ -683,6 +689,9 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
         resetFields();
       }
     } catch (err) {
+      setUploadError(
+        err instanceof Error ? `Could not save beat: ${err.message}` : 'Could not save beat changes.'
+      );
       handleFirestoreError(err, OperationType.WRITE, `beats/${id}`);
     } finally {
       setSaving(false);
@@ -1512,6 +1521,20 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
                 className="accent-emerald-500"
               />
               <span>Published Live</span>
+            </label>
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-amber-500/[0.08] border border-amber-500/35 cursor-pointer sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={isComingSoon}
+                onChange={(e) => setIsComingSoon(e.target.checked)}
+                className="accent-amber-400"
+              />
+              <div>
+                <span className="font-semibold text-amber-300">Coming Soon Tag</span>
+                <p className="text-[11px] text-[#A1A1AA]">
+                  Shows a Coming Soon badge and pauses checkout until you turn it off.
+                </p>
+              </div>
             </label>
           </div>
         </div>

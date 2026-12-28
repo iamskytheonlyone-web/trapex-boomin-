@@ -604,10 +604,14 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
           <button
             type="button"
-            disabled={currentBeat.isExclusiveSold}
+            disabled={
+              currentBeat.isExclusiveSold ||
+              Boolean(currentBeat.isComingSoon) ||
+              currentBeat.tags.some((t) => t.trim().toLowerCase() === 'coming soon')
+            }
             onClick={() => onBuyCurrent(currentBeat)}
-            className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold disabled:bg-white/10 text-white rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
-              previewEnded && !currentBeat.isExclusiveSold
+            className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-semibold disabled:bg-white/10 disabled:text-amber-300 text-white rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
+              previewEnded && !currentBeat.isExclusiveSold && !currentBeat.isComingSoon
                 ? 'bg-emerald-600 hover:bg-emerald-500 ring-2 ring-emerald-400/50'
                 : 'bg-[#E53935] hover:bg-[#D32F2F]'
             }`}
@@ -616,11 +620,21 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             <span className="hidden sm:inline font-mono tabular-nums">
               {currentBeat.isExclusiveSold
                 ? 'Sold'
-                : previewEnded
-                  ? `Purchase · ${formatMoney(currentBeat.basePrice, currency)}`
-                  : formatMoney(currentBeat.basePrice, currency)}
+                : currentBeat.isComingSoon || currentBeat.tags.some((t) => t.trim().toLowerCase() === 'coming soon')
+                  ? 'Coming Soon'
+                  : previewEnded
+                    ? `Purchase · ${formatMoney(currentBeat.basePrice, currency)}`
+                    : formatMoney(currentBeat.basePrice, currency)}
             </span>
-            <span className="sm:hidden">{currentBeat.isExclusiveSold ? 'Sold' : previewEnded ? 'Purchase' : 'Buy'}</span>
+            <span className="sm:hidden">
+              {currentBeat.isExclusiveSold
+                ? 'Sold'
+                : currentBeat.isComingSoon || currentBeat.tags.some((t) => t.trim().toLowerCase() === 'coming soon')
+                  ? 'Soon'
+                  : previewEnded
+                    ? 'Purchase'
+                    : 'Buy'}
+            </span>
           </button>
         </div>
       </div>

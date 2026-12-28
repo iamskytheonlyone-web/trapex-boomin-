@@ -36,6 +36,7 @@ export interface Beat {
   isExclusiveSold: boolean;
   exclusiveOrderId: string;
   isPublished: boolean;
+  isComingSoon?: boolean;
   plays: number;
   createdAt?: unknown;
   updatedAt?: unknown;
