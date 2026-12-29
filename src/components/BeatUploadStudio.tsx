@@ -741,6 +741,13 @@ export const BeatUploadStudio: React.FC<BeatUploadStudioProps> = ({
           </div>
         )}
 
+        {!editingBeat && (artworkUrl || customPreviewUrl || mp3FileName || wavFileName || stemFileName) && (
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200">
+            <strong>Not published yet:</strong> your files are attached. Fill in the beat title and click{' '}
+            <strong>Publish Beat to Buyer Store</strong> at the bottom of this form to save this beat live.
+          </div>
+        )}
+
         {uploadingSlot && (
           <div className="p-3.5 rounded-xl bg-[#0A0A0C] border border-[#E53935]/40 space-y-2">
             <div className="flex items-center justify-between text-xs font-mono text-[#D4D4D8]">

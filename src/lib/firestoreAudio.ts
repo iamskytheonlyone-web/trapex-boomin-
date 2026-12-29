@@ -341,48 +341,79 @@ export async function resolveFirestoreMedia(
   return loader;
 }
 
-// Fetch raw Firestore preview bytes straight into memory without creating any blob: URL or Cache API entry
+const previewBytesMemoryCache = new Map<string, ArrayBuffer>();
+const inFlightBytesLoads = new Map<string, Promise<ArrayBuffer | null>>();
+const MAX_RAM_PREVIEW_CACHE = 12;
+
+// Fetch raw Firestore preview bytes straight into volatile RAM (no blob: URL or Cache API entry)
+// Caching in RAM avoids re-reading large Firestore chunks every time a user replays a preview.
 export async function resolveFirestoreMediaBytes(
   mediaId: string
 ): Promise<ArrayBuffer | null> {
   if (!mediaId) return null;
-  try {
-    const metaSnap = await getDoc(doc(db, 'beatAudio', mediaId));
-    if (!metaSnap.exists()) return null;
-    const meta = metaSnap.data() as {
-      chunkCount?: number;
-    };
-    const expectedChunks = Math.max(1, Math.min(24, Number(meta.chunkCount) || 1));
-    const chunkSnaps = await Promise.all(
-      Array.from({ length: expectedChunks }, (_, idx) => {
-        const chunkId = `c${String(idx).padStart(3, '0')}`;
-        return getDoc(doc(db, 'beatAudio', mediaId, 'chunks', chunkId));
-      })
-    );
 
-    const byteParts: Uint8Array[] = [];
-    let totalLen = 0;
-    for (const snap of chunkSnaps) {
-      if (!snap.exists()) continue;
-      const chunkData = snap.data() as { data?: string };
-      if (typeof chunkData.data === 'string' && chunkData.data.length > 0) {
-        const decoded = base64ToUint8(chunkData.data);
-        byteParts.push(decoded);
-        totalLen += decoded.length;
-      }
-    }
-    if (totalLen === 0) return null;
-
-    const merged = new Uint8Array(totalLen);
-    let offset = 0;
-    for (const part of byteParts) {
-      merged.set(part, offset);
-      offset += part.length;
-    }
-    return merged.buffer;
-  } catch {
-    return null;
+  const cached = previewBytesMemoryCache.get(mediaId);
+  if (cached) {
+    return cached.slice(0);
   }
+
+  const existing = inFlightBytesLoads.get(mediaId);
+  if (existing) {
+    const shared = await existing;
+    return shared ? shared.slice(0) : null;
+  }
+
+  const loader = (async (): Promise<ArrayBuffer | null> => {
+    try {
+      const metaSnap = await getDoc(doc(db, 'beatAudio', mediaId));
+      if (!metaSnap.exists()) return null;
+      const meta = metaSnap.data() as {
+        chunkCount?: number;
+      };
+      const expectedChunks = Math.max(1, Math.min(24, Number(meta.chunkCount) || 1));
+      const chunkSnaps = await Promise.all(
+        Array.from({ length: expectedChunks }, (_, idx) => {
+          const chunkId = `c${String(idx).padStart(3, '0')}`;
+          return getDoc(doc(db, 'beatAudio', mediaId, 'chunks', chunkId));
+        })
+      );
+
+      const byteParts: Uint8Array[] = [];
+      let totalLen = 0;
+      for (const snap of chunkSnaps) {
+        if (!snap.exists()) continue;
+        const chunkData = snap.data() as { data?: string };
+        if (typeof chunkData.data === 'string' && chunkData.data.length > 0) {
+          const decoded = base64ToUint8(chunkData.data);
+          byteParts.push(decoded);
+          totalLen += decoded.length;
+        }
+      }
+      if (totalLen === 0) return null;
+
+      const merged = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const part of byteParts) {
+        merged.set(part, offset);
+        offset += part.length;
+      }
+
+      if (previewBytesMemoryCache.size >= MAX_RAM_PREVIEW_CACHE) {
+        const oldestKey = previewBytesMemoryCache.keys().next().value;
+        if (oldestKey) previewBytesMemoryCache.delete(oldestKey);
+      }
+      previewBytesMemoryCache.set(mediaId, merged.buffer);
+      return merged.buffer;
+    } catch {
+      return null;
+    } finally {
+      inFlightBytesLoads.delete(mediaId);
+    }
+  })();
+
+  inFlightBytesLoads.set(mediaId, loader);
+  const result = await loader;
+  return result ? result.slice(0) : null;
 }
 
 export function getCachedFirestoreMediaBlobUrl(mediaId: string): string {

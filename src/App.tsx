@@ -126,9 +126,29 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCashier, setIsCashier] = useState(false);
 
-  const [beats, setBeats] = useState<Beat[]>([]);
+  const [beats, setBeats] = useState<Beat[]>(() => {
+    try {
+      const raw = localStorage.getItem('trapex_cached_beats_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as Beat[];
+      return Array.isArray(parsed)
+        ? parsed.filter((b) => b && b.id && !LEGACY_AI_BEAT_IDS.has(b.id))
+        : [];
+    } catch {
+      return [];
+    }
+  });
   const [beatsLoaded, setBeatsLoaded] = useState(false);
-  const [licenses, setLicenses] = useState<LicensePackage[]>(INITIAL_LICENSES);
+  const [licenses, setLicenses] = useState<LicensePackage[]>(() => {
+    try {
+      const raw = localStorage.getItem('trapex_cached_licenses_v1');
+      if (!raw) return INITIAL_LICENSES;
+      const parsed = JSON.parse(raw) as LicensePackage[];
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_LICENSES;
+    } catch {
+      return INITIAL_LICENSES;
+    }
+  });
   const [orders, setOrders] = useState<Order[]>([]);
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<CustomerProfile[]>([]);
@@ -158,6 +178,22 @@ export default function App() {
       setToastMessage((prev) => (prev === msg ? '' : prev));
     }, 3500);
   }, []);
+
+  const userAvatarUrlRef = useRef(userAvatarUrl);
+  userAvatarUrlRef.current = userAvatarUrl;
+
+  const isQuotaError = useCallback((err: unknown): boolean => {
+    const msg = err instanceof Error ? err.message : String(err || '');
+    const code = (err as { code?: string } | null)?.code || '';
+    return (
+      code === 'resource-exhausted' ||
+      /quota/i.test(msg) ||
+      /resource-exhausted/i.test(msg)
+    );
+  }, []);
+
+  const quotaToastShownRef = useRef(false);
+  const staffDataLoadedForRef = useRef<string>('');
 
   const upsertSavedDpAccount = useCallback((entry: SavedDpAccount) => {
     setSavedDpAccounts((prev) => {
@@ -259,7 +295,7 @@ export default function App() {
           const entry: SavedDpAccount = {
             email: lowerEmail,
             displayName: existing?.displayName || user.displayName || lowerEmail,
-            avatarUrl: existing?.avatarUrl || userAvatarUrl || user.photoURL || STUDIO_DP_OPTIONS[0].url,
+            avatarUrl: existing?.avatarUrl || userAvatarUrlRef.current || user.photoURL || STUDIO_DP_OPTIONS[0].url,
             roleLabel,
           };
           const filtered = prev.filter((item) => item.email.toLowerCase() !== lowerEmail);
@@ -344,7 +380,7 @@ export default function App() {
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, [user, userAvatarUrl, showToast]);
+  }, [user, showToast]);
 
   const syncUserProfileToFirestore = useCallback(
     async (signedInUser: User, options: GatewayAuthOptions): Promise<string> => {
@@ -444,66 +480,91 @@ export default function App() {
     };
   }, [syncUserProfileToFirestore, showToast]);
 
-  // Load public catalog (beats & licenses) without flashing legacy AI/sample beats
+  // Live catalog listener for beats (syncs immediately across tabs/devices without losing uploads)
   useEffect(() => {
     if (!authReady) return;
-    let active = true;
-    async function loadCatalog() {
-      try {
-        const beatsQuery = isAdmin
-          ? query(collection(db, 'beats'), limit(60))
-          : query(collection(db, 'beats'), where('isPublished', '==', true), limit(60));
-        const beatsSnap = await getDocs(beatsQuery);
-        if (active) {
-          const allDocs = beatsSnap.docs.map((d) => ({
-            id: d.id,
-            data: d.data() as Beat,
-          }));
-          const legacyDocs = allDocs.filter((item) => LEGACY_AI_BEAT_IDS.has(item.id));
-          const realBeats = allDocs
-            .filter((item) => !LEGACY_AI_BEAT_IDS.has(item.id))
-            .map((item) => item.data);
+    const beatsQuery = isAdmin
+      ? query(collection(db, 'beats'), limit(60))
+      : query(collection(db, 'beats'), where('isPublished', '==', true), limit(60));
 
-          setBeats(realBeats);
-          setCurrentBeat((prev) => {
-            if (prev && realBeats.some((b) => b.id === prev.id && !LEGACY_AI_BEAT_IDS.has(b.id))) {
-              return realBeats.find((b) => b.id === prev.id) || null;
-            }
-            return realBeats.find((b) => b.isPublished && !b.isExclusiveSold) || null;
-          });
+    const unsubBeats = onSnapshot(
+      beatsQuery,
+      (beatsSnap) => {
+        const allDocs = beatsSnap.docs.map((d) => ({
+          id: d.id,
+          data: d.data() as Beat,
+        }));
+        const legacyDocs = allDocs.filter((item) => LEGACY_AI_BEAT_IDS.has(item.id));
+        const realBeats = allDocs
+          .filter((item) => !LEGACY_AI_BEAT_IDS.has(item.id))
+          .map((item) => item.data);
 
-          // Automatically wipe any remaining legacy AI beat documents from Firestore for developer admin
-          if (isDeveloperAdmin && legacyDocs.length > 0) {
-            Promise.allSettled(
-              legacyDocs.map((item) => deleteDoc(doc(db, 'beats', item.id)))
-            ).catch(() => {});
-          }
+        setBeats(realBeats);
+        try {
+          localStorage.setItem('trapex_cached_beats_v1', JSON.stringify(realBeats));
+        } catch {
+          // Ignore storage quota errors
         }
-      } catch (err) {
-        console.error('Catalog beats load error:', err);
-      } finally {
-        if (active) {
-          setBeatsLoaded(true);
+        setCurrentBeat((prev) => {
+          if (prev && realBeats.some((b) => b.id === prev.id && !LEGACY_AI_BEAT_IDS.has(b.id))) {
+            return realBeats.find((b) => b.id === prev.id) || null;
+          }
+          return realBeats.find((b) => b.isPublished && !b.isExclusiveSold) || null;
+        });
+        setBeatsLoaded(true);
+
+        // Automatically wipe any remaining legacy AI beat documents from Firestore for developer admin
+        if (isDeveloperAdmin && legacyDocs.length > 0) {
+          Promise.allSettled(
+            legacyDocs.map((item) => deleteDoc(doc(db, 'beats', item.id)))
+          ).catch(() => {});
+        }
+      },
+      (err) => {
+        setBeatsLoaded(true);
+        if (isQuotaError(err)) {
+          if (!quotaToastShownRef.current) {
+            quotaToastShownRef.current = true;
+            showToast(
+              'Daily free database read limit reached. Resets at midnight Pacific — showing cached catalog for now.'
+            );
+          }
+        } else {
+          console.error('Catalog beats load error:', err);
+          showToast('Could not load beats from the database. Please check your connection and refresh.');
         }
       }
+    );
 
+    let active = true;
+    async function loadLicenses() {
       try {
         const licQuery = isAdmin
           ? query(collection(db, 'licenses'), limit(20))
           : query(collection(db, 'licenses'), where('isActive', '==', true), limit(20));
         const licSnap = await getDocs(licQuery);
         if (active && !licSnap.empty) {
-          setLicenses(licSnap.docs.map((d) => d.data() as LicensePackage));
+          const loadedLicenses = licSnap.docs.map((d) => d.data() as LicensePackage);
+          setLicenses(loadedLicenses);
+          try {
+            localStorage.setItem('trapex_cached_licenses_v1', JSON.stringify(loadedLicenses));
+          } catch {
+            // Ignore storage quota errors
+          }
         }
       } catch (err) {
-        console.error('Catalog licenses load fallback:', err);
+        if (!isQuotaError(err)) {
+          console.error('Catalog licenses load fallback:', err);
+        }
       }
     }
-    loadCatalog();
+    loadLicenses();
+
     return () => {
       active = false;
+      unsubBeats();
     };
-  }, [authReady, isAdmin, isDeveloperAdmin]);
+  }, [authReady, isAdmin, isDeveloperAdmin, showToast, isQuotaError]);
 
   // Live Studio Address & Social Media Platform Links listener
   useEffect(() => {
@@ -614,9 +675,16 @@ export default function App() {
     return () => unsub();
   }, [authReady, user, isAdmin, isCashier, showToast]);
 
-  // Load Admin datasets when signed in as Admin
+  // Load Admin datasets once per session/role (not on every tab switch) to conserve Firestore read quota
   useEffect(() => {
-    if (!authReady || !user || !isAdmin) return;
+    if (!authReady || !user || !isAdmin) {
+      staffDataLoadedForRef.current = '';
+      return;
+    }
+    const roleKey = `${user.uid}:${isAdmin ? 1 : 0}:${isDeveloperAdmin ? 1 : 0}`;
+    if (staffDataLoadedForRef.current === roleKey) return;
+    staffDataLoadedForRef.current = roleKey;
+
     let active = true;
     async function loadStaffData() {
       if (isAdmin && user) {
@@ -625,7 +693,9 @@ export default function App() {
           if (!active) return;
           setCustomers(custSnap.docs.map((d) => d.data() as CustomerProfile));
         } catch (err) {
-          console.error('Customer stats load error:', err);
+          if (!isQuotaError(err)) {
+            console.error('Customer stats load error:', err);
+          }
         }
       }
 
@@ -639,7 +709,9 @@ export default function App() {
           setDiscounts(discSnap.docs.map((d) => d.data() as DiscountCode));
           setContactMessages(msgSnap.docs.map((d) => d.data() as ContactMessage));
         } catch (err) {
-          console.error('Admin collections load error:', err);
+          if (!isQuotaError(err)) {
+            console.error('Admin collections load error:', err);
+          }
         }
       }
 
@@ -674,7 +746,9 @@ export default function App() {
             body: JSON.stringify({ action: 'sync', producers: producerList }),
           }).catch(() => {});
         } catch (err) {
-          console.error('Developer access registries load error:', err);
+          if (!isQuotaError(err)) {
+            console.error('Developer access registries load error:', err);
+          }
         }
       }
     }
@@ -682,7 +756,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [authReady, user, isAdmin, isDeveloperAdmin, isCashier, activePage]);
+  }, [authReady, user, isAdmin, isDeveloperAdmin, isQuotaError]);
 
   // Automatic one-time live-launch order reset (no button in UI; runs once when Developer Admin opens the app)
   const autoResetStartedRef = useRef(false);

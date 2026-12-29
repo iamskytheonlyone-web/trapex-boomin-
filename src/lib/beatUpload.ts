@@ -4,7 +4,7 @@
 import { User } from 'firebase/auth';
 import { getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { storage } from './firebase';
-import { uploadFileToFirestoreMedia } from './firestoreAudio';
+import { MAX_FIRESTORE_MEDIA_BYTES, uploadFileToFirestoreMedia } from './firestoreAudio';
 
 export type BeatAssetType = 'artwork' | 'preview' | 'mp3' | 'wav' | 'stems';
 
@@ -299,7 +299,47 @@ export async function uploadBeatAssetHybrid(params: {
     throw new Error(validationError);
   }
 
-  // 1. Live Express server (AI Studio full-stack hosting: up to 120 MB on disk)
+  const supportsFirestoreCloud =
+    (assetType === 'preview' ||
+      assetType === 'mp3' ||
+      assetType === 'wav' ||
+      assetType === 'artwork') &&
+    file.size <= MAX_FIRESTORE_MEDIA_BYTES;
+
+  // 1. Prefer permanent cloud storage for files <= 12 MB so audio & artwork never vanish
+  //    when preview containers restart or when viewed on trapexboomin.com vs AI Studio.
+  if (supportsFirestoreCloud) {
+    const bucketReady = await isFirebaseStorageBucketReady();
+    if (bucketReady) {
+      try {
+        return await uploadViaFirebaseStorage(file, assetType, onProgress);
+      } catch {
+        // Fall through cleanly to built-in Firestore cloud upload
+      }
+    }
+
+    try {
+      const cloudRes = await uploadFileToFirestoreMedia({
+        user,
+        file,
+        assetType,
+        beatId,
+        onProgress,
+      });
+      return {
+        fileName: cloudRes.fileName,
+        previewFileName: assetType === 'preview' ? cloudRes.fileName : '',
+        url: cloudRes.url,
+        sizeBytes: cloudRes.sizeBytes,
+        format: cloudRes.format,
+        storageTarget: 'firestore_cloud',
+      };
+    } catch {
+      // Fall back to Express server if Firestore cloud upload is temporarily unavailable
+    }
+  }
+
+  // 2. Live Express server (for large > 12 MB files, .zip stems, or cloud fallback)
   const idToken = await user.getIdToken();
   const expressAttempt = await uploadViaExpress(
     file,
@@ -317,36 +357,19 @@ export async function uploadBeatAssetHybrid(params: {
     throw new Error(expressAttempt.message);
   }
 
-  // 2. Firebase Cloud Storage (if enabled on the Firebase project: up to 120 MB)
+  // 3. Firebase Cloud Storage (for large files on static hosts if bucket is enabled)
   const bucketReady = await isFirebaseStorageBucketReady();
   if (bucketReady) {
     try {
       return await uploadViaFirebaseStorage(file, assetType, onProgress);
     } catch {
-      // Fall through cleanly to built-in Firestore cloud upload
+      // Fall through to error message below
     }
   }
 
-  // 3. Built-in Firestore Cloud Media (zero setup, works on Netlify & AI Studio for MP3/WAV <= 12 MB & artwork)
-  if (assetType === 'preview' || assetType === 'mp3' || assetType === 'wav' || assetType === 'artwork') {
-    const cloudRes = await uploadFileToFirestoreMedia({
-      user,
-      file,
-      assetType,
-      beatId,
-      onProgress,
-    });
-    return {
-      fileName: cloudRes.fileName,
-      previewFileName: assetType === 'preview' ? cloudRes.fileName : '',
-      url: cloudRes.url,
-      sizeBytes: cloudRes.sizeBytes,
-      format: cloudRes.format,
-      storageTarget: 'firestore_cloud',
-    };
-  }
-
   throw new Error(
-    'Large Trackout ZIP archives need the live server or Firebase Storage enabled. You can still attach a Dropbox or Google Drive link below.'
+    assetType === 'stems'
+      ? 'Large Trackout ZIP archives need the live server or Firebase Storage enabled. You can still attach a Dropbox or Google Drive link below.'
+      : 'This file is larger than 12 MB and could not be uploaded without the live server or Firebase Storage. Export as MP3 (under 12 MB), or attach a Dropbox / Google Drive link below.'
   );
 }
